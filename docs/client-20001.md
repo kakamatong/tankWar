@@ -2,7 +2,7 @@
 
 ## 屏幕方向
 
-- 已改为横屏：设计分辨率 1280×720，微信小游戏 `deviceOrientation: landscape`
+- 已改为横屏：设计分辨率 1688×776，微信小游戏 `deviceOrientation: landscape`
 - 大厅/登录等 24 点时期按竖屏设计的 UI，后续需要按横屏重新排版
 
 ## 当前状态
