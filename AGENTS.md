@@ -2,7 +2,7 @@
 
 ## 项目概述
 
-Cocos Creator 3.8.8 游戏项目，TypeScript + FairyGUI 开发的算坦克大战（微信小游戏）
+Cocos Creator 3.8.8 游戏项目，TypeScript + FairyGUI 开发的坦克大战（微信小游戏，帧同步）
 
 ## 构建
 
@@ -30,8 +30,7 @@ assets/scripts/
 ├── datacenter/     # 全局数据（单例 DataCenter，接口/常量定义）
 ├── frameworks/     # 核心框架（Socket、声音、事件系统、工具）
 ├── fgui/           # FairyGUI 自动生成的 UI 基类（每个包一个目录）
-├── games/          # 游戏逻辑（如 game10003/）
-├── localGame/      # 本地单机模式（LocalSvr, mapGenerator）
+├── games/          # 游戏逻辑（如 game20001/）
 ├── modules/        # 业务模块（Auth、Match、SignIn、Rank 等）
 ├── scene/          # 场景入口脚本（LobbyScene, GameScene）
 ├── view/           # UI 视图层（lobby, login, match, bag 等）
@@ -193,7 +192,7 @@ export class XxxView extends Component {}
 ## 协议
 
 - 协议文件在 `assets/types/protocol/` 中自动生成（sproto 编译），**不要手动修改**
-- 每个游戏模式用数字 ID 标识（如 10001、10002）
+- 每个游戏模式用数字 ID 标识，坦克大战为 20001
 
 ## 常见陷阱
 

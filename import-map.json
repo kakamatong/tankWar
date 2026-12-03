@@ -5,7 +5,6 @@
         "@modules/": "./assets/scripts/modules/",
         "@datacenter/": "./assets/scripts/datacenter/",
         "@view/": "./assets/scripts/view/",
-        "@localGame/": "./assets/scripts/localGame/",
-        "@game10003/": "./assets/scripts/games/game10003/"
+        "@game20001/": "./assets/scripts/games/game20001/"
     }
 }

@@ -252,7 +252,7 @@ export class SocketManager implements handleSocketMessage {
      *              顺序不可颠倒——s2c 里定义了 .package 包头结构，先用它 host 出 _client（负责解包头与推送），
      *              再用 c2s attach 出 _request（负责发包，同时登记 c2s 侧 response 类型供解响应体使用）。
      *              已加载过则直接回调，不重复加载
-     * @param {string} path - 协议目录名，如 "lobby"、"game10003"
+     * @param {string} path - 协议目录名，如 "lobby"、"game20001"
      * @param {() => void} callBack - 加载完成回调；当前实现中 bunde/asset 加载失败只打日志、既不回调也不抛错
      */
     loadProtocol(path: string, callBack: () => void) {

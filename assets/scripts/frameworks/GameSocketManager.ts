@@ -83,8 +83,7 @@ export class GameSocketManager extends SocketManager {
     }
 
     /**
-     * @description 发送前可用性检查：本地单机模式没有 socket 连接与协议表，
-     *              收发完全由 LocalSvr 走事件总线接管，因此恒可发送（callToServer 依赖此重写）
+     * @description 发送前可用性检查：本地单机模式（预留）没有 socket 连接与协议表，因此恒可发送
      * @param {string} protoName - 协议名
      * @returns {RpcError | null} 本地模式返回 null 表示可发送
      * @protected

@@ -15,14 +15,6 @@ export enum FGUI_PACKAGE {
     BAG = "bag",
     /** 通用 */
     COMMON = "common",
-    /** 24点游戏主包 */
-    GAME_10003 = "game10003",
-    /** 玩家信息 */
-    GAME_10003_PLAYER_INFO = "game10003PlayerInfo",
-    /** 对局结果 */
-    GAME_10003_RESULT = "game10003Result",
-    /** 对局聊天 */
-    GAME_10003_TALK = "game10003Talk",
     /** 游戏通用 */
     GAME_COMMON = "gameCommon",
     /** GM 工具 */

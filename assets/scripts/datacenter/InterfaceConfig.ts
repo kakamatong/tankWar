@@ -180,5 +180,6 @@ export interface AD_RECEIVE_REWARD_RESULT {
 export const CREATE_ROOM_PLAYER_CNT = [2, 3, 4];
 
 export const DEFAULT_HEADURL = "https://qiudaoyu-miniapp.oss-cn-hangzhou.aliyuncs.com/head/ji.png";
-export const LOBBY_SHARE_PIC_URL = "https://qiudaoyu-miniapp.oss-cn-hangzhou.aliyuncs.com/share/10003/share.jpg";
-export const MAIN_GAME_ID = 10003;
+// TODO 替换为坦克大战分享图，当前先占位
+export const LOBBY_SHARE_PIC_URL = "https://qiudaoyu-miniapp.oss-cn-hangzhou.aliyuncs.com/share/20001/share.jpg";
+export const MAIN_GAME_ID = 20001;

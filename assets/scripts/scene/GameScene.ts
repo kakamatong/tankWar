@@ -1,52 +1,38 @@
-import { _decorator, Component } from "cc";
-import * as fgui from "fairygui-cc";
-import { GameView } from "../games/game10003/view/game/GameView";
-import { SoundManager } from "@frameworks/SoundManager";
-import { PackageManager } from "@frameworks/PackageManager";
-import { Logger } from "@frameworks/utils/Utils";
-import { GmView } from "@view/gm/GmView";
-import { DataCenter } from "@datacenter/Datacenter";
-import { FGUI_PACKAGE } from "@datacenter/PackageConfig";
+import { _decorator, Component, Node, Label, UITransform, Color, HorizontalTextAlignment, VerticalTextAlignment } from "cc";
+
 const { ccclass } = _decorator;
 
+/**
+ * @class GameScene
+ * @description 游戏场景入口（坦克大战 20001 骨架）
+ *              当前只显示占位文本，后续在这里挂载坦克大战的渲染与帧同步客户端
+ * @category 场景
+ */
 @ccclass("GameScene")
 export class GameScene extends Component {
     start() {
         this.initView();
     }
 
+    /**
+     * @method initView
+     * @description 创建占位文本，确认场景与脚本挂载正常
+     * @private
+     */
     initView() {
-        fgui.GRoot.create();
-        GameView.showView();
+        const node = new Node("TankGamePlaceholder");
+        node.setPosition(0, 0, 0);
+        this.node.addChild(node);
 
-        // 加载背景音乐
-        SoundManager.instance.init(); // 切场景必须init
-        SoundManager.instance.playSoundMusic("game10003/gamebg");
+        const transform = node.addComponent(UITransform);
+        transform.setContentSize(900, 240);
 
-        // 加载GM按钮
-        if (DataCenter.instance.isEnvDev()) {
-            this.initGM();
-        }
-    }
-
-    initGM() {
-        PackageManager.instance
-            .loadPackages("fgui", [FGUI_PACKAGE.COMMON, FGUI_PACKAGE.GM])
-            .then(() => {
-                const gm = fgui.UIPackage.createObject(FGUI_PACKAGE.GM, "BtnGm") as fgui.GButton;
-                if (!gm) {
-                    Logger.error("create gm error");
-                    return;
-                }
-                gm.onClick(() => {
-                    GmView.showView();
-                });
-                gm.sortingOrder = 1000;
-                fgui.GRoot.inst.addChild(gm);
-            })
-            .catch((error) => {
-                Logger.error("initGM error", error);
-                return;
-            });
+        const label = node.addComponent(Label);
+        label.string = "坦克大战 20001\n客户端骨架待接入";
+        label.fontSize = 48;
+        label.lineHeight = 64;
+        label.color = Color.WHITE;
+        label.horizontalAlign = HorizontalTextAlignment.CENTER;
+        label.verticalAlign = VerticalTextAlignment.CENTER;
     }
 }

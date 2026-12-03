@@ -10,8 +10,6 @@ import { LogColors } from "@frameworks/Framework";
 import { AuthGame } from "./AuthGame";
 import { BaseModule } from "@frameworks/base/BaseModule";
 import { Logger } from "@frameworks/utils/Utils";
-import { LocalSvr } from "@localGame/LocalSvr";
-import { GameSocketManager } from "@frameworks/GameSocketManager";
 
 /**
  * @interface JOIN_PRIVATE_ROOM_RESULT
@@ -56,17 +54,15 @@ export class ConnectGameSvr extends BaseModule {
         AuthGame.instance.req(data.addr, data.gatewayUrl, data.gameid, data.roomid, authCallBack);
     }
 
+    /**
+     * @method connectLocalGame
+     * @description 单机模式入口：坦克大战尚未接入，先返回失败，避免误进空场景
+     * @param data 连接数据（当前未使用）
+     * @param callBack 回调函数
+     */
     connectLocalGame(data: { gameid: number }, callBack?: (success: boolean, data?: any) => void) {
-        Logger.log(LogColors.green("连接本地游戏服务器"));
-        const authCallBack = (success: boolean) => {
-            callBack && callBack(success);
-        };
-
-        // 24point 无闯关模式，本地一律以单机模式启动（LocalSvr 已收敛为纯单机）
-        LocalSvr.instance.start();
-        DataCenter.instance.shortRoomid = 0;
-        GameSocketManager.instance.start(true);
-        authCallBack(true);
+        Logger.warn("坦克大战单机模式尚未接入");
+        callBack && callBack(false);
     }
 
     /**

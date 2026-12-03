@@ -314,7 +314,11 @@ export class CompLobbyMain extends FGUICompLobbyMain {
 
     onBtnLocalgame(): void {
         ConnectGameSvr.instance.connectLocalGame({ gameid: MAIN_GAME_ID }, (b: boolean) => {
-            b && this.changeToGameScene();
+            if (b) {
+                this.changeToGameScene();
+            } else {
+                TipsView.showView({ content: "单机模式暂未接入" });
+            }
         });
     }
 
@@ -403,7 +407,7 @@ export class CompLobbyMain extends FGUICompLobbyMain {
      * 点击分享
      */
     onBtnShare(): void {
-        MiniGameUtils.instance.shareAppMessage({ title: "约上好友来一局24点速算吧", imageUrl: LOBBY_SHARE_PIC_URL, query: "" });
+        MiniGameUtils.instance.shareAppMessage({ title: "约上好友来一局坦克大战吧", imageUrl: LOBBY_SHARE_PIC_URL, query: "" });
     }
 
     /**
