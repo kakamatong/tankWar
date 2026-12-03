@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<packageDescription id="2zsfe53x">
+  <resources>
+    <component id="is911" name="GameView.xml" path="/" exported="true"/>
+    <component id="r1yn1" name="CompVoteInfo.xml" path="/comp/"/>
+    <component id="h3uk1c" name="CompDisband.xml" path="/comp/"/>
+    <component id="h3uk1d" name="CompGameMain.xml" path="/comp/"/>
+    <component id="h3uk1e" name="BtnNum.xml" path="/comp/"/>
+    <image id="h3uk1h" name="bgNum.png" path="/imgs/"/>
+    <image id="h3uk1l" name="box.png" path="/imgs/"/>
+    <image id="h3uk1o" name="bgx.png" path="/imgs/"/>
+    <image id="h3uk1p" name="bgx2.png" path="/imgs/"/>
+    <component id="h3uk1q" name="BtnSymbol.xml" path="/comp/"/>
+    <component id="h3uk1r" name="CompCtrl.xml" path="/comp/"/>
+    <component id="ifzr1s" name="CompPirvateInfo.xml" path="/comp/"/>
+    <component id="ifzr1t" name="CompOtherPlayer.xml" path="/comp/"/>
+    <component id="ifzr1u" name="CompPlayerHead.xml" path="/comp/"/>
+    <component id="ifzr1v" name="CompPlayers.xml" path="/comp/"/>
+    <image id="ifzr1w" name="comp.png" path="/imgs/"/>
+    <image id="ifzr1x" name="unComp.png" path="/imgs/"/>
+    <component id="vg621y" name="CompTalk.xml" path="/comp/"/>
+    <image id="vg621z" name="talkbg.png" path="/imgs/" scale="9grid" scale9grid="32,22,40,21"/>
+    <image id="vg6220" name="ready.png" path="/imgs/"/>
+    <component id="vg6221" name="CompOffline.xml" path="/comp/"/>
+    <image id="vg6222" name="offline.png" path="/imgs/"/>
+    <image id="kv8023" name="quan.png" path="/imgs/"/>
+    <image id="k50f24" name="clockIn.png" path="/imgs/"/>
+    <image id="c82626" name="clockBG.png" path="/imgs/" scale="9grid" scale9grid="23,20,21,21"/>
+    <component id="c82627" name="CompTimeLeft.xml" path="/comp/"/>
+    <component id="ffwu28" name="CompFireFlower.xml" path="/comp/"/>
+    <component id="ffwu29" name="CompFire1.xml" path="/comp/"/>
+    <image id="ffwu2a" name="tong.png" path="/imgs/"/>
+    <component id="ffwu2b" name="CompFire2.xml" path="/comp/"/>
+    <component id="ffwu2c" name="CompF1.xml" path="/comp/"/>
+    <image id="ffwu2d" name="f1.png" path="/imgs/"/>
+    <component id="ffwu2e" name="CompF2.xml" path="/comp/"/>
+    <image id="ffwu2f" name="f2.png" path="/imgs/"/>
+    <component id="ffwu2g" name="CompF3.xml" path="/comp/"/>
+    <image id="ffwu2h" name="f3.png" path="/imgs/"/>
+    <component id="ffwu2i" name="CompF4.xml" path="/comp/"/>
+    <image id="ffwu2j" name="f4.png" path="/imgs/"/>
+    <component id="ffwu2k" name="CompF5.xml" path="/comp/"/>
+    <image id="ffwu2l" name="f5.png" path="/imgs/"/>
+    <component id="ffwu2m" name="CompF6.xml" path="/comp/"/>
+    <image id="ffwu2n" name="f6.png" path="/imgs/"/>
+    <component id="ffwu2o" name="CompF7.xml" path="/comp/"/>
+    <image id="ffwu2p" name="f7.png" path="/imgs/"/>
+    <component id="detv2q" name="BtnSymbol2.xml" path="/comp/"/>
+    <image id="mdws2r" name="talk.png" path="/imgs/"/>
+  </resources>
+  <publish name="" genCode="true"/>
+</packageDescription>

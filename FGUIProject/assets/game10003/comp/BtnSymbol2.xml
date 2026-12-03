@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component size="120,120" pivot="0.5,0.5" extention="Button">
+  <controller name="button" pages="0,up,1,down,2,over,3,selectedOver" selected="0"/>
+  <displayList>
+    <image id="n3_h3uk" name="n3" src="h3uk1o" fileName="imgs/bgx.png" xy="0,0"/>
+    <text id="n6_h3uk" name="title" xy="18,8" pivot="0.5,0.5" size="84,104" fontSize="80" color="#005b3c" align="center" vAlign="middle" singleLine="true" text="×"/>
+    <loader id="n7_kv80" name="icon" xy="20,18" size="80,87" autoSize="true">
+      <relation target="" sidePair="center-center,middle-middle"/>
+    </loader>
+  </displayList>
+  <Button sound="ui://gj0r6g5ifugr15" downEffect="scale" downEffectValue="0.9"/>
+</component>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<packageDescription id="0xt8xx65">
+  <resources>
+    <component id="7ivz0" name="LoginView.xml" path="/" exported="true"/>
+    <image id="c2qx1" name="age8.png" path="/imgs/"/>
+    <image id="h3uk3" name="logo.png" path="/imgs/"/>
+  </resources>
+  <publish name="" genCode="true"/>
+</packageDescription>

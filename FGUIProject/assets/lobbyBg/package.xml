@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<packageDescription id="m52rjp09">
+  <resources>
+    <component id="d01o0" name="CompLobbyBg.xml" path="/comp/" exported="true"/>
+    <image id="h3uk1n" name="bg24.jpg" path="/imgs/" exported="true" atlas="alone_npot"/>
+    <image id="ledeu" name="02-mass-energy.png" path="/imgs/"/>
+    <image id="ledev" name="03-circle-area.png" path="/imgs/"/>
+    <image id="ledew" name="04-quadratic-formula.png" path="/imgs/"/>
+    <image id="ledex" name="05-euler-identity.png" path="/imgs/"/>
+    <image id="ledey" name="06-right-triangle.png" path="/imgs/"/>
+    <image id="ledez" name="07-circle-radius.png" path="/imgs/"/>
+    <image id="lede10" name="08-wireframe-cube.png" path="/imgs/"/>
+    <image id="lede11" name="09-parabola-axes.png" path="/imgs/"/>
+    <image id="lede12" name="10-regular-pentagon.png" path="/imgs/"/>
+    <image id="lede13" name="01-pythagorean.png" path="/imgs/"/>
+    <component id="lede14" name="CompMath.xml" path="/comp/"/>
+  </resources>
+  <publish name="" genCode="true"/>
+</packageDescription>
