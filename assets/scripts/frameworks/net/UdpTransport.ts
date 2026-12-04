@@ -4,9 +4,8 @@
  * @category 游戏 20001 / 网络
  */
 
+import { MiniGameUtils } from "../utils/sdk/MiniGameUtils";
 import { ITransport, TransportConfig, TransportHandlers } from "./ITransport";
-
-declare const wx: any;
 
 /**
  * @class UdpTransport
@@ -19,8 +18,9 @@ export class UdpTransport implements ITransport {
     private _port = 0;
 
     connect(config: TransportConfig, handlers: TransportHandlers): void {
-        if (typeof wx === "undefined" || typeof wx.createUDPSocket !== "function") {
-            throw new Error("当前环境不支持 wx.createUDPSocket");
+        const miniGame = MiniGameUtils.instance;
+        if (!miniGame.isUDPSupported()) {
+            throw new Error("当前环境不支持 UDP");
         }
         if (!config.host || !config.port) {
             throw new Error("UdpTransport 需要 host 与 port");
@@ -29,24 +29,22 @@ export class UdpTransport implements ITransport {
         this._host = config.host;
         this._port = config.port;
 
-        const udp = wx.createUDPSocket();
+        const udp = miniGame.createUDPSocket();
+        if (!udp) {
+            throw new Error("创建 UDPSocket 失败");
+        }
         this._udp = udp;
-        udp.bind();
-
-        udp.onMessage((res: { message: ArrayBuffer }) => {
+        miniGame.udpBind(udp);
+        miniGame.udpOnMessage(udp, (res: { message: ArrayBuffer }) => {
             handlers.onMessage(res.message);
         });
-        if (typeof udp.onError === "function") {
-            udp.onError((err: unknown) => {
-                handlers.onError(err);
-            });
-        }
-        if (typeof udp.onClose === "function") {
-            udp.onClose(() => {
-                this._connected = false;
-                handlers.onClose();
-            });
-        }
+        miniGame.udpOnError(udp, (err: unknown) => {
+            handlers.onError(err);
+        });
+        miniGame.udpOnClose(udp, () => {
+            this._connected = false;
+            handlers.onClose();
+        });
 
         this._connected = true;
         handlers.onOpen();
@@ -56,17 +54,13 @@ export class UdpTransport implements ITransport {
         if (!this._udp || !this._connected) {
             return;
         }
-        this._udp.send({
-            address: this._host,
-            port: this._port,
-            message: data,
-        });
+        MiniGameUtils.instance.udpSend(this._udp, this._host, this._port, data);
     }
 
     close(): void {
         this._connected = false;
         if (this._udp) {
-            this._udp.close();
+            MiniGameUtils.instance.udpClose(this._udp);
             this._udp = null;
         }
     }

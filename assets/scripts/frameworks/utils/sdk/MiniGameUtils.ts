@@ -101,6 +101,98 @@ export class MiniGameUtils {
         return sys.platform === sys.Platform.WECHAT_GAME;
     }
 
+    /**
+     * @method isUDPSupported
+     * @description 当前平台是否支持 UDP（目前仅微信小游戏）
+     * @returns {boolean} 是否支持
+     */
+    isUDPSupported(): boolean {
+        return this.isWeChatGame() && typeof wx !== "undefined" && typeof wx.createUDPSocket === "function";
+    }
+
+    /**
+     * @method createUDPSocket
+     * @description 创建微信 UDP Socket；非微信环境返回 null
+     * @returns {any | null} UDPSocket 实例
+     */
+    createUDPSocket(): any | null {
+        if (!this.isUDPSupported()) {
+            return null;
+        }
+        return wx.createUDPSocket();
+    }
+
+    /**
+     * @method udpBind
+     * @description 绑定 UDP 端口
+     * @param {any} socket UDPSocket 实例
+     */
+    udpBind(socket: any): void {
+        socket && socket.bind();
+    }
+
+    /**
+     * @method udpOnMessage
+     * @description 监听 UDP 消息
+     * @param {any} socket UDPSocket 实例
+     * @param {Function} callBack 消息回调
+     */
+    udpOnMessage(socket: any, callBack: (res: any) => void): void {
+        socket && socket.onMessage(callBack);
+    }
+
+    /**
+     * @method udpOnError
+     * @description 监听 UDP 错误
+     * @param {any} socket UDPSocket 实例
+     * @param {Function} callBack 错误回调
+     */
+    udpOnError(socket: any, callBack: (err: any) => void): void {
+        if (socket && typeof socket.onError === "function") {
+            socket.onError(callBack);
+        }
+    }
+
+    /**
+     * @method udpOnClose
+     * @description 监听 UDP 关闭
+     * @param {any} socket UDPSocket 实例
+     * @param {Function} callBack 关闭回调
+     */
+    udpOnClose(socket: any, callBack: () => void): void {
+        if (socket && typeof socket.onClose === "function") {
+            socket.onClose(callBack);
+        }
+    }
+
+    /**
+     * @method udpSend
+     * @description 发送 UDP 数据
+     * @param {any} socket UDPSocket 实例
+     * @param {string} host 目标地址
+     * @param {number} port 目标端口
+     * @param {ArrayBuffer} data 二进制数据
+     */
+    udpSend(socket: any, host: string, port: number, data: ArrayBuffer): void {
+        if (!socket) {
+            return;
+        }
+        socket.send({
+            address: host,
+            port: port,
+            message: data,
+        });
+    }
+
+    /**
+     * @method udpClose
+     * @description 关闭 UDP Socket
+     * @param {any} socket UDPSocket 实例
+     */
+    udpClose(socket: any): void {
+        socket && socket.close();
+    }
+
     request(url: string, method: string, headers: any, body: any): Promise<any> {
         if (this.isWeChatGame()) {
             return new Promise((resolve, reject) => {

@@ -5,7 +5,7 @@
  */
 
 import { Logger } from "@frameworks/utils/Utils";
-import { ITransport, TransportConfig } from "./ITransport";
+import { ITransport, TransportConfig } from "@frameworks/net/ITransport";
 import { CMD, FrameEntry, Sid, ZERO_SID, concat, packHeader, packHello, packInput, packPing, unpackFrame, unpackHeader, unpackHelloAck } from "./FrameProtocol";
 
 /** 一局游戏的连接参数 */

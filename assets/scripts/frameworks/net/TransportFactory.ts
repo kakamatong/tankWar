@@ -4,6 +4,7 @@
  * @category 游戏 20001 / 网络
  */
 
+import { MiniGameUtils } from "../utils/sdk/MiniGameUtils";
 import { ITransport } from "./ITransport";
 import { UdpTransport } from "./UdpTransport";
 import { WsTransport } from "./WsTransport";
@@ -14,8 +15,7 @@ import { WsTransport } from "./WsTransport";
  * @returns {boolean} 是否支持 wx.createUDPSocket
  */
 export function isWeChatMiniGame(): boolean {
-    const globalObject = globalThis as any;
-    return !!globalObject.wx && typeof globalObject.wx.createUDPSocket === "function";
+    return MiniGameUtils.instance.isUDPSupported();
 }
 
 /**
