@@ -1,0 +1,244 @@
+/**
+ * @file FrameProtocol.ts
+ * @description 帧同步二进制协议：与服务端 frameSync/wire.lua + games/20001/proto.lua 对齐
+ * @category 游戏 20001 / 协议
+ *
+ * 包头 16 字节：magic(2) + ver(1) + cmd(1) + sid(8) + seq(4)
+ * 所有整数大端序。
+ */
+
+/** 协议魔数 "TG" */
+export const MAGIC_0 = 0x54;
+export const MAGIC_1 = 0x47;
+/** 协议版本 */
+export const VERSION = 1;
+/** 包头长度 */
+export const HEADER_LEN = 16;
+
+/** 通用命令字 */
+export const CMD = {
+    HELLO: 1,
+    HELLO_ACK: 2,
+    INPUT: 3,
+    FRAME: 4,
+    PING: 5,
+    PONG: 6,
+    BYE: 7,
+} as const;
+
+export type Cmd = (typeof CMD)[keyof typeof CMD];
+
+/** 8 字节会话 ID */
+export type Sid = Uint8Array;
+
+/** 全零 sid，用于 HELLO / FRAME 广播 */
+export const ZERO_SID: Sid = new Uint8Array(8);
+
+/** 解析后的包头 */
+export interface PacketHeader {
+    cmd: Cmd;
+    sid: Sid;
+    seq: number;
+    payload: DataView;
+}
+
+/** 一帧里的单个座位输入 */
+export interface FrameEntry {
+    seat: number;
+    buttons: number;
+    aim: number;
+}
+
+/** HELLO_ACK 内容 */
+export interface HelloAck {
+    seat: number;
+    frame: number;
+    heartbeat: number;
+}
+
+/**
+ * @function utf8Encode
+ * @description 将字符串编码为 UTF-8 字节
+ * @param {string} value 字符串
+ * @returns {Uint8Array} 字节数组
+ */
+function utf8Encode(value: string): Uint8Array {
+    const bytes: number[] = [];
+    for (let i = 0; i < value.length; i++) {
+        let code = value.charCodeAt(i);
+        if (code < 0x80) {
+            bytes.push(code);
+        } else if (code < 0x800) {
+            bytes.push(0xc0 | (code >> 6), 0x80 | (code & 0x3f));
+        } else if (code < 0xd800 || code >= 0xe000) {
+            bytes.push(0xe0 | (code >> 12), 0x80 | ((code >> 6) & 0x3f), 0x80 | (code & 0x3f));
+        } else {
+            // 代理对
+            i++;
+            code = 0x10000 + (((code & 0x3ff) << 10) | (value.charCodeAt(i) & 0x3ff));
+            bytes.push(0xf0 | (code >> 18), 0x80 | ((code >> 12) & 0x3f), 0x80 | ((code >> 6) & 0x3f), 0x80 | (code & 0x3f));
+        }
+    }
+    return new Uint8Array(bytes);
+}
+
+/**
+ * @function packHeader
+ * @description 打包固定 16 字节头部
+ * @param {Cmd} cmd 命令字
+ * @param {Sid} sid 8 字节会话 ID
+ * @param {number} seq 包序号
+ * @returns {ArrayBuffer} 完整头部
+ */
+export function packHeader(cmd: Cmd, sid: Sid, seq: number): ArrayBuffer {
+    const buffer = new ArrayBuffer(HEADER_LEN);
+    const view = new DataView(buffer);
+    view.setUint8(0, MAGIC_0);
+    view.setUint8(1, MAGIC_1);
+    view.setUint8(2, VERSION);
+    view.setUint8(3, cmd);
+    new Uint8Array(buffer, 4, 8).set(sid);
+    view.setUint32(12, seq >>> 0, false);
+    return buffer;
+}
+
+/**
+ * @function unpackHeader
+ * @description 解析固定头部
+ * @param {ArrayBuffer} data 原始包
+ * @returns {PacketHeader | null} 解析结果，非法包返回 null
+ */
+export function unpackHeader(data: ArrayBuffer): PacketHeader | null {
+    if (data.byteLength < HEADER_LEN) {
+        return null;
+    }
+    const view = new DataView(data);
+    if (view.getUint8(0) !== MAGIC_0 || view.getUint8(1) !== MAGIC_1) {
+        return null;
+    }
+    if (view.getUint8(2) !== VERSION) {
+        return null;
+    }
+    const cmd = view.getUint8(3) as Cmd;
+    const sid = new Uint8Array(data, 4, 8).slice();
+    const seq = view.getUint32(12, false);
+    return { cmd, sid, seq, payload: new DataView(data, HEADER_LEN) };
+}
+
+/**
+ * @function packHello
+ * @description 打包 HELLO payload：gameid + roomid + userid + token
+ */
+export function packHello(gameid: number, roomid: number, userid: number, token: string): ArrayBuffer {
+    const tokenBytes = utf8Encode(token || "");
+    const buffer = new ArrayBuffer(14 + tokenBytes.length);
+    const view = new DataView(buffer);
+    view.setUint32(0, gameid >>> 0, false);
+    view.setUint32(4, roomid >>> 0, false);
+    view.setUint32(8, userid >>> 0, false);
+    view.setUint16(12, tokenBytes.length, false);
+    new Uint8Array(buffer, 14).set(tokenBytes);
+    return buffer;
+}
+
+/**
+ * @function unpackHelloAck
+ * @description 解析 HELLO_ACK payload：seat + frame + heartbeat
+ */
+export function unpackHelloAck(payload: DataView): HelloAck | null {
+    if (payload.byteLength < 7) {
+        return null;
+    }
+    return {
+        seat: payload.getUint8(0),
+        frame: payload.getUint32(1, false),
+        heartbeat: payload.getUint16(5, false),
+    };
+}
+
+/**
+ * @function packInput
+ * @description 打包 INPUT payload：frame + buttons + aim + flags
+ */
+export function packInput(frame: number, buttons: number, aim: number, flags: number = 0): ArrayBuffer {
+    const buffer = new ArrayBuffer(8);
+    const view = new DataView(buffer);
+    view.setUint32(0, frame >>> 0, false);
+    view.setUint8(4, buttons & 0xff);
+    view.setUint16(5, aim & 0xffff, false);
+    view.setUint8(7, flags & 0xff);
+    return buffer;
+}
+
+/**
+ * @function packFrame
+ * @description 打包 FRAME payload：frame + count + count*(seat+buttons+aim)
+ * @param {number} frame 帧号
+ * @param {FrameEntry[]} entries 各座位输入
+ * @returns {ArrayBuffer} payload
+ */
+export function packFrame(frame: number, entries: FrameEntry[]): ArrayBuffer {
+    const buffer = new ArrayBuffer(5 + entries.length * 4);
+    const view = new DataView(buffer);
+    view.setUint32(0, frame >>> 0, false);
+    view.setUint8(4, entries.length & 0xff);
+    let offset = 5;
+    for (const entry of entries) {
+        view.setUint8(offset, entry.seat & 0xff);
+        view.setUint8(offset + 1, entry.buttons & 0xff);
+        view.setUint16(offset + 2, entry.aim & 0xffff, false);
+        offset += 4;
+    }
+    return buffer;
+}
+
+/**
+ * @function unpackFrame
+ * @description 解析 FRAME payload：frame + count + count*(seat+buttons+aim)
+ */
+export function unpackFrame(payload: DataView): { frame: number; entries: FrameEntry[] } | null {
+    if (payload.byteLength < 5) {
+        return null;
+    }
+    const frame = payload.getUint32(0, false);
+    const count = payload.getUint8(4);
+    if (payload.byteLength < 5 + count * 4) {
+        return null;
+    }
+    const entries: FrameEntry[] = [];
+    let offset = 5;
+    for (let i = 0; i < count; i++) {
+        entries.push({
+            seat: payload.getUint8(offset),
+            buttons: payload.getUint8(offset + 1),
+            aim: payload.getUint16(offset + 2, false),
+        });
+        offset += 4;
+    }
+    return { frame, entries };
+}
+
+/**
+ * @function packPing
+ * @description 打包 PING payload：客户端时间戳
+ */
+export function packPing(clientTime: number): ArrayBuffer {
+    const buffer = new ArrayBuffer(4);
+    new DataView(buffer).setUint32(0, clientTime >>> 0, false);
+    return buffer;
+}
+
+/**
+ * @function concat
+ * @description 拼接多个 ArrayBuffer
+ */
+export function concat(...buffers: ArrayBuffer[]): ArrayBuffer {
+    const total = buffers.reduce((sum, item) => sum + item.byteLength, 0);
+    const result = new Uint8Array(total);
+    let offset = 0;
+    for (const item of buffers) {
+        result.set(new Uint8Array(item), offset);
+        offset += item.byteLength;
+    }
+    return result.buffer;
+}

@@ -1,0 +1,207 @@
+/**
+ * @file FrameSyncClient.ts
+ * @description 帧同步客户端骨架：HELLO 握手、输入采样、帧接收、心跳
+ * @category 游戏 20001 / 网络
+ */
+
+import { Logger } from "@frameworks/utils/Utils";
+import { ITransport, TransportConfig } from "./ITransport";
+import { CMD, FrameEntry, Sid, ZERO_SID, concat, packHeader, packHello, packInput, packPing, unpackFrame, unpackHeader, unpackHelloAck } from "./FrameProtocol";
+
+/** 一局游戏的连接参数 */
+export interface FrameSyncOptions {
+    gameid: number;
+    roomid: number;
+    userid: number;
+    token: string;
+    transport: TransportConfig;
+    /** 每 33ms 采样一次输入 */
+    getInput: () => { buttons: number; aim: number };
+    /** 收到一帧广播 */
+    onFrame: (frame: number, entries: FrameEntry[]) => void;
+    /** 握手完成 */
+    onReady: (seat: number, frame: number) => void;
+    /** 连接错误 */
+    onError: (error: unknown) => void;
+}
+
+/** 输入采样间隔，30Hz */
+const INPUT_INTERVAL_MS = 33;
+/** 输入提前量：发未来 2 帧 */
+const INPUT_LEAD_FRAMES = 2;
+/** 心跳间隔 */
+const PING_INTERVAL_MS = 1000;
+
+/**
+ * @class FrameSyncClient
+ * @description 帧同步客户端：负责传输层之上的会话、输入与帧调度
+ *              逻辑层不直接依赖 WebSocket 或 UDP
+ */
+export class FrameSyncClient {
+    private readonly _transport: ITransport;
+    private readonly _options: FrameSyncOptions;
+
+    private _sid: Sid = ZERO_SID.slice();
+    private _seat = 0;
+    private _serverFrame = 0;
+    private _inputFrame = 0;
+    private _seq = 1;
+    private _ready = false;
+
+    private _inputTimer: ReturnType<typeof setInterval> | null = null;
+    private _pingTimer: ReturnType<typeof setInterval> | null = null;
+
+    /**
+     * @constructor
+     * @param {ITransport} transport 传输实现（UDP 或 WebSocket）
+     * @param {FrameSyncOptions} options 连接参数与回调
+     */
+    constructor(transport: ITransport, options: FrameSyncOptions) {
+        this._transport = transport;
+        this._options = options;
+    }
+
+    /**
+     * @method connect
+     * @description 建立连接并发送 HELLO
+     */
+    connect(): void {
+        this._transport.connect(this._options.transport, {
+            onOpen: () => this.sendHello(),
+            onClose: () => this.stop(),
+            onError: (error) => {
+                Logger.error("FrameSync transport error", error);
+                this._options.onError(error);
+            },
+            onMessage: (data) => this.onPacket(data),
+        });
+    }
+
+    /**
+     * @method sendHello
+     * @description 发送 HELLO，请求 sid / seat / 当前帧
+     * @private
+     */
+    private sendHello(): void {
+        const payload = packHello(this._options.gameid, this._options.roomid, this._options.userid, this._options.token);
+        const packet = concat(packHeader(CMD.HELLO, ZERO_SID, 0), payload);
+        this._transport.send(packet);
+        Logger.log("FrameSync HELLO sent");
+    }
+
+    /**
+     * @method onPacket
+     * @description 处理服务端返回的二进制包
+     * @param {ArrayBuffer} data 原始包
+     * @private
+     */
+    private onPacket(data: ArrayBuffer): void {
+        const header = unpackHeader(data);
+        if (!header) {
+            return;
+        }
+
+        if (header.cmd === CMD.HELLO_ACK) {
+            const ack = unpackHelloAck(header.payload);
+            if (!ack) {
+                return;
+            }
+            this._sid = header.sid;
+            this._seat = ack.seat;
+            this._serverFrame = ack.frame;
+            this._inputFrame = ack.frame + INPUT_LEAD_FRAMES;
+            this._ready = true;
+            Logger.log("FrameSync ready", ack.seat, ack.frame);
+            this._options.onReady(ack.seat, ack.frame);
+            this.startLoops();
+            return;
+        }
+
+        if (header.cmd === CMD.FRAME) {
+            const frame = unpackFrame(header.payload);
+            if (!frame) {
+                return;
+            }
+            if (frame.frame > this._serverFrame) {
+                this._serverFrame = frame.frame;
+                this._inputFrame = Math.max(this._inputFrame, frame.frame + INPUT_LEAD_FRAMES);
+            }
+            this._options.onFrame(frame.frame, frame.entries);
+            return;
+        }
+
+        if (header.cmd === CMD.PONG) {
+            // 骨架阶段只做心跳，不计算 RTT
+            return;
+        }
+    }
+
+    /**
+     * @method startLoops
+     * @description 启动输入采样与心跳
+     * @private
+     */
+    private startLoops(): void {
+        this.stopLoops();
+
+        this._inputTimer = setInterval(() => {
+            if (!this._ready) {
+                return;
+            }
+            const input = this._options.getInput();
+            const frame = this._inputFrame++;
+            const payload = packInput(frame, input.buttons, input.aim, 0);
+            const packet = concat(packHeader(CMD.INPUT, this._sid, this._seq++), payload);
+            this._transport.send(packet);
+        }, INPUT_INTERVAL_MS);
+
+        this._pingTimer = setInterval(() => {
+            if (!this._ready) {
+                return;
+            }
+            const packet = concat(packHeader(CMD.PING, this._sid, this._seq++), packPing(Date.now()));
+            this._transport.send(packet);
+        }, PING_INTERVAL_MS);
+    }
+
+    /**
+     * @method stopLoops
+     * @description 停止定时器
+     * @private
+     */
+    private stopLoops(): void {
+        if (this._inputTimer !== null) {
+            clearInterval(this._inputTimer);
+            this._inputTimer = null;
+        }
+        if (this._pingTimer !== null) {
+            clearInterval(this._pingTimer);
+            this._pingTimer = null;
+        }
+    }
+
+    /**
+     * @method stop
+     * @description 停止客户端并关闭传输
+     */
+    stop(): void {
+        this._ready = false;
+        this.stopLoops();
+        this._transport.close();
+    }
+
+    /** 当前座位 */
+    get seat(): number {
+        return this._seat;
+    }
+
+    /** 当前已收到的服务端帧 */
+    get serverFrame(): number {
+        return this._serverFrame;
+    }
+
+    /** 是否握手完成 */
+    get ready(): boolean {
+        return this._ready;
+    }
+}

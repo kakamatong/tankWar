@@ -13,6 +13,19 @@
 - `AuthGame` 已改为加载 `game20001` 协议占位
 - 单机入口 `connectLocalGame` 暂时返回失败，避免误进空场景
 
+## 传输层骨架
+
+已新增 `assets/scripts/games/game20001/net/`：
+
+- `ITransport.ts`：传输抽象，帧同步逻辑不感知 UDP/WebSocket
+- `UdpTransport.ts`：微信小游戏 `wx.createUDPSocket`
+- `WsTransport.ts`：浏览器 WebSocket（二进制 ArrayBuffer）
+- `TransportFactory.ts`：按平台自动选择
+- `FrameProtocol.ts`：16 字节头 + HELLO/ACK/INPUT/FRAME/PING，与服务端 `frameSync/wire.lua`、`games/20001/proto.lua` 对齐
+- `FrameSyncClient.ts`：HELLO 握手、30Hz 输入采样、帧接收、心跳
+
+Web 端当前走 WebSocket；服务端还需要一个同协议的 WS 帧网关（待做）。微信小游戏直接走现有 `udpGate`。
+
 ## 后续接入顺序
 
 1. `games/game20001/` 下建立客户端游戏模块
