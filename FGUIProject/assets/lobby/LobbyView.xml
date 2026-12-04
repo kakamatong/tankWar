@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<component size="776,1688">
+<component size="1688,776">
   <displayList>
-    <component id="n17_jorf" name="n17" src="d01o0" fileName="comp/CompLobbyBg.xml" pkg="m52rjp09" xy="0,0">
+    <component id="n17_jorf" name="n17" src="d01o0" fileName="comp/CompLobbyBg.xml" pkg="m52rjp09" xy="0,0" size="2600,0">
       <relation target="" sidePair="width-width,height-height"/>
     </component>
-    <component id="n7_gtlg" name="UI_COMP_MAIN" src="ln74i" fileName="comp/CompLobbyMain.xml" xy="0,0">
+    <component id="n7_gtlg" name="UI_COMP_MAIN" src="ln74i" fileName="comp/CompLobbyMain.xml" xy="0,0" size="1688,776">
       <relation target="" sidePair="width-width,height-height"/>
     </component>
   </displayList>
