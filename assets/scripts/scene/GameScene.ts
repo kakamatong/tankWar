@@ -7,7 +7,7 @@
 import { _decorator, Component } from "cc";
 import * as fgui from "fairygui-cc";
 import { DataCenter } from "@datacenter/Datacenter";
-import { GameView } from "@view/game20001/GameView";
+import { GameView } from "@game20001/view/GameView";
 import { Logger } from "@frameworks/utils/Utils";
 import { FrameSyncClient } from "@game20001/net/FrameSyncClient";
 import { createTransport, isWeChatMiniGame } from "@frameworks/net/TransportFactory";
