@@ -147,6 +147,7 @@ GameScene.start()
 | 依赖 | 用途 | 当前 20001 状态 |
 |---|---|---|
 | `SoundManager` + 音频资源 | 背景音乐/音效 | **缺**：只有 `sound/lobby/bg.mp3`，没有 20001 的 BGM |
+| `appConfig.frameWsUrlMap` / `frameUdpPortMap` | 按房间所在节点选帧同步端点（9003→9030、9006→9031） | 已配 |
 | GM 包（`gm`）+ `GmView` | 开发环境调试按钮 | 具备（`assets/fgui/gm.bin`） |
 
 ## 6. 自查清单

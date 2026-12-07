@@ -188,21 +188,38 @@ export class CompGameMain extends FGUICompGameMain {
      */
     private buildTransport(): TransportConfig | null {
         const appConfig: any = DataCenter.instance.appConfig || {};
+        // 按房间所在游戏节点的 wss 端口，选对应的帧同步端点
+        const gatewayPort = this.getGatewayPort();
+
         if (isWeChatMiniGame()) {
             const host = appConfig.frameUdpHost || appConfig.udpPublicHost;
-            const port = Number(appConfig.frameUdpPort || appConfig.udpPublicPort || 0);
+            const portMap = appConfig.frameUdpPortMap || {};
+            const port = Number(portMap[gatewayPort] || appConfig.frameUdpPort || appConfig.udpPublicPort || 0);
             if (!host || !port) {
-                Logger.warn("CompGameMain: 未配置 UDP 帧同步地址");
+                Logger.warn("CompGameMain: 未配置 UDP 帧同步地址", gatewayPort);
                 return null;
             }
             return { host, port };
         }
-        const url = appConfig.frameWsUrl;
+
+        const urlMap = appConfig.frameWsUrlMap || {};
+        const url = urlMap[gatewayPort] || appConfig.frameWsUrl;
         if (!url) {
-            Logger.warn("CompGameMain: 未配置 frameWsUrl");
+            Logger.warn("CompGameMain: 未配置 frameWsUrl", gatewayPort);
             return null;
         }
         return { url };
+    }
+
+    /**
+     * @method getGatewayPort
+     * @description 取当前房间所在的游戏网关端口（如 9003 / 9006），用于匹配帧同步端点
+     * @private
+     */
+    private getGatewayPort(): string {
+        const gatewayUrl = DataCenter.instance.gameGatewayUrl || "";
+        const matched = /:(\d+)\/?$/.exec(gatewayUrl);
+        return matched ? matched[1] : "";
     }
 
     /**

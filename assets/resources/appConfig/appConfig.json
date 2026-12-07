@@ -10,6 +10,14 @@
     "env": "dev",
 
     "frameWsUrl": "ws://192.168.1.219:9031",
+    "frameWsUrlMap": {
+        "9003": "ws://192.168.1.219:9030",
+        "9006": "ws://192.168.1.219:9031"
+    },
     "frameUdpHost": "192.168.1.219",
-    "frameUdpPort": 9011
+    "frameUdpPort": 9011,
+    "frameUdpPortMap": {
+        "9003": 9010,
+        "9006": 9011
+    }
 }
