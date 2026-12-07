@@ -1,31 +1,34 @@
 /**
  * @file CompGameMain.ts
- * @description 坦克大战 20001 主界面组件：UI_BTN_TEST 拖拽 + 坐标显示
+ * @description 坦克大战 20001 主界面组件：拖拽交互 + 帧同步连接全部收在这里
  * @category 游戏 20001 / 组件
  *
- * 分层与大厅一致：
- *   GameView      —— 包加载 / 视图创建销毁
- *   CompGameMain  —— 继承 FGUI 生成的 FGUICompGameMain，负责控件交互
+ * 分层参考 24 点：
+ *   GameScene     —— 只负责场景初始化与显示视图
+ *   GameView      —— 只负责包加载与视图注册
+ *   CompGameMain  —— 界面业务：拖拽、坐标显示、帧同步收发
  */
 
 import * as fgui from "fairygui-cc";
 import FGUICompGameMain from "@fgui/game20001/FGUICompGameMain";
 import { ViewClass } from "@frameworks/Framework";
+import { DataCenter } from "@datacenter/Datacenter";
 import { Logger } from "@frameworks/utils/Utils";
+import { FrameSyncClient } from "@game20001/net/FrameSyncClient";
+import { createTransport, isWeChatMiniGame } from "@frameworks/net/TransportFactory";
+import { TransportConfig } from "@frameworks/net/ITransport";
+
+/** 坦克大战游戏 ID */
+const GAME_ID = 20001;
 
 /**
  * @class CompGameMain
  * @description 游戏主界面组件
  */
-@ViewClass()
+@ViewClass({ curveScreenAdapt: true })
 export class CompGameMain extends FGUICompGameMain {
-    /**
-     * @method register
-     * @description 把 FGUI 的 CompGameMain 注册成这个子类，createObject 前调用
-     */
-    public static register(): void {
-        fgui.UIObjectFactory.setExtension(CompGameMain.URL, CompGameMain);
-    }
+    /** 帧同步客户端 */
+    private _client: FrameSyncClient | null = null;
 
     /** 本地坐标（FGUI 坐标系：左上原点、y 向下） */
     private _localX = 0;
@@ -39,12 +42,27 @@ export class CompGameMain extends FGUICompGameMain {
 
     /**
      * @method onConstruct
-     * @description 构造完成：注册拖拽事件并初始化坐标文本
+     * @description 构造完成：初始化拖拽、显示坐标、建立帧同步
      */
     protected onConstruct(): void {
         super.onConstruct();
         this.initDrag();
+        this.connectFrameSync();
     }
+
+    /**
+     * @method onDestroy
+     * @description 销毁：断帧同步
+     */
+    protected onDestroy(): void {
+        super.onDestroy();
+        if (this._client) {
+            this._client.stop();
+            this._client = null;
+        }
+    }
+
+    // ---------------------------------------------------------------- 拖拽
 
     /**
      * @method initDrag
@@ -80,10 +98,7 @@ export class CompGameMain extends FGUICompGameMain {
         return null;
     }
 
-    /**
-     * @method onTouchBegin
-     * @description 开始拖拽
-     */
+    /** 开始拖拽 */
     private onTouchBegin(evt: any): void {
         const p = this.getTouchUIPos(evt);
         if (!p) {
@@ -164,17 +179,93 @@ export class CompGameMain extends FGUICompGameMain {
         return { x: Math.max(0, this._localX), y: Math.max(0, this._localY) };
     }
 
+    // ------------------------------------------------------------ 帧同步
+
+    /**
+     * @method buildTransport
+     * @description 按平台选择帧同步通道：微信小游戏走 UDP，浏览器走 WebSocket
+     * @private
+     */
+    private buildTransport(): TransportConfig | null {
+        const appConfig: any = DataCenter.instance.appConfig || {};
+        if (isWeChatMiniGame()) {
+            const host = appConfig.frameUdpHost || appConfig.udpPublicHost;
+            const port = Number(appConfig.frameUdpPort || appConfig.udpPublicPort || 0);
+            if (!host || !port) {
+                Logger.warn("CompGameMain: 未配置 UDP 帧同步地址");
+                return null;
+            }
+            return { host, port };
+        }
+        const url = appConfig.frameWsUrl;
+        if (!url) {
+            Logger.warn("CompGameMain: 未配置 frameWsUrl");
+            return null;
+        }
+        return { url };
+    }
+
+    /**
+     * @method connectFrameSync
+     * @description 建立帧同步连接，把本地拖拽坐标作为输入上报
+     * @private
+     */
+    private connectFrameSync(): void {
+        const dc = DataCenter.instance;
+        const roomid = Number(dc.roomid || 0);
+        const userid = dc.userid;
+        if (!roomid || !userid) {
+            Logger.warn("CompGameMain: 缺少 roomid/userid，跳过帧同步连接", roomid, userid);
+            return;
+        }
+
+        const transportConfig = this.buildTransport();
+        if (!transportConfig) {
+            return;
+        }
+
+        const client = new FrameSyncClient(createTransport(), {
+            gameid: GAME_ID,
+            roomid,
+            userid,
+            token: dc.loginToken || "",
+            transport: transportConfig,
+            getInput: () => {
+                const pos = this.localPos;
+                return { buttons: 0, aim: 0, x: pos.x, y: pos.y };
+            },
+            onFrame: (frame: number, entries) => {
+                for (const entry of entries) {
+                    if (entry.seat === client.seat) {
+                        continue;
+                    }
+                    this.appendRemote(entry.seat, entry.x ?? 0, entry.y ?? 0);
+                }
+            },
+            onReady: (seat: number, frame: number) => {
+                Logger.log("CompGameMain: 帧同步就绪 seat=", seat, "frame=", frame);
+            },
+            onError: (error: unknown) => {
+                Logger.error("CompGameMain: 帧同步错误", error);
+            },
+        });
+
+        client.connect();
+        this._client = client;
+    }
+
+    // ------------------------------------------------------------- 按钮
+
     /** 关闭按钮 */
     onBtnClose(): void {
         Logger.log("CompGameMain onBtnClose");
     }
 
-    /** 测试按钮点击（拖拽后仍可能触发，先留空） */
+    /** 测试按钮点击 */
     onBtnTest(): void {
         Logger.log("CompGameMain onBtnTest");
     }
 }
 
-// 与大厅一致：模块加载时就把子类注册到 FGUI
+// 覆盖 FGUI 生成类的注册，createObject 时实例化成子类
 fgui.UIObjectFactory.setExtension(CompGameMain.URL, CompGameMain);
-

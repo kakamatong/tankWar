@@ -17,6 +17,8 @@ export enum FGUI_PACKAGE {
     COMMON = "common",
     /** 游戏通用 */
     GAME_COMMON = "gameCommon",
+    /** 坦克大战 20001 */
+    GAME_20001 = "game20001",
     /** GM 工具 */
     GM = "gm",
     /** 大厅 */
