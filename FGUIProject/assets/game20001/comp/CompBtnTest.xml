@@ -14,7 +14,7 @@
       <gearDisplay controller="button" pages="1,3"/>
       <relation target="" sidePair="width-width,height-height"/>
     </graph>
-    <text id="n3_qpmg" name="UI_TXT_POS" xy="6,11" size="100,31" fontSize="12" autoSize="none" text=""/>
+    <text id="n3_qpmg" name="UI_TXT_POS" xy="6,11" size="100,31" fontSize="21" autoSize="none" text="111"/>
   </displayList>
   <Button/>
 </component>
