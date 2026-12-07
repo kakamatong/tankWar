@@ -47,6 +47,10 @@ export interface FrameEntry {
     seat: number;
     buttons: number;
     aim: number;
+    /** 拖拽控件在父容器中的 x（0~65535） */
+    x: number;
+    /** 拖拽控件在父容器中的 y（0~65535） */
+    y: number;
 }
 
 /** HELLO_ACK 内容 */
@@ -160,13 +164,15 @@ export function unpackHelloAck(payload: DataView): HelloAck | null {
  * @function packInput
  * @description 打包 INPUT payload：frame + buttons + aim + flags
  */
-export function packInput(frame: number, buttons: number, aim: number, flags: number = 0): ArrayBuffer {
-    const buffer = new ArrayBuffer(8);
+export function packInput(frame: number, buttons: number, aim: number, flags: number = 0, x: number = 0, y: number = 0): ArrayBuffer {
+    const buffer = new ArrayBuffer(12);
     const view = new DataView(buffer);
     view.setUint32(0, frame >>> 0, false);
     view.setUint8(4, buttons & 0xff);
     view.setUint16(5, aim & 0xffff, false);
     view.setUint8(7, flags & 0xff);
+    view.setUint16(8, x & 0xffff, false);
+    view.setUint16(10, y & 0xffff, false);
     return buffer;
 }
 
@@ -178,7 +184,7 @@ export function packInput(frame: number, buttons: number, aim: number, flags: nu
  * @returns {ArrayBuffer} payload
  */
 export function packFrame(frame: number, entries: FrameEntry[]): ArrayBuffer {
-    const buffer = new ArrayBuffer(5 + entries.length * 4);
+    const buffer = new ArrayBuffer(5 + entries.length * 8);
     const view = new DataView(buffer);
     view.setUint32(0, frame >>> 0, false);
     view.setUint8(4, entries.length & 0xff);
@@ -187,7 +193,9 @@ export function packFrame(frame: number, entries: FrameEntry[]): ArrayBuffer {
         view.setUint8(offset, entry.seat & 0xff);
         view.setUint8(offset + 1, entry.buttons & 0xff);
         view.setUint16(offset + 2, entry.aim & 0xffff, false);
-        offset += 4;
+        view.setUint16(offset + 4, (entry.x ?? 0) & 0xffff, false);
+        view.setUint16(offset + 6, (entry.y ?? 0) & 0xffff, false);
+        offset += 8;
     }
     return buffer;
 }
@@ -202,7 +210,7 @@ export function unpackFrame(payload: DataView): { frame: number; entries: FrameE
     }
     const frame = payload.getUint32(0, false);
     const count = payload.getUint8(4);
-    if (payload.byteLength < 5 + count * 4) {
+    if (payload.byteLength < 5 + count * 8) {
         return null;
     }
     const entries: FrameEntry[] = [];
@@ -212,8 +220,10 @@ export function unpackFrame(payload: DataView): { frame: number; entries: FrameE
             seat: payload.getUint8(offset),
             buttons: payload.getUint8(offset + 1),
             aim: payload.getUint16(offset + 2, false),
+            x: payload.getUint16(offset + 4, false),
+            y: payload.getUint16(offset + 6, false),
         });
-        offset += 4;
+        offset += 8;
     }
     return { frame, entries };
 }

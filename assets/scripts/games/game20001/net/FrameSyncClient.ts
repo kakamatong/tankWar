@@ -15,8 +15,8 @@ export interface FrameSyncOptions {
     userid: number;
     token: string;
     transport: TransportConfig;
-    /** 每 33ms 采样一次输入 */
-    getInput: () => { buttons: number; aim: number };
+    /** 每 33ms 采样一次输入；x/y 用于拖拽同步验证 */
+    getInput: () => { buttons: number; aim: number; x?: number; y?: number };
     /** 收到一帧广播 */
     onFrame: (frame: number, entries: FrameEntry[]) => void;
     /** 握手完成 */
@@ -150,7 +150,7 @@ export class FrameSyncClient {
             }
             const input = this._options.getInput();
             const frame = this._inputFrame++;
-            const payload = packInput(frame, input.buttons, input.aim, 0);
+            const payload = packInput(frame, input.buttons, input.aim, 0, input.x ?? 0, input.y ?? 0);
             const packet = concat(packHeader(CMD.INPUT, this._sid, this._seq++), payload);
             this._transport.send(packet);
         }, INPUT_INTERVAL_MS);
