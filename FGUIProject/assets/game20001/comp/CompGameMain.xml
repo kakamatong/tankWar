@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component size="1688,776">
+  <displayList>
+    <component id="n0_qpmg" name="UI_BTN_CLOSE" src="is91n" fileName="comp/CompBtnCommon.xml" pkg="gj0r6g5i" xy="18,15" size="119,75">
+      <relation target="" sidePair="left-left,top-top"/>
+      <Button icon="ui://gj0r6g5ioott1p"/>
+    </component>
+    <component id="n1_qpmg" name="UI_BTN_TEST" src="qpmg3" fileName="comp/CompBtnTest.xml" xy="502,337"/>
+  </displayList>
+</component>

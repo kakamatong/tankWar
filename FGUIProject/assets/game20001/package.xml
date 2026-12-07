@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<packageDescription id="umj8nnq4">
+  <resources>
+    <component id="qpmg0" name="GameView.xml" path="/" exported="true"/>
+    <component id="qpmg1" name="CompGameMain.xml" path="/comp/"/>
+    <component id="qpmg3" name="CompBtnTest.xml" path="/comp/"/>
+  </resources>
+  <publish name=""/>
+</packageDescription>
