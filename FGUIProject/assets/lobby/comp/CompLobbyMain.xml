@@ -1,45 +1,45 @@
 <?xml version="1.0" encoding="utf-8"?>
-<component size="776,1688">
+<component size="1688,776">
   <displayList>
-    <component id="n7_gtlg" name="UI_BTN_MATCH_ROOM" src="gtlg9" fileName="comp/CompLobbyBtn.xml" xy="88,380" size="600,209">
+    <component id="n7_gtlg" name="UI_BTN_MATCH_ROOM" src="gtlg9" fileName="comp/CompLobbyBtn.xml" xy="544,47" size="600,209">
       <relation target="" sidePair="center-center,middle-middle"/>
       <Button icon="ui://gv22rev3jorfm"/>
     </component>
-    <component id="n8_gtlg" name="UI_BTN_PRIVATE_ROOM" src="gtlg9" fileName="comp/CompLobbyBtn.xml" xy="88,619" size="600,207">
+    <component id="n8_gtlg" name="UI_BTN_PRIVATE_ROOM" src="gtlg9" fileName="comp/CompLobbyBtn.xml" xy="544,286" size="600,207">
       <relation target="" sidePair="center-center,middle-middle"/>
       <property target="icon" propertyId="1" value="ui://gv22rev3jorfn"/>
     </component>
-    <component id="n26_djnj" name="UI_BTN_LOCALGAME" src="gtlg9" fileName="comp/CompLobbyBtn.xml" xy="88,856" size="600,207">
+    <component id="n26_djnj" name="UI_BTN_LOCALGAME" src="gtlg9" fileName="comp/CompLobbyBtn.xml" xy="544,523" size="600,207">
       <relation target="" sidePair="center-center,middle-middle"/>
       <property target="icon" propertyId="1" value="ui://gv22rev3djnjy"/>
     </component>
-    <component id="n9_cvev" name="UI_COMP_TOP" src="cveva" fileName="comp/CompTop.xml" xy="0,0" size="776,185">
+    <component id="n9_cvev" name="UI_COMP_TOP" src="cveva" fileName="comp/CompTop.xml" xy="0,0" size="1688,185">
       <relation target="" sidePair="top-top,rightext-right,leftext-left"/>
     </component>
-    <component id="n13_is91" name="UI_BTN_MAILS" src="is91n" fileName="comp/CompBtnCommon.xml" pkg="gj0r6g5i" xy="586,1609" size="180,67">
+    <component id="n13_is91" name="UI_BTN_MAILS" src="is91n" fileName="comp/CompBtnCommon.xml" pkg="gj0r6g5i" xy="1498,697" size="180,67">
       <relation target="" sidePair="right-right,bottom-bottom"/>
       <Button icon="ui://gv22rev3ootts"/>
     </component>
-    <component id="n14_is91" name="UI_BTN_RANK" src="is91n" fileName="comp/CompBtnCommon.xml" pkg="gj0r6g5i" xy="397,1609" size="180,67">
+    <component id="n14_is91" name="UI_BTN_RANK" src="is91n" fileName="comp/CompBtnCommon.xml" pkg="gj0r6g5i" xy="1309,697" size="180,67">
       <relation target="" sidePair="right-right,bottom-bottom"/>
       <Button icon="ui://gv22rev3oottq"/>
     </component>
-    <component id="n17_9rp1" name="UI_BTN_SHARE" src="is91n" fileName="comp/CompBtnCommon.xml" pkg="gj0r6g5i" xy="208,1609" size="180,67">
+    <component id="n17_9rp1" name="UI_BTN_SHARE" src="is91n" fileName="comp/CompBtnCommon.xml" pkg="gj0r6g5i" xy="1120,697" size="180,67">
       <relation target="" sidePair="right-right,bottom-bottom"/>
       <Button icon="ui://gv22rev3oottr"/>
     </component>
-    <component id="n22_oott" name="UI_BTN_SIGN_IN" src="is91n" fileName="comp/CompBtnCommon.xml" pkg="gj0r6g5i" xy="633,1395" size="120,108" visible="false">
+    <component id="n22_oott" name="UI_BTN_SIGN_IN" src="is91n" fileName="comp/CompBtnCommon.xml" pkg="gj0r6g5i" xy="1545,483" size="120,108" visible="false">
       <relation target="" sidePair="right-right,bottom-bottom"/>
       <Button icon="ui://gv22rev3oottu"/>
     </component>
-    <component id="n23_oott" name="UI_BTN_AD" src="is91n" fileName="comp/CompBtnCommon.xml" pkg="gj0r6g5i" xy="494,1395" size="120,108" visible="false">
+    <component id="n23_oott" name="UI_BTN_AD" src="is91n" fileName="comp/CompBtnCommon.xml" pkg="gj0r6g5i" xy="1406,483" size="120,108" visible="false">
       <relation target="" sidePair="right-right,bottom-bottom"/>
       <Button icon="ui://gv22rev3dr1xx"/>
     </component>
-    <text id="n16_qj8g" name="UI_TXT_ENV" xy="29,1629" size="124,42" visible="false" alpha="0.7" fontSize="30" color="#ffffff" strokeColor="#000000" strokeSize="2" text="开发环境">
+    <text id="n16_qj8g" name="UI_TXT_ENV" xy="29,717" size="124,42" visible="false" alpha="0.7" fontSize="30" color="#ffffff" strokeColor="#000000" strokeSize="2" text="开发环境">
       <relation target="" sidePair="left-left,bottom-bottom"/>
     </text>
-    <component id="n24_rgj1" name="UI_BTN_BAG" src="is91n" fileName="comp/CompBtnCommon.xml" pkg="gj0r6g5i" xy="586,1523" size="180,67" visible="false">
+    <component id="n24_rgj1" name="UI_BTN_BAG" src="is91n" fileName="comp/CompBtnCommon.xml" pkg="gj0r6g5i" xy="1498,611" size="180,67" visible="false">
       <relation target="" sidePair="right-right,bottom-bottom"/>
       <Button icon="ui://gv22rev3bj8qw"/>
     </component>
