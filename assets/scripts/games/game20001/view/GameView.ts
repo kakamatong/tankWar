@@ -1,14 +1,17 @@
 /**
  * @file GameView.ts
- * @description 坦克大战 20001 游戏视图：加载 FGUI 包、创建根视图
+ * @description 坦克大战 20001 游戏视图：继承 FGUI 生成的 FGUIGameView
  * @category 游戏 20001 / 视图
  *
  * 分层与大厅一致：
- *   GameView      —— 包加载 / 视图创建销毁（本文件）
- *   CompGameMain  —— 继承 FGUICompGameMain，负责控件交互（view/comp/CompGameMain.ts）
+ *   FGUIGameView  —— FGUI 生成基类（UI_COMP_MAIN = CompGameMain）
+ *   GameView      —— 视图子类，负责创建/销毁与对外接口
+ *   CompGameMain  —— 主界面组件，负责控件交互
  */
 
 import * as fgui from "fairygui-cc";
+import FGUIGameView from "@fgui/game20001/FGUIGameView";
+import { ViewClass } from "@frameworks/Framework";
 import { PackageManager } from "@frameworks/PackageManager";
 import { Logger } from "@frameworks/utils/Utils";
 import { CompGameMain } from "./comp/CompGameMain";
@@ -20,19 +23,11 @@ const VIEW_NAME = "GameView";
 
 /**
  * @class GameView
- * @description 游戏根视图，负责 FGUI 对象的创建与销毁
+ * @description 游戏根视图
  */
-export class GameView {
-    private static _instance: GameView | null = null;
-
-    /** 根组件 */
-    public view: fgui.GComponent;
-    /** 主界面组件（FGUI 子节点 n0） */
-    public compGameMain: CompGameMain | null = null;
-
-    private constructor(view: fgui.GComponent) {
-        this.view = view;
-    }
+@ViewClass()
+export class GameView extends FGUIGameView {
+    private static _created: GameView | null = null;
 
     /**
      * @method show
@@ -40,8 +35,8 @@ export class GameView {
      * @returns {Promise<GameView | null>}
      */
     public static async show(): Promise<GameView | null> {
-        if (GameView._instance) {
-            return GameView._instance;
+        if (GameView._created) {
+            return GameView._created;
         }
         if (!PackageManager.instance.hasPackage("fgui", PACKAGE_NAME)) {
             try {
@@ -52,10 +47,10 @@ export class GameView {
             }
         }
 
-        // 先注册子类，保证 GameView 创建子节点 n0 时实例化成 CompGameMain
+        // 先注册子类，保证创建 GameView 时 UI_COMP_MAIN 实例化成 CompGameMain
         CompGameMain.register();
 
-        const view = fgui.UIPackage.createObject(PACKAGE_NAME, VIEW_NAME) as fgui.GComponent;
+        const view = fgui.UIPackage.createObject(PACKAGE_NAME, VIEW_NAME) as GameView;
         if (!view) {
             Logger.error("GameView createObject failed");
             return null;
@@ -63,20 +58,24 @@ export class GameView {
         view.makeFullScreen();
         fgui.GRoot.inst.addChild(view);
 
-        const instance = new GameView(view);
-        instance.compGameMain = view.getChild("n0") as CompGameMain;
-        GameView._instance = instance;
-        return instance;
+        GameView._created = view;
+        return view;
     }
 
-    /** 单例 */
-    public static get instance(): GameView | null {
-        return GameView._instance;
+    /** 当前视图实例 */
+    public static get created(): GameView | null {
+        return GameView._created;
+    }
+
+    /** 主界面组件 */
+    public get compGameMain(): CompGameMain {
+        return this.UI_COMP_MAIN as unknown as CompGameMain;
     }
 
     /** 当前本地坐标（用于帧同步上报） */
     public get localPos(): { x: number; y: number } {
-        return this.compGameMain ? this.compGameMain.localPos : { x: 0, y: 0 };
+        const comp = this.compGameMain;
+        return comp ? comp.localPos : { x: 0, y: 0 };
     }
 
     /**
@@ -84,15 +83,19 @@ export class GameView {
      * @description 显示远端玩家坐标
      */
     public appendRemote(seat: number, x: number, y: number): void {
-        this.compGameMain && this.compGameMain.appendRemote(seat, x, y);
+        const comp = this.compGameMain;
+        comp && comp.appendRemote(seat, x, y);
     }
 
     /** 销毁视图 */
     public static close(): void {
-        if (!GameView._instance) {
+        if (!GameView._created) {
             return;
         }
-        GameView._instance.view.dispose();
-        GameView._instance = null;
+        GameView._created.dispose();
+        GameView._created = null;
     }
 }
+
+// 与大厅一致：用子类覆盖生成类的注册
+fgui.UIObjectFactory.setExtension(GameView.URL, GameView);
