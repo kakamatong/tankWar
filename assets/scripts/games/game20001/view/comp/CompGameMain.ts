@@ -35,10 +35,11 @@ export class CompGameMain extends FGUICompGameMain {
     private _localY = 0;
 
     private _dragging = false;
-    private _startTouchX = 0;
-    private _startTouchY = 0;
-    private _startObjX = 0;
-    private _startObjY = 0;
+    /** 本地是否真的拖动过；没拖过时不上报坐标，避免覆盖远端 */
+    private _hasLocalDrag = false;
+    /** 按下时手指相对按钮左上角的偏移（FGUI 单位） */
+    private _grabDX = 0;
+    private _grabDY = 0;
 
     /**
      * @method onConstruct
@@ -110,12 +111,32 @@ export class CompGameMain extends FGUICompGameMain {
             return;
         }
         this._dragging = true;
-        this._startTouchX = p.x;
-        this._startTouchY = p.y;
-        this._startObjX = this.UI_BTN_TEST.x;
-        this._startObjY = this.UI_BTN_TEST.y;
+        this._hasLocalDrag = true;
+        // 记录手指相对按钮左上角的偏移，拖动时保持这个偏移
+        const local = this.toParentLocal(p.x, p.y);
+        if (local) {
+            this._grabDX = local.x - this.UI_BTN_TEST.x;
+            this._grabDY = local.y - this.UI_BTN_TEST.y;
+        } else {
+            this._grabDX = 0;
+            this._grabDY = 0;
+        }
         // 手指移出按钮后仍能收到 TOUCH_MOVE
         evt && evt.captureTouch && evt.captureTouch();
+    }
+
+    /**
+     * @method toParentLocal
+     * @description 把 UI 全局坐标换算成父容器（FGUI）坐标
+     * @private
+     */
+    private toParentLocal(x: number, y: number): { x: number; y: number } | null {
+        const parent: any = this.UI_BTN_TEST.parent;
+        if (parent && typeof parent.globalToLocal === "function") {
+            const p = parent.globalToLocal(x, y);
+            return { x: p.x, y: p.y };
+        }
+        return null;
     }
 
     /**
@@ -130,28 +151,17 @@ export class CompGameMain extends FGUICompGameMain {
         if (!p) {
             return;
         }
-        const scale = this.getRootScale();
-        const dx = (p.x - this._startTouchX) / scale;
-        const dy = (p.y - this._startTouchY) / scale;
-
-        const x = this._startObjX + dx;
-        const y = this._startObjY - dy;
+        const local = this.toParentLocal(p.x, p.y);
+        if (!local) {
+            return;
+        }
+        const x = local.x - this._grabDX;
+        const y = local.y - this._grabDY;
         this.UI_BTN_TEST.setPosition(Math.round(x), Math.round(y));
 
         this._localX = Math.round(x);
         this._localY = Math.round(y);
         this.updateText();
-    }
-
-    /**
-     * @method getRootScale
-     * @description GRoot 缩放，用于把 UI 像素换算成 FGUI 单位
-     * @private
-     */
-    private getRootScale(): number {
-        const root: any = fgui.GRoot.inst;
-        const sx = root && root.scaleX ? root.scaleX : 1;
-        return sx || 1;
     }
 
     /** 结束拖拽 */
@@ -255,6 +265,10 @@ export class CompGameMain extends FGUICompGameMain {
             token: dc.loginToken || "",
             transport: transportConfig,
             getInput: () => {
+                // 0xFFFF 表示"本帧没有坐标"，避免没拖过的一方把对面拉回初始位置
+                if (!this._hasLocalDrag) {
+                    return { buttons: 0, aim: 0, x: 0xffff, y: 0xffff };
+                }
                 const pos = this.localPos;
                 return { buttons: 0, aim: 0, x: pos.x, y: pos.y };
             },
@@ -263,7 +277,14 @@ export class CompGameMain extends FGUICompGameMain {
                     if (entry.seat === client.seat) {
                         continue;
                     }
-                    this.appendRemote(entry.seat, entry.x ?? 0, entry.y ?? 0);
+                    if (entry.x === 0xffff) {
+                        continue;
+                    }
+                    // 远端拖到哪里，本地按钮就跟到哪里（自己正在拖时以自己为准）
+                    if (!this._dragging) {
+                        this.UI_BTN_TEST.setPosition(entry.x, entry.y);
+                    }
+                    this.appendRemote(entry.seat, entry.x, entry.y);
                 }
             },
             onReady: (seat: number, frame: number) => {
