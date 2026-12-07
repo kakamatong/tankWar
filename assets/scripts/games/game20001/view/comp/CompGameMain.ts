@@ -1,32 +1,31 @@
 /**
  * @file CompGameMain.ts
- * @description 坦克大战 20001 主界面组件：绑定 UI_BTN_TEST 拖拽、坐标显示
+ * @description 坦克大战 20001 主界面组件：UI_BTN_TEST 拖拽 + 坐标显示
  * @category 游戏 20001 / 组件
  *
- * 对应 FGUI：GameView -> n0(CompGameMain) -> UI_BTN_TEST(CompBtnTest) -> UI_TXT_POS
- *
- * 与大厅一致的分层：
- *   GameView      —— 负责加载包、创建/销毁根视图
- *   CompGameMain  —— 负责界面内的控件绑定与业务交互
+ * 分层与大厅一致：
+ *   GameView      —— 包加载 / 视图创建销毁
+ *   CompGameMain  —— 继承 FGUI 生成的 FGUICompGameMain，负责控件交互
  */
 
 import * as fgui from "fairygui-cc";
+import FGUICompGameMain from "@fgui/game20001/FGUICompGameMain";
+import { ViewClass } from "@frameworks/Framework";
 import { Logger } from "@frameworks/utils/Utils";
-
-/** CompGameMain 在 FGUI 包里的 URL：package id(umj8nnq4) + 组件 id(qpmg1) */
-export const COMP_GAME_MAIN_URL = "ui://umj8nnq4qpmg1";
 
 /**
  * @class CompGameMain
  * @description 游戏主界面组件
  */
-export class CompGameMain extends fgui.GComponent {
-    /** 关闭按钮（暂未接逻辑） */
-    public UI_BTN_CLOSE: fgui.GButton;
-    /** 可拖拽按钮 */
-    public UI_BTN_TEST: fgui.GComponent;
-    /** 坐标文本 */
-    public UI_TXT_POS: fgui.GTextField;
+@ViewClass()
+export class CompGameMain extends FGUICompGameMain {
+    /**
+     * @method register
+     * @description 把 FGUI 的 CompGameMain 注册成这个子类，createObject 前调用
+     */
+    public static register(): void {
+        fgui.UIObjectFactory.setExtension(CompGameMain.URL, CompGameMain);
+    }
 
     /** 本地坐标（FGUI 坐标系：左上原点、y 向下） */
     private _localX = 0;
@@ -39,18 +38,24 @@ export class CompGameMain extends fgui.GComponent {
     private _startObjY = 0;
 
     /**
-     * @method bind
-     * @description 绑定子控件与事件（FGUI 未生成代码，这里手动取子控件）
+     * @method onConstruct
+     * @description 构造完成：注册拖拽事件并初始化坐标文本
      */
-    public bind(): void {
-        this.UI_BTN_CLOSE = this.getChild("UI_BTN_CLOSE") as fgui.GButton;
-        this.UI_BTN_TEST = this.getChild("UI_BTN_TEST") as fgui.GComponent;
+    protected onConstruct(): void {
+        super.onConstruct();
+        this.initDrag();
+    }
+
+    /**
+     * @method initDrag
+     * @description 绑定 UI_BTN_TEST 的触摸事件
+     * @private
+     */
+    private initDrag(): void {
         if (!this.UI_BTN_TEST) {
-            Logger.error("CompGameMain: 找不到 UI_BTN_TEST");
+            Logger.error("CompGameMain: UI_BTN_TEST 未绑定");
             return;
         }
-        this.UI_TXT_POS = this.UI_BTN_TEST.getChild("UI_TXT_POS") as fgui.GTextField;
-
         this.UI_BTN_TEST.on(fgui.Event.TOUCH_BEGIN, this.onTouchBegin, this);
         this.UI_BTN_TEST.on(fgui.Event.TOUCH_MOVE, this.onTouchMove, this);
         this.UI_BTN_TEST.on(fgui.Event.TOUCH_END, this.onTouchEnd, this);
@@ -58,7 +63,7 @@ export class CompGameMain extends fgui.GComponent {
         this._localX = Math.round(this.UI_BTN_TEST.x);
         this._localY = Math.round(this.UI_BTN_TEST.y);
         this.updateText();
-        Logger.log("CompGameMain bind, btn pos=", this._localX, this._localY);
+        Logger.log("CompGameMain init, btn pos=", this._localX, this._localY);
     }
 
     /**
@@ -139,21 +144,18 @@ export class CompGameMain extends fgui.GComponent {
      * @private
      */
     private updateText(): void {
-        if (this.UI_TXT_POS) {
-            this.UI_TXT_POS.text = `L(${this._localX},${this._localY})`;
+        if (this.UI_BTN_TEST && this.UI_BTN_TEST.UI_TXT_POS) {
+            this.UI_BTN_TEST.UI_TXT_POS.text = `L(${this._localX},${this._localY})`;
         }
     }
 
     /**
      * @method appendRemote
      * @description 显示远端玩家坐标
-     * @param {number} seat 座位
-     * @param {number} x 远端 x
-     * @param {number} y 远端 y
      */
     public appendRemote(seat: number, x: number, y: number): void {
-        if (this.UI_TXT_POS) {
-            this.UI_TXT_POS.text = `L(${this._localX},${this._localY}) R${seat}(${x},${y})`;
+        if (this.UI_BTN_TEST && this.UI_BTN_TEST.UI_TXT_POS) {
+            this.UI_BTN_TEST.UI_TXT_POS.text = `L(${this._localX},${this._localY}) R${seat}(${x},${y})`;
         }
     }
 
@@ -161,7 +163,18 @@ export class CompGameMain extends fgui.GComponent {
     public get localPos(): { x: number; y: number } {
         return { x: Math.max(0, this._localX), y: Math.max(0, this._localY) };
     }
+
+    /** 关闭按钮 */
+    onBtnClose(): void {
+        Logger.log("CompGameMain onBtnClose");
+    }
+
+    /** 测试按钮点击（拖拽后仍可能触发，先留空） */
+    onBtnTest(): void {
+        Logger.log("CompGameMain onBtnTest");
+    }
 }
 
-// 注册到 FGUI，createObject 时才会实例化成 CompGameMain
-fgui.UIObjectFactory.setExtension(COMP_GAME_MAIN_URL, CompGameMain);
+// 与大厅一致：模块加载时就把子类注册到 FGUI
+fgui.UIObjectFactory.setExtension(CompGameMain.URL, CompGameMain);
+

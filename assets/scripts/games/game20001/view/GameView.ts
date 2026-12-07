@@ -1,11 +1,11 @@
 /**
  * @file GameView.ts
- * @description 坦克大战 20001 游戏视图：加载 FGUI GameView 包、创建根视图
+ * @description 坦克大战 20001 游戏视图：加载 FGUI 包、创建根视图
  * @category 游戏 20001 / 视图
  *
- * 分层与大厅保持一致：
- *   GameView      —— 包加载 / 视图创建 / 销毁（本文件）
- *   CompGameMain  —— 界面控件绑定与交互（view/comp/CompGameMain.ts）
+ * 分层与大厅一致：
+ *   GameView      —— 包加载 / 视图创建销毁（本文件）
+ *   CompGameMain  —— 继承 FGUICompGameMain，负责控件交互（view/comp/CompGameMain.ts）
  */
 
 import * as fgui from "fairygui-cc";
@@ -27,7 +27,7 @@ export class GameView {
 
     /** 根组件 */
     public view: fgui.GComponent;
-    /** 主界面组件 */
+    /** 主界面组件（FGUI 子节点 n0） */
     public compGameMain: CompGameMain | null = null;
 
     private constructor(view: fgui.GComponent) {
@@ -52,6 +52,9 @@ export class GameView {
             }
         }
 
+        // 先注册子类，保证 GameView 创建子节点 n0 时实例化成 CompGameMain
+        CompGameMain.register();
+
         const view = fgui.UIPackage.createObject(PACKAGE_NAME, VIEW_NAME) as fgui.GComponent;
         if (!view) {
             Logger.error("GameView createObject failed");
@@ -61,7 +64,7 @@ export class GameView {
         fgui.GRoot.inst.addChild(view);
 
         const instance = new GameView(view);
-        instance.initComp();
+        instance.compGameMain = view.getChild("n0") as CompGameMain;
         GameView._instance = instance;
         return instance;
     }
@@ -69,22 +72,6 @@ export class GameView {
     /** 单例 */
     public static get instance(): GameView | null {
         return GameView._instance;
-    }
-
-    /**
-     * @method initComp
-     * @description 取主界面组件并绑定控件
-     * @private
-     */
-    private initComp(): void {
-        const child = this.view.getChild("n0");
-        if (!(child instanceof CompGameMain)) {
-            // 没有实例化成 CompGameMain，通常是 ui:// URL 和 FGUI 包不一致
-            Logger.error("GameView: n0 不是 CompGameMain，检查 setExtension 的 ui:// 地址");
-            return;
-        }
-        this.compGameMain = child;
-        child.bind();
     }
 
     /** 当前本地坐标（用于帧同步上报） */
