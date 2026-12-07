@@ -136,7 +136,7 @@ export class CompGameMain extends FGUICompGameMain {
 
         const x = this._startObjX + dx;
         const y = this._startObjY - dy;
-        this.UI_BTN_TEST.setXY(Math.round(x), Math.round(y));
+        this.UI_BTN_TEST.setPosition(Math.round(x), Math.round(y));
 
         this._localX = Math.round(x);
         this._localY = Math.round(y);
