@@ -1,6 +1,6 @@
 /**
  * @file GameScene.ts
- * @description 坦克大战 20001 游戏场景：挂载 FGUI GameView，并把 UI_BTN_TEST 的拖拽坐标通过帧同步通道分发
+ * @description 坦克大战 20001 游戏场景：显示 GameView，并把 UI_BTN_TEST 的拖拽坐标通过帧同步通道分发
  * @category 场景
  */
 
@@ -32,11 +32,14 @@ export class GameScene extends Component {
 
     async start() {
         this.initFGUI();
-        this._view = await GameView.show();
-        if (!this._view) {
+        const ok = await new Promise<boolean>((resolve) => {
+            GameView.showView(undefined, resolve);
+        });
+        if (!ok) {
             Logger.error("GameScene: GameView 创建失败");
             return;
         }
+        this._view = GameView.instance as GameView;
         this.connectFrameSync();
     }
 
@@ -104,7 +107,7 @@ export class GameScene extends Component {
             userid,
             token: dc.loginToken || "",
             transport: transportConfig,
-            // 拖拽坐标作为输入的一部分上报：x/y 直接用节点坐标
+            // 拖拽坐标作为输入的一部分上报
             getInput: () => {
                 const pos = this._view ? this._view.localPos : { x: 0, y: 0 };
                 return { buttons: 0, aim: 0, x: pos.x, y: pos.y };
@@ -137,7 +140,7 @@ export class GameScene extends Component {
             this._client.stop();
             this._client = null;
         }
-        GameView.close();
+        GameView.hideView();
         this._view = null;
     }
 }
