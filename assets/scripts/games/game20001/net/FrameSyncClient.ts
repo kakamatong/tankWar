@@ -11,7 +11,8 @@ import { CMD, FrameEntry, Sid, ZERO_SID, concat, packHeader, packHello, packInpu
 /** 一局游戏的连接参数 */
 export interface FrameSyncOptions {
     gameid: number;
-    roomid: number;
+    /** 房间号可能是 64 位，用字符串传避免精度丢失 */
+    roomid: number | string;
     userid: number;
     token: string;
     transport: TransportConfig;

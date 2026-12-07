@@ -133,15 +133,21 @@ export function unpackHeader(data: ArrayBuffer): PacketHeader | null {
  * @function packHello
  * @description 打包 HELLO payload：gameid + roomid + userid + token
  */
-export function packHello(gameid: number, roomid: number, userid: number, token: string): ArrayBuffer {
+export function packHello(gameid: number, roomid: number | string, userid: number, token: string): ArrayBuffer {
     const tokenBytes = utf8Encode(token || "");
-    const buffer = new ArrayBuffer(14 + tokenBytes.length);
+    // 房间号是 64 位，字符串形式可能超过 Number 精度，统一用 BigInt 拆高低位
+    const roomBig = typeof roomid === "string" ? BigInt(roomid || "0") : BigInt(Math.trunc(roomid));
+    const hi = Number((roomBig >> 32n) & 0xffffffffn);
+    const lo = Number(roomBig & 0xffffffffn);
+
+    const buffer = new ArrayBuffer(18 + tokenBytes.length);
     const view = new DataView(buffer);
     view.setUint32(0, gameid >>> 0, false);
-    view.setUint32(4, roomid >>> 0, false);
-    view.setUint32(8, userid >>> 0, false);
-    view.setUint16(12, tokenBytes.length, false);
-    new Uint8Array(buffer, 14).set(tokenBytes);
+    view.setUint32(4, hi, false);
+    view.setUint32(8, lo, false);
+    view.setUint32(12, userid >>> 0, false);
+    view.setUint16(16, tokenBytes.length, false);
+    new Uint8Array(buffer, 18).set(tokenBytes);
     return buffer;
 }
 

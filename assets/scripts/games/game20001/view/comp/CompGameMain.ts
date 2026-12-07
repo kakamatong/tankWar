@@ -246,9 +246,10 @@ export class CompGameMain extends FGUICompGameMain {
      */
     private connectFrameSync(): void {
         const dc = DataCenter.instance;
-        const roomid = Number(dc.roomid || 0);
+        // roomid 是 64 位，必须按字符串保留，转 Number 会丢精度导致房间找不到
+        const roomid = dc.roomid || "";
         const userid = dc.userid;
-        if (!roomid || !userid) {
+        if (!roomid || roomid === "0" || !userid) {
             Logger.warn("CompGameMain: 缺少 roomid/userid，跳过帧同步连接", roomid, userid);
             return;
         }
