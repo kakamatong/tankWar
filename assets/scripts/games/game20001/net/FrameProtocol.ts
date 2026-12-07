@@ -131,12 +131,13 @@ export function unpackHeader(data: ArrayBuffer): PacketHeader | null {
 
 /**
  * @function packHello
- * @description 打包 HELLO payload：gameid + roomid + userid + token
+ * @description 打包 HELLO payload：gameid + roomId(8字节) + userid + token
+ *              注意：roomId 是房间号，和包头里的 sid（8 字节会话 ID）是两回事
  */
-export function packHello(gameid: number, roomid: number | string, userid: number, token: string): ArrayBuffer {
+export function packHello(gameid: number, roomId: number | string, userid: number, token: string): ArrayBuffer {
     const tokenBytes = utf8Encode(token || "");
     // 房间号是 64 位，字符串形式可能超过 Number 精度，统一用 BigInt 拆高低位
-    const roomBig = typeof roomid === "string" ? BigInt(roomid || "0") : BigInt(Math.trunc(roomid));
+    const roomBig = typeof roomId === "string" ? BigInt(roomId || "0") : BigInt(Math.trunc(roomId));
     const hi = Number((roomBig >> 32n) & 0xffffffffn);
     const lo = Number(roomBig & 0xffffffffn);
 

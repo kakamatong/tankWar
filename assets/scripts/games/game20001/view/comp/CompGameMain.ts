@@ -246,11 +246,11 @@ export class CompGameMain extends FGUICompGameMain {
      */
     private connectFrameSync(): void {
         const dc = DataCenter.instance;
-        // roomid 是 64 位，必须按字符串保留，转 Number 会丢精度导致房间找不到
-        const roomid = dc.roomid || "";
+        // 房间号是 64 位，必须按字符串保留；与帧会话 sid 无关
+        const roomId = dc.roomid || "";
         const userid = dc.userid;
-        if (!roomid || roomid === "0" || !userid) {
-            Logger.warn("CompGameMain: 缺少 roomid/userid，跳过帧同步连接", roomid, userid);
+        if (!roomId || roomId === "0" || !userid) {
+            Logger.warn("CompGameMain: 缺少 roomId/userid，跳过帧同步连接", roomId, userid);
             return;
         }
 
@@ -261,7 +261,7 @@ export class CompGameMain extends FGUICompGameMain {
 
         const client = new FrameSyncClient(createTransport(), {
             gameid: GAME_ID,
-            roomid,
+            roomId,
             userid,
             token: dc.loginToken || "",
             transport: transportConfig,

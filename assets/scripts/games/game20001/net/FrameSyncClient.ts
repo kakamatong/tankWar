@@ -11,8 +11,8 @@ import { CMD, FrameEntry, Sid, ZERO_SID, concat, packHeader, packHello, packInpu
 /** 一局游戏的连接参数 */
 export interface FrameSyncOptions {
     gameid: number;
-    /** 房间号可能是 64 位，用字符串传避免精度丢失 */
-    roomid: number | string;
+    /** 房间号（64 位，用字符串传避免精度丢失）；注意与 8 字节会话 sid 区分 */
+    roomId: number | string;
     userid: number;
     token: string;
     transport: TransportConfig;
@@ -84,7 +84,7 @@ export class FrameSyncClient {
      * @private
      */
     private sendHello(): void {
-        const payload = packHello(this._options.gameid, this._options.roomid, this._options.userid, this._options.token);
+        const payload = packHello(this._options.gameid, this._options.roomId, this._options.userid, this._options.token);
         const packet = concat(packHeader(CMD.HELLO, ZERO_SID, 0), payload);
         this._transport.send(packet);
         Logger.log("FrameSync HELLO sent");
