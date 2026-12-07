@@ -5,5 +5,5 @@
     <component id="qpmg1" name="CompGameMain.xml" path="/comp/"/>
     <component id="qpmg3" name="CompBtnTest.xml" path="/comp/"/>
   </resources>
-  <publish name=""/>
+  <publish name="" genCode="true"/>
 </packageDescription>
