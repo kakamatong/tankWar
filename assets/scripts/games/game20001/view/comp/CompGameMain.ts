@@ -90,6 +90,11 @@ export class CompGameMain extends FGUICompGameMain {
      * @private
      */
     private getTouchUIPos(evt: any): { x: number; y: number } | null {
+        // fairygui-cc 派发的是自己的 Event：位置在 evt.pos（UI 坐标）
+        if (evt && evt.pos && typeof evt.pos.x === "number") {
+            return { x: evt.pos.x, y: evt.pos.y };
+        }
+        // 兜底：部分版本会把原生事件挂在 inputEvent / touch 上
         const input = evt && (evt.inputEvent || evt.touch);
         if (input && input.getUILocation) {
             const p = input.getUILocation();
@@ -109,6 +114,8 @@ export class CompGameMain extends FGUICompGameMain {
         this._startTouchY = p.y;
         this._startObjX = this.UI_BTN_TEST.x;
         this._startObjY = this.UI_BTN_TEST.y;
+        // 手指移出按钮后仍能收到 TOUCH_MOVE
+        evt && evt.captureTouch && evt.captureTouch();
     }
 
     /**
