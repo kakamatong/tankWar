@@ -1,6 +1,6 @@
 /**
  * @file CompTank.ts
- * @description 坦克显示组件：对应 tank 包里的 CompTank（48×120，单个 skin loader）
+ * @description 坦克显示组件：对应 tank 包里的 CompTank（44×80，单个 skin loader）
  * @category 游戏 20001 / 组件
  *
  * ── 用法 ───────────────────────────────────────────────────────────
@@ -16,7 +16,8 @@
  *   否则坦克是不可见的空节点。
  *
  * ── 坐标约定 ───────────────────────────────────────────────────────
- *   pivot 设为 (0.5, 0.5)，所以 x/y 是坦克中心，旋转也绕中心转。
+ *   pivot 用 FGUI 里 CompTank 上配的锚点（当前 0.5, 0.56，略偏车体中心），
+ *   constructFromResource 会自动应用，代码里不要再覆盖，否则旋转会偏。
  *   heading = 0 表示朝右（与 cos/sin 的数学角度一致）。
  *   贴图默认朝上，显示时加 90° 偏移，视觉朝向才对。
  */
@@ -46,8 +47,7 @@ export class CompTank extends FGUICompTank {
         this.packageItem = item;
         this.constructFromResource();
 
-        // 绕中心旋转
-        this.setPivot(0.5, 0.5);
+        // pivot 由 FGUI 组件配置决定（constructFromResource 已应用），不要在这里改
         // 坦克不吃点击，避免挡住地图/按钮
         this.touchable = false;
     }

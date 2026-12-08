@@ -32,9 +32,9 @@ const TURN_SPEED = 3.0;
 const MOVE_THRESHOLD = 0.5;
 /** buttons bit1：后退挡 */
 const BTN_REVERSE = 0x02;
-/** 坦克默认尺寸（CompTank 是 48×120，取不到实例时用这个兜底） */
-const TANK_HALF_W = 24;
-const TANK_HALF_H = 60;
+/** 坦克默认尺寸（CompTank 当前 44×80，取不到实例时用这个兜底） */
+const TANK_HALF_W = 22;
+const TANK_HALF_H = 40;
 /** 远端坦克相对本地的初始横向偏移（调试时便于区分） */
 const REMOTE_SPAWN_OFFSET = 120;
 /** 出生朝向：朝上（-90°，坦克贴图本身朝上，此时 rotation 为 0） */
