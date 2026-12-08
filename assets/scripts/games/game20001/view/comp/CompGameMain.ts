@@ -267,6 +267,7 @@ export class CompGameMain extends FGUICompGameMain {
                     aim: joy ? joy.aimValue : 0,
                     x: pos.x,
                     y: pos.y,
+                    heading: Math.round((this._heading + Math.PI) / (Math.PI * 2) * 255) & 0xff,
                 };
             },
             onFrame: (frame: number, entries) => {
@@ -274,14 +275,17 @@ export class CompGameMain extends FGUICompGameMain {
                     if (entry.seat === client.seat) {
                         continue;
                     }
-                    if ((entry.buttons & BTN_MOVING) === 0) {
-                        continue;
-                    }
-                    // 远端在移动时同步到它的位置；本地也在动时以本地为准
-                    if (!this._moving && this.UI_BTN_TEST) {
+                    // 位置：远端在移动时同步（本地也在动时以本地为准）
+                    if ((entry.buttons & BTN_MOVING) !== 0 && !this._moving && this.UI_BTN_TEST) {
                         this._localX = entry.x;
                         this._localY = entry.y;
                         this.UI_BTN_TEST.setPosition(entry.x, entry.y);
+                    }
+                    // 朝向：本地没在操作摇杆时，跟随远端车头角度
+                    const localActive = !!this.joystick && this.joystick.ratio > 0;
+                    if (!localActive && this.UI_BTN_TEST) {
+                        const deg = entry.heading / 255 * 360 - 180;
+                        this.UI_BTN_TEST.rotation = deg;
                     }
                     this.appendRemote(entry.seat, entry.x, entry.y);
                 }
