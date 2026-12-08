@@ -6,6 +6,7 @@
 
 import { Logger } from "@frameworks/utils/Utils";
 import { ITransport, TransportConfig } from "@frameworks/net/ITransport";
+import { isWeChatMiniGame } from "@frameworks/net/TransportFactory";
 import { CMD, FrameEntry, Sid, ZERO_SID, concat, packHeader, packHello, packInput, packPing, unpackFrame, unpackHeader, unpackHelloAck } from "./FrameProtocol";
 
 /** 一局游戏的连接参数 */
@@ -24,14 +25,21 @@ export interface FrameSyncOptions {
     onReady: (seat: number, frame: number) => void;
     /** 连接错误 */
     onError: (error: unknown) => void;
+    /** RTT 更新（毫秒，已平滑） */
+    onRtt?: (rtt: number) => void;
 }
 
 /** 输入采样间隔，30Hz */
 const INPUT_INTERVAL_MS = 33;
 /** 输入提前量：发未来 2 帧 */
 const INPUT_LEAD_FRAMES = 2;
-/** 心跳间隔 */
-const PING_INTERVAL_MS = 1000;
+/** 心跳间隔：微信走 UDP，输入包已在保活，心跳只做 RTT 采样；浏览器是 TCP，靠它检测半开连接 */
+const PING_INTERVAL_MS_UDP = 5000;
+const PING_INTERVAL_MS_WS = 2000;
+/** RTT 平滑系数（指数滑动平均） */
+const RTT_SMOOTH = 0.2;
+/** 未回包的心跳最多保留多久（毫秒），超时丢弃避免堆积 */
+const PING_PENDING_TTL = 10000;
 
 /**
  * @class FrameSyncClient
@@ -51,6 +59,13 @@ export class FrameSyncClient {
 
     private _inputTimer: ReturnType<typeof setInterval> | null = null;
     private _pingTimer: ReturnType<typeof setInterval> | null = null;
+
+    /** 已发出、等待 PONG 的心跳：seq -> 发出时间 */
+    private _pendingPings: Map<number, number> = new Map();
+    /** 平滑后的 RTT（毫秒） */
+    private _rtt = 0;
+    /** RTT 采样次数 */
+    private _rttSamples = 0;
 
     /**
      * @constructor
@@ -132,7 +147,19 @@ export class FrameSyncClient {
         }
 
         if (header.cmd === CMD.PONG) {
-            // 骨架阶段只做心跳，不计算 RTT
+            const sentAt = this._pendingPings.get(header.seq);
+            if (sentAt === undefined) {
+                return;
+            }
+            this._pendingPings.delete(header.seq);
+
+            const rtt = Date.now() - sentAt;
+            this._rtt = this._rtt > 0 ? this._rtt * (1 - RTT_SMOOTH) + rtt * RTT_SMOOTH : rtt;
+            this._rttSamples++;
+            if (this._rttSamples % 10 === 1) {
+                Logger.log("FrameSync RTT", Math.round(this._rtt), "ms");
+            }
+            this._options.onRtt && this._options.onRtt(Math.round(this._rtt));
             return;
         }
     }
@@ -156,13 +183,32 @@ export class FrameSyncClient {
             this._transport.send(packet);
         }, INPUT_INTERVAL_MS);
 
+        const pingInterval = isWeChatMiniGame() ? PING_INTERVAL_MS_UDP : PING_INTERVAL_MS_WS;
         this._pingTimer = setInterval(() => {
             if (!this._ready) {
                 return;
             }
-            const packet = concat(packHeader(CMD.PING, this._sid, this._seq++), packPing(Date.now()));
+            const now = Date.now();
+            this.prunePendingPings(now);
+
+            const seq = this._seq++;
+            this._pendingPings.set(seq, now);
+            const packet = concat(packHeader(CMD.PING, this._sid, seq), packPing(now));
             this._transport.send(packet);
-        }, PING_INTERVAL_MS);
+        }, pingInterval);
+    }
+
+    /**
+     * @method prunePendingPings
+     * @description 丢弃长时间没回包的心跳记录
+     * @private
+     */
+    private prunePendingPings(now: number): void {
+        for (const [seq, sentAt] of this._pendingPings) {
+            if (now - sentAt > PING_PENDING_TTL) {
+                this._pendingPings.delete(seq);
+            }
+        }
     }
 
     /**
@@ -188,6 +234,7 @@ export class FrameSyncClient {
     stop(): void {
         this._ready = false;
         this.stopLoops();
+        this._pendingPings.clear();
         this._transport.close();
     }
 
@@ -204,5 +251,15 @@ export class FrameSyncClient {
     /** 是否握手完成 */
     get ready(): boolean {
         return this._ready;
+    }
+
+    /** 平滑后的 RTT（毫秒），0 表示还没有采样 */
+    get rtt(): number {
+        return Math.round(this._rtt);
+    }
+
+    /** 单程时延估计（RTT / 2，用于帧缓冲） */
+    get oneWayDelay(): number {
+        return Math.round(this._rtt / 2);
     }
 }
