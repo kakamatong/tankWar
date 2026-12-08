@@ -3,14 +3,15 @@
 import { assetManager, AssetManager } from "cc";
 import * as fgui from "fairygui-cc";
 import FGUICompBtnTest from "./FGUICompBtnTest";
+import FGUICompCubeMap from "./FGUICompCubeMap";
 
 import { PackageManager } from "@frameworks/PackageManager";
 import { Logger } from "@frameworks/utils/Utils";
 
 export default class FGUICompGameMap extends fgui.GComponent {
 
-	public UI_COMP_MAP:fgui.GGraph;
 	public UI_BTN_TEST:FGUICompBtnTest;
+	public UI_COMP_MAP:FGUICompCubeMap;
 	public static URL:string = "ui://umj8nnq4qpmg9";
 
 	public static packageName:string = "game20001";
@@ -88,9 +89,9 @@ export default class FGUICompGameMap extends fgui.GComponent {
 	}
 
 	protected onConstruct():void {
-		this.UI_COMP_MAP = <fgui.GGraph>(this.getChildAt(0));
-		this.UI_BTN_TEST = <FGUICompBtnTest>(this.getChildAt(1));
+		this.UI_BTN_TEST = <FGUICompBtnTest>(this.getChildAt(0));
 		this.UI_BTN_TEST.onClick(this.onBtnTest, this);
+		this.UI_COMP_MAP = <FGUICompCubeMap>(this.getChildAt(1));
 		if (this.enableAnimation) this.enterAnimation();
 	}
 	scheduleOnce(callback: () => void, delay: number):void{};

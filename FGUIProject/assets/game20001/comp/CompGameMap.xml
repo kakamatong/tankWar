@@ -1,10 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <component size="1440,720" bgColor="#33ccff">
   <displayList>
-    <graph id="n1_qpmg" name="UI_COMP_MAP" xy="0,0" size="1440,720" visible="false" alpha="0.3" type="rect" lineSize="0" fillColor="#ffff6633">
-      <relation target="" sidePair="width-width,height-height"/>
-    </graph>
     <component id="n0_qpmg" name="UI_BTN_TEST" src="qpmg3" fileName="comp/CompBtnTest.xml" xy="81,113" pivot="0.5,0.5"/>
-    <component id="n3_qpmg" name="n3" src="qpmgg" fileName="comp/CompCubeMap.xml" xy="0,0"/>
+    <component id="n3_qpmg" name="UI_COMP_MAP" src="qpmgg" fileName="comp/CompCubeMap.xml" xy="0,0"/>
   </displayList>
 </component>
