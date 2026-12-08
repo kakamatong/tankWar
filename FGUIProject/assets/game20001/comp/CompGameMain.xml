@@ -6,5 +6,8 @@
       <Button icon="ui://gj0r6g5ioott1p"/>
     </component>
     <component id="n1_qpmg" name="UI_BTN_TEST" src="qpmg3" fileName="comp/CompBtnTest.xml" xy="502,337"/>
+    <component id="n2_qpmg" name="UI_COMP_JOYSTICK" src="qpmg7" fileName="comp/CompJoystick.xml" xy="0,436">
+      <relation target="" sidePair="left-left,bottom-bottom"/>
+    </component>
   </displayList>
 </component>

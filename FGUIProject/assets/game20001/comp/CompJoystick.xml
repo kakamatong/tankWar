@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component size="340,340">
+  <displayList>
+    <image id="n0_qpmg" name="UI_IMG_JOY_BASE" src="qpmg6" fileName="imgs/椭圆big.png" xy="50,50"/>
+    <image id="n1_qpmg" name="n1" src="qpmg5" fileName="imgs/三角形1.png" xy="159,59"/>
+    <image id="n2_qpmg" name="n2" src="qpmg5" fileName="imgs/三角形1.png" xy="159,262" flip="vt"/>
+    <image id="n3_qpmg" name="n3" src="qpmg5" fileName="imgs/三角形1.png" xy="259,160" pivot="0.5,0.5" rotation="91"/>
+    <image id="n4_qpmg" name="n4" src="qpmg5" fileName="imgs/三角形1.png" xy="59,160" pivot="0.5,0.5" rotation="-90"/>
+    <image id="n6_qpmg" name="UI_IMG_JOY_STICK" src="qpmg4" fileName="imgs/椭圆small.png" xy="125,125"/>
+    <graph id="n8_qpmg" name="UI_IMG_JOY_AREA" xy="0,0" size="340,340" alpha="0" type="rect" lineSize="0"/>
+  </displayList>
+</component>

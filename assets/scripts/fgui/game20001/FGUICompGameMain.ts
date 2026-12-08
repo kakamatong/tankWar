@@ -3,6 +3,7 @@
 import { assetManager, AssetManager } from "cc";
 import * as fgui from "fairygui-cc";
 import FGUICompBtnTest from "./FGUICompBtnTest";
+import FGUICompJoystick from "./FGUICompJoystick";
 
 import { PackageManager } from "@frameworks/PackageManager";
 import { Logger } from "@frameworks/utils/Utils";
@@ -11,6 +12,7 @@ export default class FGUICompGameMain extends fgui.GComponent {
 
 	public UI_BTN_CLOSE:fgui.GButton;
 	public UI_BTN_TEST:FGUICompBtnTest;
+	public UI_COMP_JOYSTICK:FGUICompJoystick;
 	public static URL:string = "ui://umj8nnq4qpmg1";
 
 	public static packageName:string = "game20001";
@@ -92,6 +94,7 @@ export default class FGUICompGameMain extends fgui.GComponent {
 		this.UI_BTN_CLOSE.onClick(this.onBtnClose, this);
 		this.UI_BTN_TEST = <FGUICompBtnTest>(this.getChildAt(1));
 		this.UI_BTN_TEST.onClick(this.onBtnTest, this);
+		this.UI_COMP_JOYSTICK = <FGUICompJoystick>(this.getChildAt(2));
 		if (this.enableAnimation) this.enterAnimation();
 	}
 	scheduleOnce(callback: () => void, delay: number):void{};
