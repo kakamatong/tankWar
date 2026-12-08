@@ -294,6 +294,10 @@ export class CompGameMain extends FGUICompGameMain {
             onError: (error: unknown) => {
                 Logger.error("CompGameMain: 帧同步错误", error);
             },
+            onRtt: (rtt: number) => {
+                // RTT 用于后续动态帧缓冲，这里先打日志观察
+                Logger.log("CompGameMain RTT", rtt, "ms");
+            },
         });
 
         client.connect();
