@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<component size="48,120">
+<component size="44,80" pivot="0.5,0.56">
   <displayList>
-    <loader id="n1_qpmg" name="UI_LOADER_SKIN" xy="0,0" size="48,120" url="ui://ugkqjlz9qpmg0" fill="scaleFree"/>
+    <loader id="n1_qpmg" name="UI_LOADER_SKIN" xy="0,0" size="44,80" url="ui://ugkqjlz9qpmg9" fill="scaleFree" autoSize="true"/>
   </displayList>
 </component>
