@@ -10,6 +10,8 @@
 
 import * as fgui from "fairygui-cc";
 import FGUICompGameMap from "@fgui/game20001/FGUICompGameMap";
+import "./CompCubeMap";
+import { CompCubeMap } from "./CompCubeMap";
 import { ViewClass } from "@frameworks/Framework";
 import { Logger } from "@frameworks/utils/Utils";
 
@@ -42,6 +44,12 @@ export class CompGameMap extends FGUICompGameMap {
     private _other: TankState = { x: 0, y: 0, heading: 0, moving: false };
     /** 远端坦克的显示节点（本地按钮的副本） */
     private _remoteView: fgui.GObject | null = null;
+
+    /** 地图墙壁组件（CompGameMap 里的 n3 节点） */
+    public get cubeMap(): CompCubeMap | null {
+        const child = this.getChild("n3");
+        return child instanceof CompCubeMap ? child : null;
+    }
 
     /**
      * @method onConstruct
