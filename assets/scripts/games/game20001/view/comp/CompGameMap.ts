@@ -1,10 +1,11 @@
 /**
  * @file CompGameMap.ts
- * @description 坦克大战战场组件：坦克位置、朝向、移动与坐标显示
+ * @description 坦克大战战场组件：按输入推进坦克状态（本地预测 + 远端重放）
  * @category 游戏 20001 / 组件
  *
- * FGUI 结构（comp/CompGameMap.xml）：
- *   UI_BTN_TEST  坦克（pivot 0.5,0.5，内部有 UI_TXT_POS）
+ * 帧同步只传输入（aim + buttons），位置/朝向由各端用同一套逻辑算出来：
+ *   - 本地：每 33ms 用当前摇杆输入预测一步
+ *   - 远端：收到服务器帧后用对方的输入重放一步
  */
 
 import * as fgui from "fairygui-cc";
@@ -18,20 +19,27 @@ const MAX_SPEED = 300;
 const TURN_SPEED = 3.0;
 /** 推杆比例阈值：低于它只转向不前进 */
 const MOVE_THRESHOLD = 0.5;
+/** buttons bit1：后退挡 */
+const BTN_REVERSE = 0x02;
+
+/** 单车状态 */
+interface TankState {
+    x: number;
+    y: number;
+    heading: number;
+    moving: boolean;
+}
 
 /**
  * @class CompGameMap
- * @description 战场组件，负责坦克的移动状态
+ * @description 战场组件：自己一辆 + 远端一辆（同一套推进逻辑）
  */
 @ViewClass()
 export class CompGameMap extends FGUICompGameMap {
-    /** 坦克左上角坐标（FGUI 坐标） */
-    private _x = 0;
-    private _y = 0;
-    /** 车头朝向（弧度） */
-    private _heading = 0;
-    /** 本帧是否在移动 */
-    private _moving = false;
+    /** 本地坦克 */
+    private _self: TankState = { x: 0, y: 0, heading: 0, moving: false };
+    /** 远端坦克 */
+    private _other: TankState = { x: 0, y: 0, heading: 0, moving: false };
 
     /**
      * @method onConstruct
@@ -43,105 +51,122 @@ export class CompGameMap extends FGUICompGameMap {
             Logger.error("CompGameMap: UI_BTN_TEST 未绑定");
             return;
         }
-        this._x = Math.round(this.UI_BTN_TEST.x);
-        this._y = Math.round(this.UI_BTN_TEST.y);
+        this._self.x = Math.round(this.UI_BTN_TEST.x);
+        this._self.y = Math.round(this.UI_BTN_TEST.y);
+        this._other.x = this._self.x;
+        this._other.y = this._self.y;
         this.updateText();
-        Logger.log("CompGameMap init, tank=", this._x, this._y);
+        Logger.log("CompGameMap init, tank=", this._self.x, this._self.y);
     }
 
     /**
-     * @method step
-     * @description 按控制输入推进一帧
-     * @param {number} steerAngle 摇杆方向（弧度）
-     * @param {number} throttle 推杆比例 0~1
-     * @param {number} gear 挡位：1 前进，-1 后退
-     * @param {number} dt 帧间隔（秒）
+     * @method stepSelf
+     * @description 本地坦克按摇杆输入推进一步
      */
-    public step(steerAngle: number, throttle: number, gear: number, dt: number): void {
-        if (!this.UI_BTN_TEST) {
+    public stepSelf(steerAngle: number, throttle: number, gear: number, dt: number): void {
+        this.simulate(this._self, steerAngle, throttle, gear, dt);
+        this.syncSelfView();
+    }
+
+    /**
+     * @method stepOther
+     * @description 远端坦克按服务器帧里的输入重放一步
+     */
+    public stepOther(aim: number, buttons: number, dt: number): void {
+        const angle8 = (aim >> 8) & 0xff;
+        const ratio8 = aim & 0xff;
+        if (ratio8 === 0) {
+            this._other.moving = false;
             return;
         }
+        const angle = angle8 / 255 * Math.PI * 2 - Math.PI;
+        const throttle = ratio8 / 255;
+        const gear = (buttons & BTN_REVERSE) !== 0 ? -1 : 1;
+        this.simulate(this._other, angle, throttle, gear, dt);
+        this.updateText();
+    }
 
+    /**
+     * @method simulate
+     * @description 同一套确定性推进逻辑（本地与远端共用）
+     * @private
+     */
+    private simulate(state: TankState, steerAngle: number, throttle: number, gear: number, dt: number): void {
         if (throttle <= 0) {
-            this._moving = false;
+            state.moving = false;
             return;
         }
 
-        // 前进：车头朝摇杆方向；后退：车尾朝摇杆方向（车头朝反方向）
+        // 前进：车头朝摇杆方向；后退：车尾朝摇杆方向
         const targetHeading = gear >= 0 ? steerAngle : steerAngle + Math.PI;
-
-        // 车头朝目标方向转，受最大角速度限制
-        let diff = targetHeading - this._heading;
+        let diff = targetHeading - state.heading;
         while (diff > Math.PI) diff -= Math.PI * 2;
         while (diff < -Math.PI) diff += Math.PI * 2;
         const maxTurn = TURN_SPEED * dt;
-        this._heading += Math.max(-maxTurn, Math.min(maxTurn, diff));
+        state.heading += Math.max(-maxTurn, Math.min(maxTurn, diff));
 
-        // 超过阈值才给速度；挡位决定前进/后退
         const speed = throttle > MOVE_THRESHOLD
             ? MAX_SPEED * (throttle - MOVE_THRESHOLD) / (1 - MOVE_THRESHOLD) * (gear >= 0 ? 1 : -1)
             : 0;
-        this._moving = speed !== 0;
+        state.moving = speed !== 0;
 
-        if (this._moving) {
+        if (state.moving) {
             const step = speed * dt;
-            const maxX = Math.max(0, this.width - this.UI_BTN_TEST.width);
-            const maxY = Math.max(0, this.height - this.UI_BTN_TEST.height);
-            this._x = Math.round(Math.min(maxX, Math.max(0, this._x + Math.cos(this._heading) * step)));
-            this._y = Math.round(Math.min(maxY, Math.max(0, this._y + Math.sin(this._heading) * step)));
-            this.UI_BTN_TEST.setPosition(this._x, this._y);
+            const btn = this.UI_BTN_TEST;
+            const maxX = Math.max(0, this.width - (btn ? btn.width : 0));
+            const maxY = Math.max(0, this.height - (btn ? btn.height : 0));
+            state.x = Math.round(Math.min(maxX, Math.max(0, state.x + Math.cos(state.heading) * step)));
+            state.y = Math.round(Math.min(maxY, Math.max(0, state.y + Math.sin(state.heading) * step)));
         }
-
-        this.UI_BTN_TEST.rotation = this._heading * 180 / Math.PI;
-        this.updateText();
     }
 
     /**
-     * @method applyRemote
-     * @description 应用远端玩家的位置与朝向
+     * @method syncSelfView
+     * @description 把本地状态刷到按钮上
+     * @private
      */
-    public applyRemote(x: number, y: number, heading8: number, moving: boolean): void {
+    private syncSelfView(): void {
         if (!this.UI_BTN_TEST) {
             return;
         }
-        if (moving) {
-            this._x = x;
-            this._y = y;
-            this.UI_BTN_TEST.setPosition(x, y);
-        }
-        this.UI_BTN_TEST.rotation = heading8 / 255 * 360 - 180;
+        this.UI_BTN_TEST.setPosition(this._self.x, this._self.y);
+        this.UI_BTN_TEST.rotation = this._self.heading * 180 / Math.PI;
+        this.updateText();
     }
 
     /**
      * @method updateText
-     * @description 刷新坐标/朝向文本
+     * @description 显示本地与远端坐标/朝向
      * @private
      */
     private updateText(): void {
-        if (this.UI_BTN_TEST && this.UI_BTN_TEST.UI_TXT_POS) {
-            const deg = Math.round(this._heading * 180 / Math.PI);
-            this.UI_BTN_TEST.UI_TXT_POS.text = `L(${this._x},${this._y}) H${deg}`;
+        if (!this.UI_BTN_TEST || !this.UI_BTN_TEST.UI_TXT_POS) {
+            return;
         }
+        const deg = Math.round(this._self.heading * 180 / Math.PI);
+        const rdeg = Math.round(this._other.heading * 180 / Math.PI);
+        this.UI_BTN_TEST.UI_TXT_POS.text =
+            `L(${this._self.x},${this._self.y})H${deg} R(${this._other.x},${this._other.y})H${rdeg}`;
     }
 
-    /** 坦克坐标 */
+    /** 本地坦克坐标 */
     public get tankX(): number {
-        return this._x;
+        return this._self.x;
     }
 
-    /** 坦克坐标 */
+    /** 本地坦克坐标 */
     public get tankY(): number {
-        return this._y;
+        return this._self.y;
     }
 
-    /** 车头朝向（弧度） */
+    /** 本地车头朝向 */
     public get heading(): number {
-        return this._heading;
+        return this._self.heading;
     }
 
-    /** 是否在移动 */
+    /** 本地是否移动 */
     public get moving(): boolean {
-        return this._moving;
+        return this._self.moving;
     }
 }
 

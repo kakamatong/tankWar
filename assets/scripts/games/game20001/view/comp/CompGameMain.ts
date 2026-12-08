@@ -21,8 +21,6 @@ import { CompCtrl } from "./CompCtrl";
 const GAME_ID = 20001;
 /** 逻辑步长：30Hz */
 const STEP_INTERVAL_MS = 33;
-/** INPUT.buttons 的 bit0：本帧在移动 */
-const BTN_MOVING = 0x01;
 /** INPUT.buttons 的 bit1：后退挡（车尾方向前进） */
 const BTN_REVERSE = 0x02;
 
@@ -40,8 +38,6 @@ export class CompGameMain extends FGUICompGameMain {
     private _ctrl: CompCtrl | null = null;
     /** 逻辑步进定时器 */
     private _stepTimer: ReturnType<typeof setInterval> | null = null;
-    /** 本地是否操作过（操作过就不再接受远端覆盖，避免自己的车被拉走） */
-    private _hasLocalInput = false;
 
     /**
      * @method onConstruct
@@ -101,10 +97,8 @@ export class CompGameMain extends FGUICompGameMain {
             return;
         }
         const dt = STEP_INTERVAL_MS / 1000;
-        if (this._ctrl.throttle > 0) {
-            this._hasLocalInput = true;
-        }
-        this._map.step(this._ctrl.steerAngle, this._ctrl.throttle, this._ctrl.gear, dt);
+        // 本地预测：用当前摇杆立刻推进，不等服务器回帧
+        this._map.stepSelf(this._ctrl.steerAngle, this._ctrl.throttle, this._ctrl.gear, dt);
     }
 
     // ------------------------------------------------------------ 帧同步
@@ -175,27 +169,24 @@ export class CompGameMain extends FGUICompGameMain {
             token: dc.loginToken || "",
             transport: transportConfig,
             getInput: () => {
-                const moving = !!this._map && this._map.moving;
-                const heading = this._map ? this._map.heading : 0;
+                // 只上报指令：摇杆 + 挡位
                 const reverse = !!this._ctrl && this._ctrl.gear < 0;
                 return {
-                    buttons: (moving ? BTN_MOVING : 0) | (reverse ? BTN_REVERSE : 0),
+                    buttons: reverse ? BTN_REVERSE : 0,
                     aim: this._ctrl ? this._ctrl.aimValue : 0,
-                    x: this._map ? this._map.tankX : 0,
-                    y: this._map ? this._map.tankY : 0,
-                    heading: Math.round((heading + Math.PI) / (Math.PI * 2) * 255) & 0xff,
                 };
             },
             onFrame: (frame: number, entries) => {
-                // 本地已经开始操作后，不再用远端数据覆盖自己的坦克
-                if (!this._map || this._hasLocalInput) {
+                if (!this._map) {
                     return;
                 }
+                // 远端不传坐标，只传输入；这里用对方的输入重放一步
+                const dt = STEP_INTERVAL_MS / 1000;
                 for (const entry of entries) {
                     if (entry.seat === client.seat) {
                         continue;
                     }
-                    this._map.applyRemote(entry.x, entry.y, entry.heading, (entry.buttons & BTN_MOVING) !== 0);
+                    this._map.stepOther(entry.aim, entry.buttons, dt);
                 }
             },
             onReady: (seat: number, frame: number) => {

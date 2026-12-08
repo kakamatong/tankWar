@@ -46,13 +46,8 @@ export interface PacketHeader {
 export interface FrameEntry {
     seat: number;
     buttons: number;
+    /** 高 8 位摇杆角度，低 8 位推杆比例；位置/朝向由各端按输入重放算出 */
     aim: number;
-    /** 拖拽控件在父容器中的 x（0~65535） */
-    x: number;
-    /** 拖拽控件在父容器中的 y（0~65535） */
-    y: number;
-    /** 车头角度（0~255 对应 0~360°） */
-    heading: number;
 }
 
 /** HELLO_ACK 内容 */
@@ -173,16 +168,13 @@ export function unpackHelloAck(payload: DataView): HelloAck | null {
  * @function packInput
  * @description 打包 INPUT payload：frame + buttons + aim + flags
  */
-export function packInput(frame: number, buttons: number, aim: number, flags: number = 0, x: number = 0, y: number = 0, heading: number = 0): ArrayBuffer {
-    const buffer = new ArrayBuffer(13);
+export function packInput(frame: number, buttons: number, aim: number, flags: number = 0): ArrayBuffer {
+    const buffer = new ArrayBuffer(8);
     const view = new DataView(buffer);
     view.setUint32(0, frame >>> 0, false);
     view.setUint8(4, buttons & 0xff);
     view.setUint16(5, aim & 0xffff, false);
     view.setUint8(7, flags & 0xff);
-    view.setUint16(8, x & 0xffff, false);
-    view.setUint16(10, y & 0xffff, false);
-    view.setUint8(12, heading & 0xff);
     return buffer;
 }
 
@@ -194,7 +186,7 @@ export function packInput(frame: number, buttons: number, aim: number, flags: nu
  * @returns {ArrayBuffer} payload
  */
 export function packFrame(frame: number, entries: FrameEntry[]): ArrayBuffer {
-    const buffer = new ArrayBuffer(5 + entries.length * 9);
+    const buffer = new ArrayBuffer(5 + entries.length * 4);
     const view = new DataView(buffer);
     view.setUint32(0, frame >>> 0, false);
     view.setUint8(4, entries.length & 0xff);
@@ -203,10 +195,7 @@ export function packFrame(frame: number, entries: FrameEntry[]): ArrayBuffer {
         view.setUint8(offset, entry.seat & 0xff);
         view.setUint8(offset + 1, entry.buttons & 0xff);
         view.setUint16(offset + 2, entry.aim & 0xffff, false);
-        view.setUint16(offset + 4, (entry.x ?? 0) & 0xffff, false);
-        view.setUint16(offset + 6, (entry.y ?? 0) & 0xffff, false);
-        view.setUint8(offset + 8, (entry.heading ?? 0) & 0xff);
-        offset += 9;
+        offset += 4;
     }
     return buffer;
 }
@@ -221,7 +210,7 @@ export function unpackFrame(payload: DataView): { frame: number; entries: FrameE
     }
     const frame = payload.getUint32(0, false);
     const count = payload.getUint8(4);
-    if (payload.byteLength < 5 + count * 9) {
+    if (payload.byteLength < 5 + count * 4) {
         return null;
     }
     const entries: FrameEntry[] = [];
@@ -231,11 +220,8 @@ export function unpackFrame(payload: DataView): { frame: number; entries: FrameE
             seat: payload.getUint8(offset),
             buttons: payload.getUint8(offset + 1),
             aim: payload.getUint16(offset + 2, false),
-            x: payload.getUint16(offset + 4, false),
-            y: payload.getUint16(offset + 6, false),
-            heading: payload.getUint8(offset + 8),
         });
-        offset += 9;
+        offset += 4;
     }
     return { frame, entries };
 }
