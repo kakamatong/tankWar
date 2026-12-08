@@ -37,6 +37,8 @@ const TANK_HALF_W = 24;
 const TANK_HALF_H = 60;
 /** 远端坦克相对本地的初始横向偏移（调试时便于区分） */
 const REMOTE_SPAWN_OFFSET = 120;
+/** 出生朝向：朝上（-90°，坦克贴图本身朝上，此时 rotation 为 0） */
+const SPAWN_HEADING = -Math.PI / 2;
 
 /** 单车状态 */
 interface TankState {
@@ -52,10 +54,10 @@ interface TankState {
  */
 @ViewClass()
 export class CompGameMap extends FGUICompGameMap {
-    /** 本地坦克状态 */
-    private _self: TankState = { x: 0, y: 0, heading: 0, moving: false };
-    /** 远端坦克状态 */
-    private _other: TankState = { x: 0, y: 0, heading: 0, moving: false };
+    /** 本地坦克状态（初始朝上） */
+    private _self: TankState = { x: 0, y: 0, heading: SPAWN_HEADING, moving: false };
+    /** 远端坦克状态（初始朝上） */
+    private _other: TankState = { x: 0, y: 0, heading: SPAWN_HEADING, moving: false };
     /** 本地坦克显示对象 */
     private _selfView: CompTank | null = null;
     /** 远端坦克显示对象 */
@@ -115,7 +117,7 @@ export class CompGameMap extends FGUICompGameMap {
         this._selfView.setPose(this._self.x, this._self.y, this._self.heading);
         this._otherView.setPose(this._other.x, this._other.y, this._other.heading);
 
-        Logger.log("CompGameMap: 坦克创建完成", this._self.x, this._self.y);
+        Logger.log("CompGameMap: 坦克创建完成", this._self.x, this._self.y, "heading=", this._self.heading);
     }
 
     /**
