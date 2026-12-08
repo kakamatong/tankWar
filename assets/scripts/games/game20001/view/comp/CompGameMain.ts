@@ -17,6 +17,8 @@ import { Logger } from "@frameworks/utils/Utils";
 import { FrameSyncClient } from "@game20001/net/FrameSyncClient";
 import { createTransport, isWeChatMiniGame } from "@frameworks/net/TransportFactory";
 import { TransportConfig } from "@frameworks/net/ITransport";
+import "./CompJoystick";
+import { CompJoystick } from "./CompJoystick";
 
 /** 坦克大战游戏 ID */
 const GAME_ID = 20001;
@@ -267,11 +269,12 @@ export class CompGameMain extends FGUICompGameMain {
             transport: transportConfig,
             getInput: () => {
                 // 0xFFFF 表示"本帧没有坐标"，避免没拖过的一方把对面拉回初始位置
+                const aim = this.joystick ? this.joystick.aimValue : 0;
                 if (!this._hasLocalDrag) {
-                    return { buttons: 0, aim: 0, x: 0xffff, y: 0xffff };
+                    return { buttons: 0, aim, x: 0xffff, y: 0xffff };
                 }
                 const pos = this.localPos;
-                return { buttons: 0, aim: 0, x: pos.x, y: pos.y };
+                return { buttons: 0, aim, x: pos.x, y: pos.y };
             },
             onFrame: (frame: number, entries) => {
                 for (const entry of entries) {
@@ -302,6 +305,11 @@ export class CompGameMain extends FGUICompGameMain {
 
         client.connect();
         this._client = client;
+    }
+
+    /** 摇杆组件（FGUI 生成基类的字段，运行时是 CompJoystick 子类） */
+    private get joystick(): CompJoystick | null {
+        return (this.UI_COMP_JOYSTICK as unknown as CompJoystick) || null;
     }
 
     // ------------------------------------------------------------- 按钮
