@@ -40,6 +40,8 @@ export class CompGameMain extends FGUICompGameMain {
     private _ctrl: CompCtrl | null = null;
     /** 逻辑步进定时器 */
     private _stepTimer: ReturnType<typeof setInterval> | null = null;
+    /** 本地是否操作过（操作过就不再接受远端覆盖，避免自己的车被拉走） */
+    private _hasLocalInput = false;
 
     /**
      * @method onConstruct
@@ -99,6 +101,9 @@ export class CompGameMain extends FGUICompGameMain {
             return;
         }
         const dt = STEP_INTERVAL_MS / 1000;
+        if (this._ctrl.throttle > 0) {
+            this._hasLocalInput = true;
+        }
         this._map.step(this._ctrl.steerAngle, this._ctrl.throttle, this._ctrl.gear, dt);
     }
 
@@ -182,7 +187,8 @@ export class CompGameMain extends FGUICompGameMain {
                 };
             },
             onFrame: (frame: number, entries) => {
-                if (!this._map) {
+                // 本地已经开始操作后，不再用远端数据覆盖自己的坦克
+                if (!this._map || this._hasLocalInput) {
                     return;
                 }
                 for (const entry of entries) {
