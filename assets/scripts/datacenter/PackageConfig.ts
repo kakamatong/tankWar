@@ -41,6 +41,8 @@ export enum FGUI_PACKAGE {
     RANK = "rank",
     /** 签到 */
     SIGN_IN = "signIn",
+    /** 坦克（坦克大战的坦克皮肤，独立包） */
+    TANK = "tank",
     /** 个人中心 */
     USER_CENTER = "userCenter",
 }

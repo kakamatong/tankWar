@@ -3,6 +3,10 @@
  * @description 坦克大战战场组件：按输入推进坦克状态（本地预测 + 远端重放）
  * @category 游戏 20001 / 组件
  *
+ * FGUI 结构（comp/CompGameMap.xml）：
+ *   UI_COMP_MAP    CompCubeMap，12×6 的迷宫格子
+ *   坦克不放在 FGUI 里，运行时用 CompTank 动态创建（本地一辆 + 远端一辆）
+ *
  * 帧同步只传输入（aim + buttons），位置/朝向由各端用同一套逻辑算出来：
  *   - 本地：每 33ms 用当前摇杆输入预测一步
  *   - 远端：收到服务器帧后用对方的输入重放一步
@@ -10,11 +14,16 @@
 
 import * as fgui from "fairygui-cc";
 import FGUICompGameMap from "@fgui/game20001/FGUICompGameMap";
-import "./CompCubeMap";
-import { CompCubeMap } from "./CompCubeMap";
 import { ViewClass } from "@frameworks/Framework";
 import { Logger } from "@frameworks/utils/Utils";
+import { PackageManager } from "@frameworks/PackageManager";
+import { FGUI_PACKAGE } from "@datacenter/PackageConfig";
+import "./CompCubeMap";
+import { CompCubeMap } from "./CompCubeMap";
+import { CompTank } from "./CompTank";
 
+/** FGUI 资源所在 bundle */
+const FGUI_BUNDLE = "fgui";
 /** 最大前进速度（像素/秒） */
 const MAX_SPEED = 300;
 /** 转向角速度（弧度/秒），约 172°/s */
@@ -23,6 +32,11 @@ const TURN_SPEED = 3.0;
 const MOVE_THRESHOLD = 0.5;
 /** buttons bit1：后退挡 */
 const BTN_REVERSE = 0x02;
+/** 坦克默认尺寸（CompTank 是 48×120，取不到实例时用这个兜底） */
+const TANK_HALF_W = 24;
+const TANK_HALF_H = 60;
+/** 远端坦克相对本地的初始横向偏移（调试时便于区分） */
+const REMOTE_SPAWN_OFFSET = 120;
 
 /** 单车状态 */
 interface TankState {
@@ -34,39 +48,74 @@ interface TankState {
 
 /**
  * @class CompGameMap
- * @description 战场组件：自己一辆 + 远端一辆（同一套推进逻辑）
+ * @description 战场组件：本地一辆坦克 + 远端一辆，同一套推进逻辑
  */
 @ViewClass()
 export class CompGameMap extends FGUICompGameMap {
-    /** 本地坦克 */
+    /** 本地坦克状态 */
     private _self: TankState = { x: 0, y: 0, heading: 0, moving: false };
-    /** 远端坦克 */
+    /** 远端坦克状态 */
     private _other: TankState = { x: 0, y: 0, heading: 0, moving: false };
-    /** 远端坦克的显示节点（本地按钮的副本） */
-    private _remoteView: fgui.GObject | null = null;
+    /** 本地坦克显示对象 */
+    private _selfView: CompTank | null = null;
+    /** 远端坦克显示对象 */
+    private _otherView: CompTank | null = null;
 
-    /** 地图墙壁组件（FGUI 里已改名 UI_COMP_MAP，类型是 CompCubeMap） */
+    /** 地图墙壁组件（FGUI 里的 UI_COMP_MAP，类型是 CompCubeMap） */
     public get cubeMap(): CompCubeMap | null {
         return this.UI_COMP_MAP instanceof CompCubeMap ? this.UI_COMP_MAP : null;
     }
 
     /**
      * @method onConstruct
-     * @description 记录初始位置
+     * @description 确定出生点，加载 tank 包后创建两辆坦克
      */
     protected onConstruct(): void {
         super.onConstruct();
-        if (!this.UI_BTN_TEST) {
-            Logger.error("CompGameMap: UI_BTN_TEST 未绑定");
+
+        this._self.x = Math.round(this.width / 2);
+        this._self.y = Math.round(this.height / 2);
+        this._other.x = this._self.x + REMOTE_SPAWN_OFFSET;
+        this._other.y = this._self.y;
+
+        this.loadTankPackage();
+    }
+
+    /**
+     * @method loadTankPackage
+     * @description 确保 tank 包已加载，再创建坦克显示对象
+     * @private
+     */
+    private loadTankPackage(): void {
+        if (PackageManager.instance.hasPackage(FGUI_BUNDLE, FGUI_PACKAGE.TANK)) {
+            this.createTankViews();
             return;
         }
-        this._self.x = Math.round(this.UI_BTN_TEST.x);
-        this._self.y = Math.round(this.UI_BTN_TEST.y);
-        this._other.x = this._self.x;
-        this._other.y = this._self.y;
-        this.createRemoteView();
-        this.updateText();
-        Logger.log("CompGameMap init, tank=", this._self.x, this._self.y);
+        PackageManager.instance
+            .loadPackage(FGUI_BUNDLE, FGUI_PACKAGE.TANK)
+            .then(() => this.createTankViews())
+            .catch((error) => Logger.error("CompGameMap: 加载 tank 包失败", error));
+    }
+
+    /**
+     * @method createTankViews
+     * @description 创建本地/远端坦克并挂到战场上
+     * @private
+     */
+    private createTankViews(): void {
+        if (this._selfView && this._otherView) {
+            return;
+        }
+
+        this._selfView = new CompTank();
+        this._otherView = new CompTank();
+        this.addChild(this._selfView);
+        this.addChild(this._otherView);
+
+        this._selfView.setPose(this._self.x, this._self.y, this._self.heading);
+        this._otherView.setPose(this._other.x, this._other.y, this._other.heading);
+
+        Logger.log("CompGameMap: 坦克创建完成", this._self.x, this._self.y);
     }
 
     /**
@@ -75,7 +124,7 @@ export class CompGameMap extends FGUICompGameMap {
      */
     public stepSelf(steerAngle: number, throttle: number, gear: number, dt: number): void {
         this.simulate(this._self, steerAngle, throttle, gear, dt);
-        this.syncSelfView();
+        this.syncTank(this._selfView, this._self);
     }
 
     /**
@@ -93,31 +142,19 @@ export class CompGameMap extends FGUICompGameMap {
         const throttle = ratio8 / 255;
         const gear = (buttons & BTN_REVERSE) !== 0 ? -1 : 1;
         this.simulate(this._other, angle, throttle, gear, dt);
-
-        if (this._remoteView) {
-            this._remoteView.setPosition(this._other.x, this._other.y);
-            this._remoteView.rotation = this._other.heading * 180 / Math.PI;
-        }
-        this.updateText();
+        this.syncTank(this._otherView, this._other);
     }
 
     /**
-     * @method createRemoteView
-     * @description 复制一个按钮作为远端坦克的显示节点
+     * @method syncTank
+     * @description 把状态刷到显示对象上
      * @private
      */
-    private createRemoteView(): void {
-        try {
-            const remote = fgui.UIPackage.createObject("game20001", "CompBtnTest") as fgui.GObject;
-            if (!remote) {
-                return;
-            }
-            this.addChild(remote);
-            remote.setPosition(this._other.x, this._other.y);
-            this._remoteView = remote;
-        } catch (error) {
-            Logger.warn("CompGameMap: 创建远端坦克失败", error);
+    private syncTank(view: CompTank | null, state: TankState): void {
+        if (!view) {
+            return;
         }
+        view.setPose(state.x, state.y, state.heading);
     }
 
     /**
@@ -146,41 +183,11 @@ export class CompGameMap extends FGUICompGameMap {
 
         if (state.moving) {
             const step = speed * dt;
-            const btn = this.UI_BTN_TEST;
-            const maxX = Math.max(0, this.width - (btn ? btn.width : 0));
-            const maxY = Math.max(0, this.height - (btn ? btn.height : 0));
-            state.x = Math.round(Math.min(maxX, Math.max(0, state.x + Math.cos(state.heading) * step)));
-            state.y = Math.round(Math.min(maxY, Math.max(0, state.y + Math.sin(state.heading) * step)));
+            const halfW = this._selfView ? this._selfView.halfWidth : TANK_HALF_W;
+            const halfH = this._selfView ? this._selfView.halfHeight : TANK_HALF_H;
+            state.x = Math.round(Math.min(this.width - halfW, Math.max(halfW, state.x + Math.cos(state.heading) * step)));
+            state.y = Math.round(Math.min(this.height - halfH, Math.max(halfH, state.y + Math.sin(state.heading) * step)));
         }
-    }
-
-    /**
-     * @method syncSelfView
-     * @description 把本地状态刷到按钮上
-     * @private
-     */
-    private syncSelfView(): void {
-        if (!this.UI_BTN_TEST) {
-            return;
-        }
-        this.UI_BTN_TEST.setPosition(this._self.x, this._self.y);
-        this.UI_BTN_TEST.rotation = this._self.heading * 180 / Math.PI;
-        this.updateText();
-    }
-
-    /**
-     * @method updateText
-     * @description 显示本地与远端坐标/朝向
-     * @private
-     */
-    private updateText(): void {
-        if (!this.UI_BTN_TEST || !this.UI_BTN_TEST.UI_TXT_POS) {
-            return;
-        }
-        const deg = Math.round(this._self.heading * 180 / Math.PI);
-        const rdeg = Math.round(this._other.heading * 180 / Math.PI);
-        this.UI_BTN_TEST.UI_TXT_POS.text =
-            `L(${this._self.x},${this._self.y})H${deg} R(${this._other.x},${this._other.y})H${rdeg}`;
     }
 
     /** 本地坦克坐标 */

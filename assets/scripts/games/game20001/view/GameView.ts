@@ -18,7 +18,7 @@ import { FGUI_PACKAGE } from "@datacenter/PackageConfig";
  * 游戏视图 - 只负责背景与包加载
  */
 @ViewClass()
-@PackageLoad([FGUI_PACKAGE.GAME_20001, FGUI_PACKAGE.COMMON])
+@PackageLoad([FGUI_PACKAGE.GAME_20001, FGUI_PACKAGE.COMMON, FGUI_PACKAGE.TANK])
 export class GameView extends FGUIGameView {}
 
 fgui.UIObjectFactory.setExtension(GameView.URL, GameView);
