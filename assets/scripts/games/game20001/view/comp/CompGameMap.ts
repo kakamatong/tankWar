@@ -40,6 +40,8 @@ export class CompGameMap extends FGUICompGameMap {
     private _self: TankState = { x: 0, y: 0, heading: 0, moving: false };
     /** 远端坦克 */
     private _other: TankState = { x: 0, y: 0, heading: 0, moving: false };
+    /** 远端坦克的显示节点（本地按钮的副本） */
+    private _remoteView: fgui.GObject | null = null;
 
     /**
      * @method onConstruct
@@ -55,6 +57,7 @@ export class CompGameMap extends FGUICompGameMap {
         this._self.y = Math.round(this.UI_BTN_TEST.y);
         this._other.x = this._self.x;
         this._other.y = this._self.y;
+        this.createRemoteView();
         this.updateText();
         Logger.log("CompGameMap init, tank=", this._self.x, this._self.y);
     }
@@ -83,7 +86,31 @@ export class CompGameMap extends FGUICompGameMap {
         const throttle = ratio8 / 255;
         const gear = (buttons & BTN_REVERSE) !== 0 ? -1 : 1;
         this.simulate(this._other, angle, throttle, gear, dt);
+
+        if (this._remoteView) {
+            this._remoteView.setPosition(this._other.x, this._other.y);
+            this._remoteView.rotation = this._other.heading * 180 / Math.PI;
+        }
         this.updateText();
+    }
+
+    /**
+     * @method createRemoteView
+     * @description 复制一个按钮作为远端坦克的显示节点
+     * @private
+     */
+    private createRemoteView(): void {
+        try {
+            const remote = fgui.UIPackage.createObject("game20001", "CompBtnTest") as fgui.GObject;
+            if (!remote) {
+                return;
+            }
+            this.addChild(remote);
+            remote.setPosition(this._other.x, this._other.y);
+            this._remoteView = remote;
+        } catch (error) {
+            Logger.warn("CompGameMap: 创建远端坦克失败", error);
+        }
     }
 
     /**
