@@ -134,18 +134,19 @@ export class CompCubeMap extends FGUICompCubeMap {
         if (!cube) {
             return;
         }
-        const ctrl = this.getController(cube, side);
+        const ctrl = this.getLineController(cube, side);
         if (ctrl) {
             ctrl.selectedIndex = style;
         }
     }
 
     /**
-     * @method getController
+     * @method getLineController
      * @description 取某条边对应的 controller
+     *            （不能叫 getController：GComponent 自带同名公开方法，会被判为签名冲突）
      * @private
      */
-    private getController(cube: FGUICompCube, side: WallSide): fgui.Controller | null {
+    private getLineController(cube: FGUICompCube, side: WallSide): fgui.Controller | null {
         switch (side) {
             case WallSide.TOP:
                 return cube.ctrl_line_1;
