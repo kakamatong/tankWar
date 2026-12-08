@@ -33,8 +33,10 @@ export class CompJoystick extends FGUICompJoystick {
 
     /** 当前方向（弧度，屏幕坐标 y 向下） */
     private _angle = 0;
-    /** 当前强度 0~1 */
+    /** 当前强度 0~1（带死区与曲线） */
     private _magnitude = 0;
+    /** 原始推杆比例 0~1（未做死区/曲线），用于速度分段 */
+    private _ratio = 0;
     private _active = false;
 
     /**
@@ -134,6 +136,7 @@ export class CompJoystick extends FGUICompJoystick {
 
             this._angle = Math.atan2(dy, dx);
             const raw = limit / this._maxRadius;
+            this._ratio = raw;
             if (raw <= DEAD_ZONE) {
                 this._magnitude = 0;
             } else {
@@ -142,6 +145,7 @@ export class CompJoystick extends FGUICompJoystick {
             }
         } else {
             this._magnitude = 0;
+            this._ratio = 0;
         }
     }
 
@@ -160,6 +164,7 @@ export class CompJoystick extends FGUICompJoystick {
         }
         this._angle = 0;
         this._magnitude = 0;
+        this._ratio = 0;
     }
 
     /**
@@ -175,9 +180,14 @@ export class CompJoystick extends FGUICompJoystick {
         return this._angle;
     }
 
-    /** 强度 0~1 */
+    /** 强度 0~1（死区+曲线） */
     public get magnitude(): number {
         return this._magnitude;
+    }
+
+    /** 原始推杆比例 0~1：0.5 以下只转向，0.5~1 才给速度 */
+    public get ratio(): number {
+        return this._ratio;
     }
 
     /** 是否正在操作 */
@@ -190,11 +200,12 @@ export class CompJoystick extends FGUICompJoystick {
      * @description 打包成 16 位：高 8 位角度，低 8 位强度
      */
     public get aimValue(): number {
-        const angle8 = this._magnitude > 0
+        // 上报原始比例，服务端才能按 0.5 阈值区分“只转向”和“转向+前进”
+        const angle8 = this._ratio > 0
             ? Math.round((this._angle + Math.PI) / (Math.PI * 2) * 255) & 0xff
             : 0;
-        const mag8 = Math.round(this._magnitude * 255) & 0xff;
-        return (angle8 << 8) | mag8;
+        const ratio8 = Math.round(this._ratio * 255) & 0xff;
+        return (angle8 << 8) | ratio8;
     }
 }
 

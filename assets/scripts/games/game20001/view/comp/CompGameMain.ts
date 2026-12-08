@@ -22,8 +22,12 @@ import { CompJoystick } from "./CompJoystick";
 
 /** 坦克大战游戏 ID */
 const GAME_ID = 20001;
-/** 移动速度：满摇杆时每秒移动的设计稿像素 */
-const MOVE_SPEED = 300;
+/** 最大前进速度：推杆超过阈值后满杆时的速度（像素/秒） */
+const MAX_SPEED = 300;
+/** 转向角速度（弧度/秒），约 172°/s */
+const TURN_SPEED = 3.0;
+/** 推杆比例阈值：低于它只转向不前进 */
+const MOVE_THRESHOLD = 0.5;
 /** 移动更新间隔，与逻辑帧一致 30Hz */
 const MOVE_INTERVAL_MS = 33;
 /** INPUT.buttons 的 bit0：本帧在移动 */
@@ -43,6 +47,8 @@ export class CompGameMain extends FGUICompGameMain {
     private _localY = 0;
     /** 本帧是否在移动 */
     private _moving = false;
+    /** 车头朝向（弧度，屏幕坐标 y 向下） */
+    private _heading = 0;
 
     private _moveTimer: ReturnType<typeof setInterval> | null = null;
 
@@ -122,23 +128,39 @@ export class CompGameMain extends FGUICompGameMain {
             return;
         }
 
-        const mag = joy.magnitude;
-        this._moving = mag > 0;
-        if (!this._moving) {
+        const ratio = joy.ratio;
+        if (ratio <= 0) {
+            this._moving = false;
             this.updateText();
             return;
         }
 
-        const step = MOVE_SPEED * mag * (MOVE_INTERVAL_MS / 1000);
-        const dx = Math.cos(joy.angle) * step;
-        const dy = Math.sin(joy.angle) * step;
+        const dt = MOVE_INTERVAL_MS / 1000;
 
-        const maxX = Math.max(0, this.width - this.UI_BTN_TEST.width);
-        const maxY = Math.max(0, this.height - this.UI_BTN_TEST.height);
+        // 车头朝摇杆方向转，受最大角速度限制
+        let diff = joy.angle - this._heading;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        const maxTurn = TURN_SPEED * dt;
+        this._heading += Math.max(-maxTurn, Math.min(maxTurn, diff));
 
-        this._localX = Math.round(Math.min(maxX, Math.max(0, this._localX + dx)));
-        this._localY = Math.round(Math.min(maxY, Math.max(0, this._localY + dy)));
-        this.UI_BTN_TEST.setPosition(this._localX, this._localY);
+        // 只有推杆超过阈值才有前进速度，低于阈值原地转向
+        const speed = ratio > MOVE_THRESHOLD
+            ? MAX_SPEED * (ratio - MOVE_THRESHOLD) / (1 - MOVE_THRESHOLD)
+            : 0;
+        this._moving = speed > 0;
+
+        if (speed > 0) {
+            const step = speed * dt;
+            const maxX = Math.max(0, this.width - this.UI_BTN_TEST.width);
+            const maxY = Math.max(0, this.height - this.UI_BTN_TEST.height);
+            this._localX = Math.round(Math.min(maxX, Math.max(0, this._localX + Math.cos(this._heading) * step)));
+            this._localY = Math.round(Math.min(maxY, Math.max(0, this._localY + Math.sin(this._heading) * step)));
+            this.UI_BTN_TEST.setPosition(this._localX, this._localY);
+        }
+
+        // 视觉上把按钮转到车头方向
+        this.UI_BTN_TEST.rotation = this._heading * 180 / Math.PI;
         this.updateText();
     }
 
@@ -149,7 +171,8 @@ export class CompGameMain extends FGUICompGameMain {
      */
     private updateText(): void {
         if (this.UI_BTN_TEST && this.UI_BTN_TEST.UI_TXT_POS) {
-            this.UI_BTN_TEST.UI_TXT_POS.text = `L(${this._localX},${this._localY})`;
+            const deg = Math.round(this._heading * 180 / Math.PI);
+            this.UI_BTN_TEST.UI_TXT_POS.text = `L(${this._localX},${this._localY}) H${deg}`;
         }
     }
 
