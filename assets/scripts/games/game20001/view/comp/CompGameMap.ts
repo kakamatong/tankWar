@@ -45,15 +45,9 @@ export class CompGameMap extends FGUICompGameMap {
     /** 远端坦克的显示节点（本地按钮的副本） */
     private _remoteView: fgui.GObject | null = null;
 
-    /** 地图墙壁组件（节点已从 n3 改名为 UI_COMP_MAP，这里两种名字都兼容） */
+    /** 地图墙壁组件（FGUI 里已改名 UI_COMP_MAP，类型是 CompCubeMap） */
     public get cubeMap(): CompCubeMap | null {
-        for (const name of ["UI_COMP_MAP", "n3"]) {
-            const child = this.getChild(name);
-            if (child instanceof CompCubeMap) {
-                return child;
-            }
-        }
-        return null;
+        return this.UI_COMP_MAP instanceof CompCubeMap ? this.UI_COMP_MAP : null;
     }
 
     /**
