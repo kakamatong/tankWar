@@ -67,8 +67,11 @@ export class CompGameMap extends FGUICompGameMap {
             return;
         }
 
-        // 车头朝摇杆方向转，受最大角速度限制
-        let diff = steerAngle - this._heading;
+        // 前进：车头朝摇杆方向；后退：车尾朝摇杆方向（车头朝反方向）
+        const targetHeading = gear >= 0 ? steerAngle : steerAngle + Math.PI;
+
+        // 车头朝目标方向转，受最大角速度限制
+        let diff = targetHeading - this._heading;
         while (diff > Math.PI) diff -= Math.PI * 2;
         while (diff < -Math.PI) diff += Math.PI * 2;
         const maxTurn = TURN_SPEED * dt;
