@@ -1,12 +1,12 @@
 /**
  * @file CompGameMain.ts
- * @description 坦克大战 20001 主界面组件：拖拽交互 + 帧同步连接全部收在这里
+ * @description 坦克大战 20001 主界面组件：摇杆控制移动 + 帧同步
  * @category 游戏 20001 / 组件
  *
  * 分层参考 24 点：
- *   GameScene     —— 只负责场景初始化与显示视图
- *   GameView      —— 只负责包加载与视图注册
- *   CompGameMain  —— 界面业务：拖拽、坐标显示、帧同步收发
+ *   GameScene     —— 场景初始化与显示视图
+ *   GameView      —— 包加载与视图注册
+ *   CompGameMain  —— 界面业务：摇杆移动、位置同步、帧同步收发
  */
 
 import * as fgui from "fairygui-cc";
@@ -22,6 +22,12 @@ import { CompJoystick } from "./CompJoystick";
 
 /** 坦克大战游戏 ID */
 const GAME_ID = 20001;
+/** 移动速度：满摇杆时每秒移动的设计稿像素 */
+const MOVE_SPEED = 300;
+/** 移动更新间隔，与逻辑帧一致 30Hz */
+const MOVE_INTERVAL_MS = 33;
+/** INPUT.buttons 的 bit0：本帧在移动 */
+const BTN_MOVING = 0x01;
 
 /**
  * @class CompGameMain
@@ -35,146 +41,110 @@ export class CompGameMain extends FGUICompGameMain {
     /** 本地坐标（FGUI 坐标系：左上原点、y 向下） */
     private _localX = 0;
     private _localY = 0;
+    /** 本帧是否在移动 */
+    private _moving = false;
 
-    private _dragging = false;
-    /** 本地是否真的拖动过；没拖过时不上报坐标，避免覆盖远端 */
-    private _hasLocalDrag = false;
-    /** 按下时手指相对按钮左上角的偏移（FGUI 单位） */
-    private _grabDX = 0;
-    private _grabDY = 0;
+    private _moveTimer: ReturnType<typeof setInterval> | null = null;
 
     /**
      * @method onConstruct
-     * @description 构造完成：初始化拖拽、显示坐标、建立帧同步
+     * @description 构造完成：初始化位置、启动移动循环、连接帧同步
      */
     protected onConstruct(): void {
         super.onConstruct();
-        this.initDrag();
+        this.initPosition();
+        this.startMoveLoop();
         this.connectFrameSync();
     }
 
     /**
      * @method onDestroy
-     * @description 销毁：断帧同步
+     * @description 销毁：停循环、断帧同步
      */
     protected onDestroy(): void {
         super.onDestroy();
+        this.stopMoveLoop();
         if (this._client) {
             this._client.stop();
             this._client = null;
         }
     }
 
-    // ---------------------------------------------------------------- 拖拽
+    /** 摇杆组件（FGUI 生成基类的字段，运行时是 CompJoystick 子类） */
+    private get joystick(): CompJoystick | null {
+        return (this.UI_COMP_JOYSTICK as unknown as CompJoystick) || null;
+    }
+
+    // ------------------------------------------------------------ 移动
 
     /**
-     * @method initDrag
-     * @description 绑定 UI_BTN_TEST 的触摸事件
+     * @method initPosition
+     * @description 记录 UI_BTN_TEST 初始位置
      * @private
      */
-    private initDrag(): void {
+    private initPosition(): void {
         if (!this.UI_BTN_TEST) {
             Logger.error("CompGameMain: UI_BTN_TEST 未绑定");
             return;
         }
-        this.UI_BTN_TEST.on(fgui.Event.TOUCH_BEGIN, this.onTouchBegin, this);
-        this.UI_BTN_TEST.on(fgui.Event.TOUCH_MOVE, this.onTouchMove, this);
-        this.UI_BTN_TEST.on(fgui.Event.TOUCH_END, this.onTouchEnd, this);
-
         this._localX = Math.round(this.UI_BTN_TEST.x);
         this._localY = Math.round(this.UI_BTN_TEST.y);
         this.updateText();
-        Logger.log("CompGameMain init, btn pos=", this._localX, this._localY);
+        Logger.log("CompGameMain init, pos=", this._localX, this._localY);
     }
 
     /**
-     * @method getTouchUIPos
-     * @description 从 FGUI 事件里取触摸点（UI 坐标）
+     * @method startMoveLoop
+     * @description 30Hz 根据摇杆方向与强度移动
      * @private
      */
-    private getTouchUIPos(evt: any): { x: number; y: number } | null {
-        // fairygui-cc 派发的是自己的 Event：位置在 evt.pos（UI 坐标）
-        if (evt && evt.pos && typeof evt.pos.x === "number") {
-            return { x: evt.pos.x, y: evt.pos.y };
-        }
-        // 兜底：部分版本会把原生事件挂在 inputEvent / touch 上
-        const input = evt && (evt.inputEvent || evt.touch);
-        if (input && input.getUILocation) {
-            const p = input.getUILocation();
-            return { x: p.x, y: p.y };
-        }
-        return null;
+    private startMoveLoop(): void {
+        this.stopMoveLoop();
+        this._moveTimer = setInterval(() => this.tickMove(), MOVE_INTERVAL_MS);
     }
 
-    /** 开始拖拽 */
-    private onTouchBegin(evt: any): void {
-        const p = this.getTouchUIPos(evt);
-        if (!p) {
-            return;
+    /** 停止移动循环 */
+    private stopMoveLoop(): void {
+        if (this._moveTimer !== null) {
+            clearInterval(this._moveTimer);
+            this._moveTimer = null;
         }
-        this._dragging = true;
-        this._hasLocalDrag = true;
-        // 记录手指相对按钮左上角的偏移，拖动时保持这个偏移
-        const local = this.toParentLocal(p.x, p.y);
-        if (local) {
-            this._grabDX = local.x - this.UI_BTN_TEST.x;
-            this._grabDY = local.y - this.UI_BTN_TEST.y;
-        } else {
-            this._grabDX = 0;
-            this._grabDY = 0;
-        }
-        // 手指移出按钮后仍能收到 TOUCH_MOVE
-        evt && evt.captureTouch && evt.captureTouch();
     }
 
     /**
-     * @method toParentLocal
-     * @description 把 UI 全局坐标换算成父容器（FGUI）坐标
+     * @method tickMove
+     * @description 每帧按摇杆推进位置，并夹在屏幕范围内
      * @private
      */
-    private toParentLocal(x: number, y: number): { x: number; y: number } | null {
-        const parent: any = this.UI_BTN_TEST.parent;
-        if (parent && typeof parent.globalToLocal === "function") {
-            const p = parent.globalToLocal(x, y);
-            return { x: p.x, y: p.y };
+    private tickMove(): void {
+        const joy = this.joystick;
+        if (!joy || !this.UI_BTN_TEST) {
+            return;
         }
-        return null;
-    }
 
-    /**
-     * @method onTouchMove
-     * @description 跟随手指移动；UI 的 y 向上，FGUI 的 y 向下，所以 y 取反
-     */
-    private onTouchMove(evt: any): void {
-        if (!this._dragging) {
+        const mag = joy.magnitude;
+        this._moving = mag > 0;
+        if (!this._moving) {
+            this.updateText();
             return;
         }
-        const p = this.getTouchUIPos(evt);
-        if (!p) {
-            return;
-        }
-        const local = this.toParentLocal(p.x, p.y);
-        if (!local) {
-            return;
-        }
-        const x = local.x - this._grabDX;
-        const y = local.y - this._grabDY;
-        this.UI_BTN_TEST.setPosition(Math.round(x), Math.round(y));
 
-        this._localX = Math.round(x);
-        this._localY = Math.round(y);
+        const step = MOVE_SPEED * mag * (MOVE_INTERVAL_MS / 1000);
+        const dx = Math.cos(joy.angle) * step;
+        const dy = Math.sin(joy.angle) * step;
+
+        const maxX = Math.max(0, this.width - this.UI_BTN_TEST.width);
+        const maxY = Math.max(0, this.height - this.UI_BTN_TEST.height);
+
+        this._localX = Math.round(Math.min(maxX, Math.max(0, this._localX + dx)));
+        this._localY = Math.round(Math.min(maxY, Math.max(0, this._localY + dy)));
+        this.UI_BTN_TEST.setPosition(this._localX, this._localY);
         this.updateText();
-    }
-
-    /** 结束拖拽 */
-    private onTouchEnd(): void {
-        this._dragging = false;
-        Logger.log("CompGameMain drag end", this._localX, this._localY);
     }
 
     /**
      * @method updateText
-     * @description 刷新坐标文本
+     * @description 显示当前坐标
      * @private
      */
     private updateText(): void {
@@ -185,7 +155,7 @@ export class CompGameMain extends FGUICompGameMain {
 
     /**
      * @method appendRemote
-     * @description 显示远端玩家坐标
+     * @description 显示远端玩家坐标（远端在移动时同步其位置）
      */
     public appendRemote(seat: number, x: number, y: number): void {
         if (this.UI_BTN_TEST && this.UI_BTN_TEST.UI_TXT_POS) {
@@ -207,7 +177,6 @@ export class CompGameMain extends FGUICompGameMain {
      */
     private buildTransport(): TransportConfig | null {
         const appConfig: any = DataCenter.instance.appConfig || {};
-        // 按房间所在游戏节点的 wss 端口，选对应的帧同步端点
         const gatewayPort = this.getGatewayPort();
 
         if (isWeChatMiniGame()) {
@@ -232,7 +201,7 @@ export class CompGameMain extends FGUICompGameMain {
 
     /**
      * @method getGatewayPort
-     * @description 取当前房间所在的游戏网关端口（如 9003 / 9006），用于匹配帧同步端点
+     * @description 取当前房间所在游戏网关端口，用于匹配帧同步端点
      * @private
      */
     private getGatewayPort(): string {
@@ -243,7 +212,7 @@ export class CompGameMain extends FGUICompGameMain {
 
     /**
      * @method connectFrameSync
-     * @description 建立帧同步连接，把本地拖拽坐标作为输入上报
+     * @description 建立帧同步连接，把移动状态作为输入上报
      * @private
      */
     private connectFrameSync(): void {
@@ -268,24 +237,27 @@ export class CompGameMain extends FGUICompGameMain {
             token: dc.loginToken || "",
             transport: transportConfig,
             getInput: () => {
-                // 0xFFFF 表示"本帧没有坐标"，避免没拖过的一方把对面拉回初始位置
-                const aim = this.joystick ? this.joystick.aimValue : 0;
-                if (!this._hasLocalDrag) {
-                    return { buttons: 0, aim, x: 0xffff, y: 0xffff };
-                }
                 const pos = this.localPos;
-                return { buttons: 0, aim, x: pos.x, y: pos.y };
+                const joy = this.joystick;
+                return {
+                    buttons: this._moving ? BTN_MOVING : 0,
+                    aim: joy ? joy.aimValue : 0,
+                    x: pos.x,
+                    y: pos.y,
+                };
             },
             onFrame: (frame: number, entries) => {
                 for (const entry of entries) {
                     if (entry.seat === client.seat) {
                         continue;
                     }
-                    if (entry.x === 0xffff) {
+                    if ((entry.buttons & BTN_MOVING) === 0) {
                         continue;
                     }
-                    // 远端拖到哪里，本地按钮就跟到哪里（自己正在拖时以自己为准）
-                    if (!this._dragging) {
+                    // 远端在移动时同步到它的位置；本地也在动时以本地为准
+                    if (!this._moving && this.UI_BTN_TEST) {
+                        this._localX = entry.x;
+                        this._localY = entry.y;
                         this.UI_BTN_TEST.setPosition(entry.x, entry.y);
                     }
                     this.appendRemote(entry.seat, entry.x, entry.y);
@@ -298,18 +270,12 @@ export class CompGameMain extends FGUICompGameMain {
                 Logger.error("CompGameMain: 帧同步错误", error);
             },
             onRtt: (rtt: number) => {
-                // RTT 用于后续动态帧缓冲，这里先打日志观察
                 Logger.log("CompGameMain RTT", rtt, "ms");
             },
         });
 
         client.connect();
         this._client = client;
-    }
-
-    /** 摇杆组件（FGUI 生成基类的字段，运行时是 CompJoystick 子类） */
-    private get joystick(): CompJoystick | null {
-        return (this.UI_COMP_JOYSTICK as unknown as CompJoystick) || null;
     }
 
     // ------------------------------------------------------------- 按钮
@@ -324,6 +290,3 @@ export class CompGameMain extends FGUICompGameMain {
         Logger.log("CompGameMain onBtnTest");
     }
 }
-
-// 覆盖 FGUI 生成类的注册，createObject 时实例化成子类
-fgui.UIObjectFactory.setExtension(CompGameMain.URL, CompGameMain);
