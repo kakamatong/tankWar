@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <component size="1688,776">
   <displayList>
-    <component id="n4_qpmg" name="UI_COMP_GAME_MAP" src="qpmg9" fileName="comp/CompGameMap.xml" xy="144,38">
+    <component id="n4_qpmg" name="UI_COMP_GAME_MAP" src="qpmg9" fileName="comp/CompGameMap.xml" xy="124,28">
       <relation target="" sidePair="center-center,middle-middle"/>
     </component>
     <component id="n0_qpmg" name="UI_BTN_CLOSE" src="is91n" fileName="comp/CompBtnCommon.xml" pkg="gj0r6g5i" xy="18,15" size="119,75">

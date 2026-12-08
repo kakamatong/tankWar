@@ -87,7 +87,7 @@ export default class FGUIGameView extends fgui.GComponent {
 	}
 
 	protected onConstruct():void {
-		this.UI_COMP_MAIN = <FGUICompGameMain>(this.getChildAt(0));
+		this.UI_COMP_MAIN = <FGUICompGameMain>(this.getChildAt(1));
 		if (this.enableAnimation) this.enterAnimation();
 	}
 	scheduleOnce(callback: () => void, delay: number):void{};

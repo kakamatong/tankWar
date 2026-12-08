@@ -9,6 +9,7 @@ import { Logger } from "@frameworks/utils/Utils";
 
 export default class FGUICompGameMap extends fgui.GComponent {
 
+	public UI_COMP_MAP:fgui.GGraph;
 	public UI_BTN_TEST:FGUICompBtnTest;
 	public static URL:string = "ui://umj8nnq4qpmg9";
 
@@ -87,6 +88,7 @@ export default class FGUICompGameMap extends fgui.GComponent {
 	}
 
 	protected onConstruct():void {
+		this.UI_COMP_MAP = <fgui.GGraph>(this.getChildAt(0));
 		this.UI_BTN_TEST = <FGUICompBtnTest>(this.getChildAt(1));
 		this.UI_BTN_TEST.onClick(this.onBtnTest, this);
 		if (this.enableAnimation) this.enterAnimation();

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<packageDescription id="ugkqjlz9">
+  <resources>
+    <image id="qpmg0" name="tank_1.png" path="/imgs/"/>
+    <image id="qpmg1" name="tank_2.png" path="/imgs/"/>
+    <image id="qpmg2" name="tank_3.png" path="/imgs/"/>
+    <image id="qpmg3" name="tank_4.png" path="/imgs/"/>
+    <image id="qpmg4" name="tank_5.png" path="/imgs/"/>
+    <image id="qpmg5" name="tank_6.png" path="/imgs/"/>
+    <image id="qpmg6" name="tank_7.png" path="/imgs/"/>
+    <image id="qpmg7" name="tank_8.png" path="/imgs/"/>
+    <component id="qpmg8" name="CompTank.xml" path="/comp/" exported="true"/>
+  </resources>
+  <publish name="" genCode="true"/>
+</packageDescription>

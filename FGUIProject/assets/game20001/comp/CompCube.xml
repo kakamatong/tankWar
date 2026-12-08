@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component size="120,120">
+  <controller name="ctrl_line_1" exported="true" pages="0,,1,,2," selected="0">
+    <remark page="0" value="不展示"/>
+    <remark page="1" value="粗线"/>
+    <remark page="2" value="细线"/>
+    <action type="change_page" fromPage="" toPage="0" objectId="n2_qpmg" controller="ctrl_line" targetPage="0"/>
+    <action type="change_page" fromPage="" toPage="1" objectId="n2_qpmg" controller="ctrl_line" targetPage="1"/>
+    <action type="change_page" fromPage="" toPage="2" objectId="n2_qpmg" controller="ctrl_line" targetPage="2"/>
+  </controller>
+  <controller name="ctrl_line_2" exported="true" pages="0,,1,,2," selected="0">
+    <remark page="0" value="不展示"/>
+    <remark page="1" value="粗线"/>
+    <remark page="2" value="细线"/>
+    <action type="change_page" fromPage="" toPage="0" objectId="n6_qpmg" controller="ctrl_line" targetPage="0"/>
+    <action type="change_page" fromPage="" toPage="1" objectId="n6_qpmg" controller="ctrl_line" targetPage="1"/>
+    <action type="change_page" fromPage="" toPage="2" objectId="n6_qpmg" controller="ctrl_line" targetPage="2"/>
+  </controller>
+  <controller name="ctrl_line_3" exported="true" pages="0,,1,,2," selected="0">
+    <remark page="0" value="不展示"/>
+    <remark page="1" value="粗线"/>
+    <remark page="2" value="细线"/>
+    <action type="change_page" fromPage="" toPage="0" objectId="n3_qpmg" controller="ctrl_line" targetPage="0"/>
+    <action type="change_page" fromPage="" toPage="1" objectId="n3_qpmg" controller="ctrl_line" targetPage="1"/>
+    <action type="change_page" fromPage="" toPage="2" objectId="n3_qpmg" controller="ctrl_line" targetPage="2"/>
+  </controller>
+  <controller name="ctrl_line_4" exported="true" pages="0,,1,,2," selected="0">
+    <remark page="0" value="不展示"/>
+    <remark page="1" value="粗线"/>
+    <remark page="2" value="细线"/>
+    <action type="change_page" fromPage="" toPage="0" objectId="n5_qpmg" controller="ctrl_line" targetPage="0"/>
+    <action type="change_page" fromPage="" toPage="1" objectId="n5_qpmg" controller="ctrl_line" targetPage="1"/>
+    <action type="change_page" fromPage="" toPage="2" objectId="n5_qpmg" controller="ctrl_line" targetPage="2"/>
+  </controller>
+  <displayList>
+    <component id="n2_qpmg" name="n2" src="qpmge" fileName="comp/CompLine.xml" xy="-8,-8" size="136,16" controller="ctrl_line,0"/>
+    <component id="n3_qpmg" name="n3" src="qpmge" fileName="comp/CompLine.xml" xy="-8,112" controller="ctrl_line,0"/>
+    <component id="n5_qpmg" name="n5" src="qpmgf" fileName="comp/CompLine2.xml" xy="-8,-8" size="16,136" controller="ctrl_line,0"/>
+    <component id="n6_qpmg" name="n6" src="qpmgf" fileName="comp/CompLine2.xml" xy="112,-8" controller="ctrl_line,0"/>
+  </displayList>
+</component>

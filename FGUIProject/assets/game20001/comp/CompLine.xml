@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component size="136,16">
+  <controller name="ctrl_line" exported="true" pages="0,,1,,2," selected="0">
+    <remark page="0" value="不展示"/>
+    <remark page="1" value="粗线"/>
+    <remark page="2" value="细线"/>
+  </controller>
+  <displayList>
+    <image id="n0_qpmg" name="n0" src="qpmgb" fileName="imgs/point1.png" xy="0,0" size="136,16">
+      <gearDisplay controller="ctrl_line" pages="1"/>
+    </image>
+    <image id="n2_qpmg" name="n2" src="qpmgc" fileName="imgs/point2.png" xy="4,4" size="128,8">
+      <gearDisplay controller="ctrl_line" pages="2"/>
+    </image>
+  </displayList>
+</component>
