@@ -62,6 +62,10 @@ export class CompJoystick extends FGUICompJoystick {
         this._centerX = base.x + base.width / 2;
         this._centerY = base.y + base.height / 2;
         this._maxRadius = Math.max(0, base.width / 2 - stick.width / 2);
+        if (this._maxRadius <= 0) {
+            Logger.error("CompJoystick: 底盘/内盘尺寸异常，maxRadius=", this._maxRadius);
+            return;
+        }
 
         this.resetStick();
 
@@ -118,7 +122,7 @@ export class CompJoystick extends FGUICompJoystick {
         let dy = local.y - this._centerY;
 
         const dist = Math.sqrt(dx * dx + dy * dy);
-        if (dist > 0.001) {
+        if (dist > 0.001 && this._maxRadius > 0) {
             const limit = Math.min(dist, this._maxRadius);
             const nx = (dx / dist) * limit;
             const ny = (dy / dist) * limit;
