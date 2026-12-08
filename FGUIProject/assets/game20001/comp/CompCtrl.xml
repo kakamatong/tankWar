@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component size="1688,340" opaque="false">
+  <displayList>
+    <component id="n0_qpmg" name="UI_COMP_JOYSTICK" src="qpmg7" fileName="comp/CompJoystick.xml" xy="0,0">
+      <relation target="" sidePair="left-left,bottom-bottom"/>
+    </component>
+    <component id="n2_qpmg" name="UI_BTN_GEAR" src="qpmg2b" fileName="comp/CompBtnCheckBox.xml" pkg="gj0r6g5i" xy="406,257" size="87,50">
+      <relation target="" sidePair="left-left,bottom-bottom"/>
+      <Button title="前进" titleFontSize="39" selectedTitle="后退"/>
+    </component>
+  </displayList>
+</component>

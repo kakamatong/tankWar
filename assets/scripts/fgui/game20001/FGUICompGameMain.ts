@@ -2,17 +2,17 @@
 
 import { assetManager, AssetManager } from "cc";
 import * as fgui from "fairygui-cc";
-import FGUICompBtnTest from "./FGUICompBtnTest";
-import FGUICompJoystick from "./FGUICompJoystick";
+import FGUICompGameMap from "./FGUICompGameMap";
+import FGUICompCtrl from "./FGUICompCtrl";
 
 import { PackageManager } from "@frameworks/PackageManager";
 import { Logger } from "@frameworks/utils/Utils";
 
 export default class FGUICompGameMain extends fgui.GComponent {
 
+	public UI_COMP_GAME_MAP:FGUICompGameMap;
 	public UI_BTN_CLOSE:fgui.GButton;
-	public UI_BTN_TEST:FGUICompBtnTest;
-	public UI_COMP_JOYSTICK:FGUICompJoystick;
+	public UI_COMP_CTRL:FGUICompCtrl;
 	public static URL:string = "ui://umj8nnq4qpmg1";
 
 	public static packageName:string = "game20001";
@@ -90,11 +90,10 @@ export default class FGUICompGameMain extends fgui.GComponent {
 	}
 
 	protected onConstruct():void {
-		this.UI_BTN_CLOSE = <fgui.GButton>(this.getChildAt(0));
+		this.UI_COMP_GAME_MAP = <FGUICompGameMap>(this.getChildAt(0));
+		this.UI_BTN_CLOSE = <fgui.GButton>(this.getChildAt(1));
 		this.UI_BTN_CLOSE.onClick(this.onBtnClose, this);
-		this.UI_BTN_TEST = <FGUICompBtnTest>(this.getChildAt(1));
-		this.UI_BTN_TEST.onClick(this.onBtnTest, this);
-		this.UI_COMP_JOYSTICK = <FGUICompJoystick>(this.getChildAt(2));
+		this.UI_COMP_CTRL = <FGUICompCtrl>(this.getChildAt(2));
 		if (this.enableAnimation) this.enterAnimation();
 	}
 	scheduleOnce(callback: () => void, delay: number):void{};
@@ -102,6 +101,5 @@ export default class FGUICompGameMain extends fgui.GComponent {
 	unschedule(callback: () => void):void{};
 	schedule(callback: () => void, interval: number):void{};
 	onBtnClose():void{};
-	onBtnTest():void{};
 }
 fgui.UIObjectFactory.setExtension(FGUICompGameMain.URL, FGUICompGameMain);

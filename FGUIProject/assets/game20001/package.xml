@@ -8,6 +8,8 @@
     <image id="qpmg5" name="三角形1.png" path="/imgs/"/>
     <image id="qpmg6" name="椭圆big.png" path="/imgs/"/>
     <component id="qpmg7" name="CompJoystick.xml" path="/comp/"/>
+    <component id="qpmg8" name="CompCtrl.xml" path="/comp/"/>
+    <component id="qpmg9" name="CompGameMap.xml" path="/comp/"/>
   </resources>
   <publish name="" genCode="true"/>
 </packageDescription>

@@ -58,6 +58,7 @@
     <image id="lcf027" name="btnB2.png" path="/imgs/" exported="true"/>
     <image id="lcf028" name="btnG2.png" path="/imgs/" exported="true"/>
     <image id="lcf029" name="btnY2.png" path="/imgs/" exported="true"/>
+    <component id="qpmg2b" name="CompBtnCheckBox.xml" path="/comp/" exported="true"/>
   </resources>
   <publish name="" genCode="true"/>
 </packageDescription>
