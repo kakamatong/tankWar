@@ -23,6 +23,8 @@ const GAME_ID = 20001;
 const STEP_INTERVAL_MS = 33;
 /** INPUT.buttons 的 bit0：本帧在移动 */
 const BTN_MOVING = 0x01;
+/** INPUT.buttons 的 bit1：后退挡（车尾方向前进） */
+const BTN_REVERSE = 0x02;
 
 /**
  * @class CompGameMain
@@ -170,8 +172,9 @@ export class CompGameMain extends FGUICompGameMain {
             getInput: () => {
                 const moving = !!this._map && this._map.moving;
                 const heading = this._map ? this._map.heading : 0;
+                const reverse = !!this._ctrl && this._ctrl.gear < 0;
                 return {
-                    buttons: moving ? BTN_MOVING : 0,
+                    buttons: (moving ? BTN_MOVING : 0) | (reverse ? BTN_REVERSE : 0),
                     aim: this._ctrl ? this._ctrl.aimValue : 0,
                     x: this._map ? this._map.tankX : 0,
                     y: this._map ? this._map.tankY : 0,

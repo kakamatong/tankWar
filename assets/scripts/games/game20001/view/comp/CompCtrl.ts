@@ -21,6 +21,9 @@ import { CompJoystick } from "./CompJoystick";
  */
 @ViewClass()
 export class CompCtrl extends FGUICompCtrl {
+    /** 是否后退挡（默认前进） */
+    private _reverse = false;
+
     /** 摇杆（运行时是 CompJoystick 子类） */
     private get joystick(): CompJoystick | null {
         return (this.UI_COMP_JOYSTICK as unknown as CompJoystick) || null;
@@ -32,7 +35,8 @@ export class CompCtrl extends FGUICompCtrl {
      */
     protected onConstruct(): void {
         super.onConstruct();
-        this.syncGearTitle();
+        this._reverse = false;
+        this.syncGear();
         Logger.log("CompCtrl init");
     }
 
@@ -41,8 +45,9 @@ export class CompCtrl extends FGUICompCtrl {
      * @description 挡位按钮点击：切换前进/后退
      */
     onBtnGear(): void {
-        // CheckBox 点击后 selected 会自动切换，这里只同步标题
-        this.syncGearTitle();
+        // 自己维护挡位，保证随时可来回切换（不依赖 CheckBox 的选中行为）
+        this._reverse = !this._reverse;
+        this.syncGear();
     }
 
     /**
@@ -50,12 +55,12 @@ export class CompCtrl extends FGUICompCtrl {
      * @description 按 selected 状态同步按钮标题
      * @private
      */
-    private syncGearTitle(): void {
+    private syncGear(): void {
         if (!this.UI_BTN_GEAR) {
             return;
         }
-        const back = !!this.UI_BTN_GEAR.selected;
-        this.UI_BTN_GEAR.title = back ? "后退" : "前进";
+        this.UI_BTN_GEAR.selected = this._reverse;
+        this.UI_BTN_GEAR.title = this._reverse ? "后退" : "前进";
     }
 
     /** 摇杆方向（弧度），无输入时为 0 */
@@ -70,7 +75,7 @@ export class CompCtrl extends FGUICompCtrl {
 
     /** 挡位：1 前进，-1 后退 */
     public get gear(): number {
-        return this.UI_BTN_GEAR && this.UI_BTN_GEAR.selected ? -1 : 1;
+        return this._reverse ? -1 : 1;
     }
 
     /** 打包给服务端的 aim：高 8 位角度，低 8 位比例 */
