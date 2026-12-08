@@ -290,3 +290,6 @@ export class CompGameMain extends FGUICompGameMain {
         Logger.log("CompGameMain onBtnTest");
     }
 }
+
+// 覆盖 FGUI 生成类的注册，createObject 时实例化成子类
+fgui.UIObjectFactory.setExtension(CompGameMain.URL, CompGameMain);
