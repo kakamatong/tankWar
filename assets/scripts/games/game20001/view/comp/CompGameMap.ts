@@ -19,7 +19,7 @@ import { Logger } from "@frameworks/utils/Utils";
 import { PackageManager } from "@frameworks/PackageManager";
 import { FGUI_PACKAGE } from "@datacenter/PackageConfig";
 import "./CompCubeMap";
-import { CompCubeMap } from "./CompCubeMap";
+import { CELL_SIZE, CompCubeMap } from "./CompCubeMap";
 import { CompTank } from "./CompTank";
 import { moveWithCollision, tankBlocked, tryRotate } from "@game20001/map/WallCollision";
 
@@ -161,6 +161,35 @@ export class CompGameMap extends FGUICompGameMap {
         const gear = (buttons & BTN_REVERSE) !== 0 ? -1 : 1;
         this.simulate(this._self, angle, throttle, gear, dt);
         this.syncTank(this._selfView, this._self);
+    }
+
+    /**
+     * @method applySpawns
+     * @description 按服务端下发的格子出生点摆坦克（1-based 行列，格子中心）
+     *              两个客户端拿到同一份数据，出生位置必然一致
+     */
+    public applySpawns(spawns: Array<{ seat: number; row: number; col: number }>, selfSeat: number): void {
+        for (const s of spawns) {
+            const x = (s.col - 0.5) * CELL_SIZE;
+            const y = (s.row - 0.5) * CELL_SIZE;
+            if (s.seat === selfSeat) {
+                this._self.x = x;
+                this._self.y = y;
+                this._self.heading = SPAWN_HEADING;
+            } else {
+                this._other.x = x;
+                this._other.y = y;
+                this._other.heading = SPAWN_HEADING;
+            }
+        }
+        if (this._selfView) {
+            this._selfView.setPose(this._self.x, this._self.y, this._self.heading);
+        }
+        if (this._otherView) {
+            this._otherView.setPose(this._other.x, this._other.y, this._other.heading);
+        }
+        Logger.log("CompGameMap: 出生点",
+            spawns.map((s) => `seat${s.seat}=(${s.row},${s.col})`).join(" "));
     }
 
     /**

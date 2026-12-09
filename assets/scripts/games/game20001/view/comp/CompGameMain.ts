@@ -160,11 +160,19 @@ export class CompGameMain extends FGUICompGameMain {
                 // 地图在开局第一帧之前下发，解码成功后解除逻辑帧门禁
                 const ok = this._map ? this._map.applyMapBytes(bytes) : false;
                 this._mapReady = true;
-                // 确认态基线：此时还没开始预测，取到的就是出生状态
-                this._confirmed = this._map ? this._map.getSelfSnapshot() : null;
+                // 确认态基线：出生点包在后面，会在 onSpawn 里再重置一次
+                this.resetConfirmed();
                 if (!ok) {
                     Logger.error("CompGameMain: 地图解码失败，沿用本地外框");
                 }
+            },
+            onSpawn: (spawns) => {
+                if (!this._map) {
+                    return;
+                }
+                this._map.applySpawns(spawns, client.seat);
+                // 出生点确定后才是真正的模拟起点
+                this.resetConfirmed();
             },
             onInputSample: (frame: number, buttons: number, aim: number) => {
                 // 输入发出的同时本地预测一步，操作不卡 RTT
@@ -236,6 +244,16 @@ export class CompGameMain extends FGUICompGameMain {
 
         client.connect();
         this._client = client;
+    }
+
+    /**
+     * @method resetConfirmed
+     * @description 重置“已确认态”基线；出生点/回滚都以它为准
+     * @private
+     */
+    private resetConfirmed(): void {
+        this._confirmed = this._map ? this._map.getSelfSnapshot() : null;
+        this._pending.clear();
     }
 
     /**

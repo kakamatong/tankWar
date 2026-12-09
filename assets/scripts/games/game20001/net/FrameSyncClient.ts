@@ -7,7 +7,7 @@
 import { Logger } from "@frameworks/utils/Utils";
 import { ITransport, TransportConfig } from "@frameworks/net/ITransport";
 import { isWeChatMiniGame } from "@frameworks/net/TransportFactory";
-import { CMD, FrameEntry, Sid, ZERO_SID, concat, packHeader, packHello, packInput, packPing, unpackFrame, unpackHeader, unpackHelloAck, unpackMapPayload } from "./FrameProtocol";
+import { CMD, FrameEntry, Sid, SpawnCell, ZERO_SID, concat, packHeader, packHello, packInput, packPing, unpackFrame, unpackHeader, unpackHelloAck, unpackMapPayload, unpackSpawn } from "./FrameProtocol";
 
 /** 一局游戏的连接参数 */
 export interface FrameSyncOptions {
@@ -23,6 +23,8 @@ export interface FrameSyncOptions {
     onFrame: (frame: number, entries: FrameEntry[]) => void;
     /** 收到地图（WallMap 网络字节），开局第一帧之前会到 */
     onMap?: (bytes: Uint8Array) => void;
+    /** 收到出生点（每个座位一个格子） */
+    onSpawn?: (spawns: SpawnCell[]) => void;
     /** 每个 INPUT 采样：给出这条输入对应的帧号，供客户端本地预测对齐 */
     onInputSample?: (frame: number, buttons: number, aim: number) => void;
     /** 握手完成 */
@@ -147,6 +149,16 @@ export class FrameSyncClient {
             this._hasMap = true;
             Logger.log("FrameSync MAP received", bytes.length, "bytes");
             this._options.onMap && this._options.onMap(bytes);
+            return;
+        }
+
+        if (header.cmd === CMD.SPAWN) {
+            const spawns = unpackSpawn(header.payload);
+            if (!spawns) {
+                return;
+            }
+            Logger.log("FrameSync SPAWN received", spawns.length);
+            this._options.onSpawn && this._options.onSpawn(spawns);
             return;
         }
 

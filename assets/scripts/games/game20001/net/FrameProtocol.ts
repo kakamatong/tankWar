@@ -39,6 +39,8 @@ export const CMD = {
     BYE: 7,
     /** 地图下发：payload 为 WallMap 网络字节（见 map/WallMap.ts） */
     MAP: 8,
+    /** 出生点下发：每个座位一个格子（1-based 行列） */
+    SPAWN: 9,
 } as const;
 
 export type Cmd = (typeof CMD)[keyof typeof CMD];
@@ -150,6 +152,40 @@ export function unpackMapPayload(payload: DataView): Uint8Array | null {
         return null;
     }
     return new Uint8Array(payload.buffer, payload.byteOffset, payload.byteLength).slice();
+}
+
+/** 出生点：座位 -> 格子 */
+export interface SpawnCell {
+    seat: number;
+    /** 1-based 行 */
+    row: number;
+    /** 1-based 列 */
+    col: number;
+}
+
+/**
+ * @function unpackSpawn
+ * @description 解析 SPAWN payload：count(1) + count*(row(1)+col(1))
+ */
+export function unpackSpawn(payload: DataView): SpawnCell[] | null {
+    if (payload.byteLength < 1) {
+        return null;
+    }
+    const count = payload.getUint8(0);
+    if (payload.byteLength < 1 + count * 2) {
+        return null;
+    }
+    const list: SpawnCell[] = [];
+    let offset = 1;
+    for (let i = 0; i < count; i++) {
+        list.push({
+            seat: i + 1,
+            row: payload.getUint8(offset),
+            col: payload.getUint8(offset + 1),
+        });
+        offset += 2;
+    }
+    return list;
 }
 
 /**
