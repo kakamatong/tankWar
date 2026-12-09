@@ -47,7 +47,10 @@ export class CompTank extends FGUICompTank {
         this.packageItem = item;
         this.constructFromResource();
 
-        // pivot 由 FGUI 组件配置决定（constructFromResource 已应用），不要在这里改
+        // 强制把锚点放到几何中心：
+        // 发布数据里如果没带 pivot，默认是 (0,0)，贴图会整体偏右下 (半宽,半高)，
+        // 表现就是「坦克停在墙前一大截、上面一片空白」，但碰撞其实是对的。
+        this.setPivot(0.5, 0.5, true);
         // 坦克不吃点击，避免挡住地图/按钮
         this.touchable = false;
     }
