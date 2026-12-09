@@ -21,6 +21,7 @@ import { FGUI_PACKAGE } from "@datacenter/PackageConfig";
 import "./CompCubeMap";
 import { CompCubeMap } from "./CompCubeMap";
 import { CompTank } from "./CompTank";
+import { moveWithCollision, tankBlocked } from "@game20001/map/WallCollision";
 
 /** FGUI 资源所在 bundle */
 const FGUI_BUNDLE = "fgui";
@@ -131,6 +132,13 @@ export class CompGameMap extends FGUICompGameMap {
         this._selfView.setPose(this._self.x, this._self.y, this._self.heading);
         this._otherView.setPose(this._other.x, this._other.y, this._other.heading);
 
+        // 出生点在墙里会直接被卡死，先提示（地图数据换掉后可能发生）
+        const wallMap = this.cubeMap ? this.cubeMap.map : null;
+        if (wallMap && tankBlocked(wallMap, this._self.x, this._self.y, this._self.heading,
+            this._selfView.halfWidth, this._selfView.halfHeight)) {
+            Logger.warn("CompGameMap: 本地坦克出生点与墙重叠", this._self.x, this._self.y);
+        }
+
         Logger.log("CompGameMap: 坦克创建完成", this._self.x, this._self.y, "heading=", this._self.heading);
     }
 
@@ -201,8 +209,20 @@ export class CompGameMap extends FGUICompGameMap {
             const step = speed * dt;
             const halfW = this._selfView ? this._selfView.halfWidth : TANK_HALF_W;
             const halfH = this._selfView ? this._selfView.halfHeight : TANK_HALF_H;
-            state.x = Math.round(Math.min(this.width - halfW, Math.max(halfW, state.x + Math.cos(state.heading) * step)));
-            state.y = Math.round(Math.min(this.height - halfH, Math.max(halfH, state.y + Math.sin(state.heading) * step)));
+            const dx = Math.cos(state.heading) * step;
+            const dy = Math.sin(state.heading) * step;
+
+            // 墙线碰撞：先试整步，撞了就沿墙滑；没有地图时退化成纯边界
+            let nx = state.x + dx;
+            let ny = state.y + dy;
+            const wallMap = this.cubeMap ? this.cubeMap.map : null;
+            if (wallMap) {
+                const moved = moveWithCollision(wallMap, state.x, state.y, state.heading, dx, dy, halfW, halfH);
+                nx = moved.x;
+                ny = moved.y;
+            }
+            state.x = Math.round(Math.min(this.width - halfW, Math.max(halfW, nx)));
+            state.y = Math.round(Math.min(this.height - halfH, Math.max(halfH, ny)));
         }
     }
 
