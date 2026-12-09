@@ -25,6 +25,16 @@ const STEP_INTERVAL_MS = 33;
 const BTN_REVERSE = 0x02;
 
 /**
+ * 本地预测 + 回滚重放开关
+ *   true  —— 操作零延迟：发输入时先预测，收到服务器帧后回滚重放
+ *   false —— 纯服务器帧驱动：操作有 RTT+2 帧延迟，但两端绝对一致
+ *
+ * 默认关闭；可在 appConfig.rollbackPredict 里覆盖（布尔值），
+ * 方便线上不发版切换。
+ */
+const ROLLBACK_PREDICTION_DEFAULT = false;
+
+/**
  * @class CompGameMain
  * @description 游戏主界面
  */
@@ -158,7 +168,7 @@ export class CompGameMain extends FGUICompGameMain {
             },
             onInputSample: (frame: number, buttons: number, aim: number) => {
                 // 输入发出的同时本地预测一步，操作不卡 RTT
-                if (!this._map || !this._mapReady) {
+                if (!this.isRollbackEnabled() || !this._map || !this._mapReady) {
                     return;
                 }
                 this._pending.set(frame, { buttons, aim });
@@ -178,7 +188,12 @@ export class CompGameMain extends FGUICompGameMain {
 
                 // ── 本地坦克：回滚重放 ────────────────────────────────
                 const selfEntry = entries.find((e) => e.seat === client.seat);
-                if (this._confirmed) {
+                if (!this.isRollbackEnabled()) {
+                    // 纯帧驱动：本地坦克也只按确认帧推进
+                    if (selfEntry) {
+                        this._map.stepSelfFromAim(selfEntry.aim, selfEntry.buttons, dt);
+                    }
+                } else if (this._confirmed) {
                     // 1) 回到权威状态，套用这一帧服务器确认的输入
                     this._map.setSelfSnapshot(this._confirmed);
                     if (selfEntry) {
@@ -221,6 +236,16 @@ export class CompGameMain extends FGUICompGameMain {
 
         client.connect();
         this._client = client;
+    }
+
+    /**
+     * @method isRollbackEnabled
+     * @description 读开关：appConfig.rollbackPredict 优先，未配置时用默认值
+     * @private
+     */
+    private isRollbackEnabled(): boolean {
+        const cfg: any = DataCenter.instance.appConfig || {};
+        return typeof cfg.rollbackPredict === "boolean" ? cfg.rollbackPredict : ROLLBACK_PREDICTION_DEFAULT;
     }
 
     // ------------------------------------------------------------- 按钮
