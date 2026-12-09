@@ -246,6 +246,13 @@ export class CompGameMap extends FGUICompGameMap {
         this._other.hp = this._tankHp;
         this._other.alive = true;
         this._other.moving = false;
+        // 新一局/重新出生时把上一局隐藏的坦克显示回来
+        if (this._selfView) {
+            this._selfView.visible = true;
+        }
+        if (this._otherView) {
+            this._otherView.visible = true;
+        }
         Logger.log("CompGameMap: 血量重置 hp=", this._tankHp);
     }
 
@@ -325,6 +332,10 @@ export class CompGameMap extends FGUICompGameMap {
         if (state.hp <= 0) {
             state.alive = false;
             state.moving = false;
+            // 死亡后直接消失；房间状态保持不变，不做结算
+            if (view) {
+                view.visible = false;
+            }
             Logger.log("CompGameMap: seat", seat, "被击毁");
         }
         this.syncTank(view, state);
