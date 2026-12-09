@@ -13,7 +13,6 @@
  */
 
 import * as fgui from "fairygui-cc";
-import { Color } from "cc";
 import FGUICompGameMap from "@fgui/game20001/FGUICompGameMap";
 import { ViewClass } from "@frameworks/Framework";
 import { Logger } from "@frameworks/utils/Utils";
@@ -22,7 +21,7 @@ import { FGUI_PACKAGE } from "@datacenter/PackageConfig";
 import "./CompCubeMap";
 import { CompCubeMap } from "./CompCubeMap";
 import { CompTank } from "./CompTank";
-import { findBlockingSegments, moveWithCollision, tankBlocked, tryRotate } from "@game20001/map/WallCollision";
+import { moveWithCollision, tankBlocked, tryRotate } from "@game20001/map/WallCollision";
 
 /** FGUI 资源所在 bundle */
 const FGUI_BUNDLE = "fgui";
@@ -64,12 +63,7 @@ export class CompGameMap extends FGUICompGameMap {
     private _selfView: CompTank | null = null;
     /** 远端坦克显示对象 */
     private _otherView: CompTank | null = null;
-    /** 卡墙调试日志节流（帧） */
-    private _blockedLogCooldown = 0;
-    /** 调试：红色方块标出碰撞认为挡路的墙（定位完删掉） */
-    private _debugMarks: fgui.GGraph[] = [];
-    /** 调试：状态日志节流（帧） */
-    private _statusLogCooldown = 0;
+
 
     /** 地图墙壁组件（FGUI 里的 UI_COMP_MAP，类型是 CompCubeMap） */
     public get cubeMap(): CompCubeMap | null {
@@ -154,20 +148,6 @@ export class CompGameMap extends FGUICompGameMap {
      * @description 本地坦克按摇杆输入推进一步
      */
     public stepSelf(steerAngle: number, throttle: number, gear: number, dt: number): void {
-        // 调试：每 0.5 秒打一次输入与位置，定位“推杆没反应”
-        if (this._statusLogCooldown <= 0) {
-            this._statusLogCooldown = 15;
-            Logger.log("[20001][tank]",
-                "pos=" + this._self.x.toFixed(1) + "," + this._self.y.toFixed(1),
-                "h=" + Math.round(this._self.heading * 180 / Math.PI),
-                "steer=" + Math.round(steerAngle * 180 / Math.PI),
-                "throttle=" + throttle.toFixed(2),
-                "gear=" + gear,
-                "moving=" + this._self.moving,
-                "wallMap=" + (this.cubeMap ? "yes" : "no"));
-        } else {
-            this._statusLogCooldown--;
-        }
         this.simulate(this._self, steerAngle, throttle, gear, dt);
         this.syncTank(this._selfView, this._self);
     }
@@ -208,9 +188,6 @@ export class CompGameMap extends FGUICompGameMap {
      * @private
      */
     private simulate(state: TankState, steerAngle: number, throttle: number, gear: number, dt: number): void {
-        if (this._blockedLogCooldown > 0) {
-            this._blockedLogCooldown--;
-        }
         if (throttle <= 0) {
             state.moving = false;
             return;
@@ -265,17 +242,7 @@ export class CompGameMap extends FGUICompGameMap {
                 const moved = moveWithCollision(wallMap, cx, cy, state.heading, dx, dy, halfW, halfH);
                 nx = moved.x;
                 ny = moved.y;
-                if (moved.blocked && this._blockedLogCooldown <= 0) {
-                    this._blockedLogCooldown = 30;
-                    const segs = findBlockingSegments(wallMap, cx, cy, state.heading, halfW, halfH);
-                    Logger.log("[20001][blocked]",
-                        "pos=" + Math.round(state.x) + "," + Math.round(state.y),
-                        "center=" + Math.round(cx) + "," + Math.round(cy),
-                        "h=" + Math.round(state.heading * 180 / Math.PI),
-                        "half=" + Math.round(halfW) + "x" + Math.round(halfH),
-                        "walls=" + segs.map((s) => s.label).join("|"));
-                    this.showBlockMarks(segs);
-                }
+
             }
             cx = nx;
             cy = ny;
@@ -284,42 +251,10 @@ export class CompGameMap extends FGUICompGameMap {
             state.y = cy - Math.sin(state.heading) * pivotOffset;
         }
 
-        if (!state.moving) {
-            this._blockedLogCooldown = 0;
-            this.showBlockMarks([]);
-        }
-
         // 没有墙数据时（兜底外框图之外）仍然限制在地图范围内
         if (!wallMap) {
             state.x = Math.min(this.width - halfW, Math.max(halfW, state.x));
             state.y = Math.min(this.height - halfH, Math.max(halfH, state.y));
-        }
-    }
-
-    /**
-     * @method showBlockMarks
-     * @description 调试：用红色方块标出碰撞认为挡路的墙（定位完删掉）
-     * @private
-     */
-    private showBlockMarks(segs: Array<{ x1: number; y1: number; x2: number; y2: number }>): void {
-        while (this._debugMarks.length < segs.length) {
-            const mark = new fgui.GGraph();
-            mark.setSize(10, 10);
-            mark.drawRect(0, new Color(255, 0, 0, 255), new Color(255, 0, 0, 255));
-            mark.touchable = false;
-            mark.visible = false;
-            this.addChild(mark);
-            this._debugMarks.push(mark);
-        }
-        for (let i = 0; i < this._debugMarks.length; i++) {
-            const mark = this._debugMarks[i];
-            const seg = segs[i];
-            if (!seg) {
-                mark.visible = false;
-                continue;
-            }
-            mark.setPosition(Math.round((seg.x1 + seg.x2) / 2) - 5, Math.round((seg.y1 + seg.y2) / 2) - 5);
-            mark.visible = true;
         }
     }
 
