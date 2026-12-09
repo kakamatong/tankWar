@@ -68,6 +68,8 @@ export class CompGameMap extends FGUICompGameMap {
     private _blockedLogCooldown = 0;
     /** 调试：红色方块标出碰撞认为挡路的墙（定位完删掉） */
     private _debugMarks: fgui.GGraph[] = [];
+    /** 调试：状态日志节流（帧） */
+    private _statusLogCooldown = 0;
 
     /** 地图墙壁组件（FGUI 里的 UI_COMP_MAP，类型是 CompCubeMap） */
     public get cubeMap(): CompCubeMap | null {
@@ -152,6 +154,20 @@ export class CompGameMap extends FGUICompGameMap {
      * @description 本地坦克按摇杆输入推进一步
      */
     public stepSelf(steerAngle: number, throttle: number, gear: number, dt: number): void {
+        // 调试：每 0.5 秒打一次输入与位置，定位“推杆没反应”
+        if (this._statusLogCooldown <= 0) {
+            this._statusLogCooldown = 15;
+            Logger.log("[20001][tank]",
+                "pos=" + this._self.x.toFixed(1) + "," + this._self.y.toFixed(1),
+                "h=" + Math.round(this._self.heading * 180 / Math.PI),
+                "steer=" + Math.round(steerAngle * 180 / Math.PI),
+                "throttle=" + throttle.toFixed(2),
+                "gear=" + gear,
+                "moving=" + this._self.moving,
+                "wallMap=" + (this.cubeMap ? "yes" : "no"));
+        } else {
+            this._statusLogCooldown--;
+        }
         this.simulate(this._self, steerAngle, throttle, gear, dt);
         this.syncTank(this._selfView, this._self);
     }
