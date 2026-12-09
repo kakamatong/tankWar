@@ -88,6 +88,8 @@ export class CompGameMap extends FGUICompGameMap {
     private _bulletLifeMs = 3000;
     /** 坦克最大血量（服务端 GAME_CONFIG 下发，默认 1） */
     private _tankHp = 1;
+    /** 每个座位的队伍，下标 = seat-1，队伍 0~15 */
+    private _teamFlags: number[] = [];
     /** 是否已经应用过出生点（防止 GAME_CONFIG 晚到把已扣的血量重置） */
     private _spawned = false;
 
@@ -625,6 +627,7 @@ export class CompGameMap extends FGUICompGameMap {
         this._bulletCount = params.bulletCount;
         this._bulletCooldownMs = params.bulletCooldownMs;
         this._bulletLifeMs = params.bulletLifeMs;
+        this._teamFlags = (params.teamFlags || []).slice();
         const prevMaxHp = this._tankHp;
         this._tankHp = Math.max(1, params.tankHp || 1);
         // 配置可能晚于出生点：开局还没掉血时补成新上限，已经受伤则只更新上限
@@ -653,6 +656,18 @@ export class CompGameMap extends FGUICompGameMap {
     /** 子弹存活时间（毫秒） */
     public get bulletLifeMs(): number {
         return this._bulletLifeMs;
+    }
+
+    /**
+     * @method getTeam
+     * @description 取某个座位的队伍；服务端没下发时按座位独立成队（seat-1）兜底
+     * @param {number} seat - 座位号（1-based）
+     * @returns {number} 队伍 0~15
+     */
+    public getTeam(seat: number): number {
+        const team = this._teamFlags[seat - 1];
+        const value = typeof team === "number" ? team : seat - 1;
+        return Math.max(0, Math.min(15, value));
     }
 
     /** 本地坦克坐标 */
