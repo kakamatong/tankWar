@@ -70,8 +70,6 @@ export class CompGameMap extends FGUICompGameMap {
     private _bullets = new BulletSystem();
     /** 子弹显示对象：bulletId -> FGUI 节点 */
     private _bulletViews = new Map<number, fgui.GObject>();
-    /** CompBullet 缺失时只提示一次，避免刷屏 */
-    private _bulletViewWarned = false;
     /** 本地座位号 */
     private _selfSeat = 1;
     /** 远端座位号（当前 1v1 只建两辆车） */
@@ -268,35 +266,16 @@ export class CompGameMap extends FGUICompGameMap {
 
     /**
      * @method createBulletView
-     * @description 创建子弹显示对象。优先用 CompBullet；
-     *              如果 FGUI 包没有发布该组件，临时用包内椭圆图占位，避免整局没有子弹显示。
-     * @returns {fgui.GObject | null} 显示对象；资源都没有时返回 null
+     * @description 创建 CompBullet 显示对象
+     * @returns {fgui.GObject | null} 显示对象；包内不存在时返回 null
      * @private
      */
     private createBulletView(): fgui.GObject | null {
-        let view = fgui.UIPackage.createObject("game20001", "CompBullet");
-        if (view) {
-            return view;
+        const view = fgui.UIPackage.createObject("game20001", "CompBullet");
+        if (!view) {
+            Logger.error("CompGameMap: CompBullet 不在 game20001 包内，请重新发布 FGUI");
         }
-
-        // CompBullet 没有被发布进 game20001.bin 时，用摇杆内盘的椭圆图临时顶一下
-        const fallbackUrl = fgui.UIPackage.getItemURL("game20001", "椭圆small");
-        if (fallbackUrl) {
-            const loader = new fgui.GLoader();
-            loader.url = fallbackUrl;
-            loader.setSize(11, 11);
-            if (!this._bulletViewWarned) {
-                this._bulletViewWarned = true;
-                Logger.warn("CompGameMap: CompBullet 不在 game20001 包内，暂用椭圆占位；请在 FairyGUI 导出并重新发布");
-            }
-            return loader;
-        }
-
-        if (!this._bulletViewWarned) {
-            this._bulletViewWarned = true;
-            Logger.error("CompGameMap: CompBullet 和占位图都不存在，请发布 game20001 包");
-        }
-        return null;
+        return view;
     }
 
     /**
