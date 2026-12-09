@@ -33,7 +33,7 @@ const BTN_REVERSE = 0x02;
  * 默认关闭；可在 appConfig.rollbackPredict 里覆盖（布尔值），
  * 方便线上不发版切换。
  */
-const ROLLBACK_PREDICTION_DEFAULT = false;
+const ROLLBACK_PREDICTION_DEFAULT = true;
 
 /**
  * @class CompGameMain
