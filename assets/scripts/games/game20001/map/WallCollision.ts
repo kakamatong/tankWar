@@ -306,6 +306,37 @@ export function findBlockingWalls(
     return findBlockingSegments(map, x, y, heading, halfWidth, halfHeight, limit).map((s) => s.label);
 }
 
+/**
+ * @function obbOverlap
+ * @description 两个旋转矩形（坦克）是否重叠（分离轴定理）
+ *              两辆车尺寸相同，但参数保留以便以后有不同车型
+ */
+export function obbOverlap(
+    ax: number, ay: number, ah: number, aHalfW: number, aHalfH: number,
+    bx: number, by: number, bh: number, bHalfW: number, bHalfH: number,
+): boolean {
+    const axes: Array<[number, number]> = [
+        [Math.cos(ah), Math.sin(ah)],
+        [-Math.sin(ah), Math.cos(ah)],
+        [Math.cos(bh), Math.sin(bh)],
+        [-Math.sin(bh), Math.cos(bh)],
+    ];
+    const dx = bx - ax;
+    const dy = by - ay;
+
+    for (const [nx, ny] of axes) {
+        // 两个盒子在该轴上的投影半径
+        const ra = Math.abs(Math.cos(ah) * nx + Math.sin(ah) * ny) * aHalfH +
+            Math.abs(-Math.sin(ah) * nx + Math.cos(ah) * ny) * aHalfW;
+        const rb = Math.abs(Math.cos(bh) * nx + Math.sin(bh) * ny) * bHalfH +
+            Math.abs(-Math.sin(bh) * nx + Math.cos(bh) * ny) * bHalfW;
+        if (Math.abs(dx * nx + dy * ny) > ra + rb) {
+            return false;
+        }
+    }
+    return true;
+}
+
 /** 移动结果 */
 export interface MoveResult {
     x: number;

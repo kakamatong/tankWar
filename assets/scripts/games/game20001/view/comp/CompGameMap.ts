@@ -21,7 +21,7 @@ import { FGUI_PACKAGE } from "@datacenter/PackageConfig";
 import "./CompCubeMap";
 import { CELL_SIZE, CompCubeMap } from "./CompCubeMap";
 import { CompTank } from "./CompTank";
-import { moveWithCollision, tankBlocked, tryRotate } from "@game20001/map/WallCollision";
+import { moveWithCollision, obbOverlap, tankBlocked, tryRotate } from "@game20001/map/WallCollision";
 
 /** FGUI 资源所在 bundle */
 const FGUI_BUNDLE = "fgui";
@@ -272,6 +272,9 @@ export class CompGameMap extends FGUICompGameMap {
         let nextHeading = state.heading + Math.max(-maxTurn, Math.min(maxTurn, diff));
 
         // 转向也要过碰撞：转不动时允许先蹭开几像素，别让贴墙的坦克卡死
+        const prevHeading = state.heading;
+        const prevCx = cx;
+        const prevCy = cy;
         if (wallMap) {
             const rot = tryRotate(wallMap, cx, cy, state.heading, nextHeading, halfW, halfH);
             state.heading = rot.heading;
@@ -279,6 +282,17 @@ export class CompGameMap extends FGUICompGameMap {
             cy = rot.y;
         } else {
             state.heading = nextHeading;
+        }
+
+        // 车身也不能转到别人身上：转完与另一辆重叠就退回原朝向
+        const otherForRotate = state === this._self ? this._other : this._self;
+        const otherRotCx = otherForRotate.x + Math.cos(otherForRotate.heading) * pivotOffset;
+        const otherRotCy = otherForRotate.y + Math.sin(otherForRotate.heading) * pivotOffset;
+        if (obbOverlap(cx, cy, state.heading, halfW, halfH,
+            otherRotCx, otherRotCy, otherForRotate.heading, halfW, halfH)) {
+            state.heading = prevHeading;
+            cx = prevCx;
+            cy = prevCy;
         }
 
         // 转向可能把车蹭开几像素，先回写一次（只转向不前进时也要生效）
@@ -298,11 +312,35 @@ export class CompGameMap extends FGUICompGameMap {
             // 墙线碰撞：先试整步，撞了就沿墙滑；没有地图时退化成纯边界
             let nx = cx + dx;
             let ny = cy + dy;
+
+            // 坦克之间不能穿透：候选位置要同时满足「不碰墙」和「不碰另一辆」
+            const other = state === this._self ? this._other : this._self;
+            const otherCx = other.x + Math.cos(other.heading) * pivotOffset;
+            const otherCy = other.y + Math.sin(other.heading) * pivotOffset;
+            const hitsTank = (px: number, py: number): boolean =>
+                obbOverlap(px, py, state.heading, halfW, halfH,
+                    otherCx, otherCy, other.heading, halfW, halfH);
+
             if (wallMap) {
                 const moved = moveWithCollision(wallMap, cx, cy, state.heading, dx, dy, halfW, halfH);
                 nx = moved.x;
                 ny = moved.y;
-
+                if (hitsTank(nx, ny)) {
+                    // 被另一辆车挡住：先试只走一个轴，还不行就停住
+                    const slideX = moveWithCollision(wallMap, cx, cy, state.heading, dx, 0, halfW, halfH);
+                    const slideY = moveWithCollision(wallMap, cx, cy, state.heading, 0, dy, halfW, halfH);
+                    if (!hitsTank(slideX.x, slideX.y)) {
+                        nx = slideX.x;
+                        ny = slideX.y;
+                    } else if (!hitsTank(slideY.x, slideY.y)) {
+                        nx = slideY.x;
+                        ny = slideY.y;
+                    } else {
+                        nx = cx;
+                        ny = cy;
+                        state.moving = false;
+                    }
+                }
             }
             cx = nx;
             cy = ny;
