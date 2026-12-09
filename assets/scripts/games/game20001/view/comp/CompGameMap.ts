@@ -29,7 +29,7 @@ import { BulletParams, BulletSystem, BULLET_MAX_BOUNCES, CombatTank, FrameInput 
 /** FGUI 资源所在 bundle */
 const FGUI_BUNDLE = "fgui";
 /** 最大前进速度（像素/秒） */
-const MAX_SPEED = 300;
+const MAX_SPEED = 240;
 /** 转向角速度（弧度/秒），约 172°/s */
 const TURN_SPEED = 3.0;
 /** 推杆比例阈值：低于它只转向不前进 */
@@ -78,7 +78,7 @@ export class CompGameMap extends FGUICompGameMap {
     /** 玩法参数：默认值与服务端 config.GAME_PARAMS 一致，收到下发后覆盖 */
     private _moveSpeed = MAX_SPEED;
     private _turnSpeed = TURN_SPEED;
-    private _bulletSpeed = 900;
+    private _bulletSpeed = 400;
     private _bulletCount = 5;
     private _bulletCooldownMs = 400;
     private _bulletLifeMs = 2000;
