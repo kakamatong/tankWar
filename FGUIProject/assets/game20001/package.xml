@@ -3,7 +3,6 @@
   <resources>
     <component id="qpmg0" name="GameView.xml" path="/" exported="true"/>
     <component id="qpmg1" name="CompGameMain.xml" path="/comp/"/>
-    <component id="qpmg3" name="CompBtnTest.xml" path="/comp/"/>
     <image id="qpmg4" name="椭圆small.png" path="/imgs/"/>
     <image id="qpmg5" name="三角形1.png" path="/imgs/"/>
     <image id="qpmg6" name="椭圆big.png" path="/imgs/"/>

@@ -8,5 +8,9 @@
       <relation target="" sidePair="left-left,bottom-bottom"/>
       <Button title="前进" titleColor="#000000" titleFontSize="39" selectedTitle="后退"/>
     </component>
+    <component id="n3_d6hh" name="UI_BTN_FIRE" src="is91n" fileName="comp/CompBtnCommon.xml" pkg="gj0r6g5i" xy="1505,167" size="90,90">
+      <relation target="" sidePair="right-right,bottom-bottom"/>
+      <Button title="开火" icon="ui://umj8nnq4qpmg4"/>
+    </component>
   </displayList>
 </component>
