@@ -1,35 +1,31 @@
 /**
  * @file CompCubeMap.ts
- * @description 坦克大战地图墙壁组件：把地图数据刷到 12×6 的格子网格上
+ * @description 坦克大战地图墙壁组件：把墙线数据刷到 12×6 的格子网格上
  * @category 游戏 20001 / 组件 / 地图
  *
  * ── FGUI 结构（comp/CompCubeMap.xml）────────────────────────────────
  *   CompCubeMap        1440 × 720，格子边长 120
- *   共 12 列 × 6 行 = 72 个格子，命名 UI_COMP_CUBE_<行>_<列>（行 1~6，列 1~12，从左上开始）
- *   每行一个 group：line_1 ~ line_6（方便整行显隐/整体缩放）
+ *   共 12 列 × 6 行 = 72 个格子，命名 UI_COMP_CUBE_<行>_<列>（行 1~6，列 1~12）
+ *   每行一个 group：line_1 ~ line_6
  *
  * ── 单个格子（comp/CompCube.xml，120×120）───────────────────────────
- *   四边各一个 controller，控制该边是否显示以及线宽样式：
- *     ctrl_line_1 → 上边（n2）
- *     ctrl_line_2 → 右边（n6）
- *     ctrl_line_3 → 下边（n3）
- *     ctrl_line_4 → 左边（n5）
- *   每个 controller 的页面：
- *     0 = 不展示（无墙）
- *     1 = 粗线（主墙）
- *     2 = 细线（辅助线/可破坏墙，看后续玩法）
+ *   四边各一个 controller：
+ *     ctrl_line_1 → 上边   ctrl_line_2 → 右边
+ *     ctrl_line_3 → 下边   ctrl_line_4 → 左边
+ *   页面：0 不展示 / 1 粗线 / 2 细线
  *
- * ── 组件职责 ───────────────────────────────────────────────────────
- *   1. 提供「按行列 + 方向」设置/清除墙壁的接口
- *   2. 提供像素坐标 ↔ 格子下标的换算（后续碰撞、子弹判定要用）
- *   3. 负责把外部地图数据（服务端下发或本地关卡表）刷到网格上
- *      —— 数据格式尚未确定，generateFromData 先留空实现
+ * ── 数据模型 ───────────────────────────────────────────────────────
+ *   墙按"边"存（见 map/WallMap.ts），不是每格四面：
+ *     竖墙 V(c, r)  c ∈ 0..12，r ∈ 0..5
+ *     横墙 H(c, r)  c ∈ 0..11，r ∈ 0..6
+ *   一条边只有一份数据，绘制时同时写到它两侧的格子上，
+ *   所以不会出现"只画了一半"的墙。
  *
- * ── 注意 ───────────────────────────────────────────────────────────
- *   - 相邻格子共用一条边时，两端都要设置，否则会出现“只画了一半”的墙；
- *     后续可以在 setWall 里做对称处理（目前保持逐格设置，便于调试）
- *   - 最外圈格子（第 1 行、第 6 行、第 1 列、第 12 列）在 XML 里额外挂了
- *     ctrl_line_1 / ctrl_line_2 等，用于画地图外边框，注意别被覆盖掉
+ * ── 与外部的接口 ───────────────────────────────────────────────────
+ *   applyMapBytes(bytes)  收到服务端 47 字节地图后调用
+ *   applyMap(map)         直接给 WallMap（本地调试/兜底）
+ *   setEdge(kind, c, r, style)  改一条边
+ *   redraw()              全量重绘（162 条边，调用不频繁，够用）
  */
 
 import * as fgui from "fairygui-cc";
@@ -37,48 +33,35 @@ import FGUICompCubeMap from "@fgui/game20001/FGUICompCubeMap";
 import FGUICompCube from "@fgui/game20001/FGUICompCube";
 import { ViewClass } from "@frameworks/Framework";
 import { Logger } from "@frameworks/utils/Utils";
+import { EdgeKind, MAP_COLS, MAP_ROWS, WallMap, WallStyle } from "@game20001/map/WallMap";
 
-/** 地图列数 */
-export const MAP_COLS = 12;
-/** 地图行数 */
-export const MAP_ROWS = 6;
-/** 单个格子边长（像素） */
+/** 格子边长（像素） */
 export const CELL_SIZE = 120;
-
-/** 墙壁样式：对应 CompCube 里 controller 的页面索引 */
-export enum WallStyle {
-    /** 无墙 */
-    NONE = 0,
-    /** 粗线（主墙） */
-    THICK = 1,
-    /** 细线（辅助墙） */
-    THIN = 2,
-}
-
-/** 格子四条边 */
-export enum WallSide {
-    TOP = 0,
-    RIGHT = 1,
-    BOTTOM = 2,
-    LEFT = 3,
-}
 
 /**
  * @class CompCubeMap
- * @description 地图墙壁网格：负责把墙壁数据画到 72 个格子上
+ * @description 地图墙壁网格：墙线数据 → 格子四边 controller
  */
 @ViewClass()
 export class CompCubeMap extends FGUICompCubeMap {
-    /** 按行缓存格子引用，避免每次都走 getChild("UI_COMP_CUBE_x_y") */
+    /** 按行缓存格子引用，避免每次都走 getChild */
     private _cubes: Array<Array<FGUICompCube | null>> = [];
+    /** 当前墙线数据 */
+    private _map: WallMap = new WallMap(MAP_COLS, MAP_ROWS);
+
+    /** 当前墙线数据（外部只读使用） */
+    public get map(): WallMap {
+        return this._map;
+    }
 
     /**
      * @method onConstruct
-     * @description 缓存格子引用
+     * @description 缓存格子引用，先画一圈外框（没收到服务端地图时也不至于空着）
      */
     protected onConstruct(): void {
         super.onConstruct();
         this.cacheCubes();
+        this.applyMap(WallMap.createBorder(MAP_COLS, MAP_ROWS));
         Logger.log("CompCubeMap init", MAP_ROWS, "x", MAP_COLS);
     }
 
@@ -92,7 +75,7 @@ export class CompCubeMap extends FGUICompCubeMap {
         for (let row = 1; row <= MAP_ROWS; row++) {
             const line: Array<FGUICompCube | null> = [];
             for (let col = 1; col <= MAP_COLS; col++) {
-                const cube = this.getCubeObject(row, col);
+                const cube = this.getChild(`UI_COMP_CUBE_${row}_${col}`) as FGUICompCube;
                 if (!cube) {
                     Logger.warn("CompCubeMap: 缺少格子", row, col);
                 }
@@ -100,16 +83,6 @@ export class CompCubeMap extends FGUICompCubeMap {
             }
             this._cubes.push(line);
         }
-    }
-
-    /**
-     * @method getCubeObject
-     * @description 按行列取 FGUI 格子对象
-     * @private
-     */
-    private getCubeObject(row: number, col: number): FGUICompCube | null {
-        const name = `UI_COMP_CUBE_${row}_${col}`;
-        return this.getChild(name) as FGUICompCube;
     }
 
     /**
@@ -121,75 +94,107 @@ export class CompCubeMap extends FGUICompCubeMap {
         return line ? line[col - 1] : null;
     }
 
+    // ---------------------------------------------------------- 数据入口
+
     /**
-     * @method setWall
-     * @description 设置某一格某条边的墙样式
-     * @param {number} row 行（1~6）
-     * @param {number} col 列（1~12）
-     * @param {WallSide} side 边
-     * @param {WallStyle} style 墙样式
+     * @method applyMapBytes
+     * @description 解码并应用服务端下发的墙线数据
+     * @returns {boolean} 解码失败（版本/长度/crc 不对）返回 false
      */
-    public setWall(row: number, col: number, side: WallSide, style: WallStyle): void {
-        const cube = this.getCube(row, col);
-        if (!cube) {
-            return;
+    public applyMapBytes(bytes: Uint8Array): boolean {
+        const map = WallMap.decode(bytes);
+        if (!map) {
+            Logger.error("CompCubeMap: 地图数据解码失败");
+            return false;
         }
-        const ctrl = this.getLineController(cube, side);
-        if (ctrl) {
-            ctrl.selectedIndex = style;
-        }
+        this.applyMap(map);
+        Logger.log("CompCubeMap: 已应用服务端地图, hash=", map.hash());
+        return true;
     }
 
     /**
-     * @method getLineController
-     * @description 取某条边对应的 controller
-     *            （不能叫 getController：GComponent 自带同名公开方法，会被判为签名冲突）
-     * @private
+     * @method applyMap
+     * @description 应用一张墙线数据并重绘
      */
-    private getLineController(cube: FGUICompCube, side: WallSide): fgui.Controller | null {
-        switch (side) {
-            case WallSide.TOP:
-                return cube.ctrl_line_1;
-            case WallSide.RIGHT:
-                return cube.ctrl_line_2;
-            case WallSide.BOTTOM:
-                return cube.ctrl_line_3;
-            case WallSide.LEFT:
-                return cube.ctrl_line_4;
-            default:
-                return null;
-        }
+    public applyMap(map: WallMap): void {
+        this._map = map;
+        this.redraw();
     }
 
     /**
-     * @method clearWalls
-     * @description 清空所有墙壁
+     * @method setEdge
+     * @description 改一条墙线并重绘；配置阶段/调试用，别每帧调
      */
-    public clearWalls(): void {
+    public setEdge(kind: EdgeKind, c: number, r: number, style: WallStyle): void {
+        if (kind === EdgeKind.V) {
+            this._map.setV(c, r, style);
+        } else {
+            this._map.setH(c, r, style);
+        }
+        this.redraw();
+    }
+
+    // ---------------------------------------------------------- 绘制
+
+    /**
+     * @method redraw
+     * @description 把墙线数据全量刷到 72 个格子的 controller 上
+     */
+    public redraw(): void {
+        const map = this._map;
+
+        // 先全部清空，避免旧墙残留
         for (let row = 1; row <= MAP_ROWS; row++) {
             for (let col = 1; col <= MAP_COLS; col++) {
-                this.setWall(row, col, WallSide.TOP, WallStyle.NONE);
-                this.setWall(row, col, WallSide.RIGHT, WallStyle.NONE);
-                this.setWall(row, col, WallSide.BOTTOM, WallStyle.NONE);
-                this.setWall(row, col, WallSide.LEFT, WallStyle.NONE);
+                const cube = this.getCube(row, col);
+                if (!cube) {
+                    continue;
+                }
+                cube.ctrl_line_1.selectedIndex = WallStyle.NONE;
+                cube.ctrl_line_2.selectedIndex = WallStyle.NONE;
+                cube.ctrl_line_3.selectedIndex = WallStyle.NONE;
+                cube.ctrl_line_4.selectedIndex = WallStyle.NONE;
+            }
+        }
+
+        // 竖墙：同时写到左右两个格子（c=0 / c=cols 时只有一侧）
+        for (let r = 0; r < map.rows; r++) {
+            for (let c = 0; c <= map.cols; c++) {
+                const style = map.getV(c, r);
+                if (style === WallStyle.NONE) {
+                    continue;
+                }
+                const left = this.getCube(r + 1, c);
+                if (left) {
+                    left.ctrl_line_2.selectedIndex = style;
+                }
+                const right = this.getCube(r + 1, c + 1);
+                if (right) {
+                    right.ctrl_line_4.selectedIndex = style;
+                }
+            }
+        }
+
+        // 横墙：同时写到上下两个格子（r=0 / r=rows 时只有一侧）
+        for (let r = 0; r <= map.rows; r++) {
+            for (let c = 0; c < map.cols; c++) {
+                const style = map.getH(c, r);
+                if (style === WallStyle.NONE) {
+                    continue;
+                }
+                const top = this.getCube(r, c + 1);
+                if (top) {
+                    top.ctrl_line_3.selectedIndex = style;
+                }
+                const bottom = this.getCube(r + 1, c + 1);
+                if (bottom) {
+                    bottom.ctrl_line_1.selectedIndex = style;
+                }
             }
         }
     }
 
-    /**
-     * @method generateFromData
-     * @description 按外部地图数据生成墙壁
-     *              数据格式未定，先空实现；确定后在这里做「数据 -> setWall」的映射
-     * @param {any} data 地图数据
-     */
-    public generateFromData(data: any): void {
-        // TODO: 地图数据格式确定后补全
-        // 可能的形态：
-        //   1. 每格一个 bitmask（上/右/下/左各 1 位）
-        //   2. 行字符串数组，例如 "####....####"
-        //   3. 墙段列表 [{ row, col, side }]
-        Logger.log("CompCubeMap.generateFromData: 数据格式待定", data);
-    }
+    // ---------------------------------------------------------- 坐标换算
 
     /**
      * @method cellToPixel

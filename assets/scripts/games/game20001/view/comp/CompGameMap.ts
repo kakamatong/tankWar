@@ -69,6 +69,20 @@ export class CompGameMap extends FGUICompGameMap {
     }
 
     /**
+     * @method applyMapBytes
+     * @description 应用服务端下发的墙线数据
+     * @returns {boolean} 解码失败返回 false
+     */
+    public applyMapBytes(bytes: Uint8Array): boolean {
+        const map = this.cubeMap;
+        if (!map) {
+            Logger.error("CompGameMap: 地图组件未注册");
+            return false;
+        }
+        return map.applyMapBytes(bytes);
+    }
+
+    /**
      * @method onConstruct
      * @description 确定出生点，加载 tank 包后创建两辆坦克
      */

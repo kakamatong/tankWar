@@ -38,6 +38,10 @@ export class CompGameMain extends FGUICompGameMain {
     private _ctrl: CompCtrl | null = null;
     /** 逻辑步进定时器 */
     private _stepTimer: ReturnType<typeof setInterval> | null = null;
+    /** 是否已拿到地图（没拿到不跑逻辑，避免用空地图推进） */
+    private _mapReady = false;
+    /** 地图兜底计时器：服务端迟迟不发时允许用本地外框图继续 */
+    private _mapFallbackTimer: ReturnType<typeof setTimeout> | null = null;
 
     /**
      * @method onConstruct
@@ -52,6 +56,7 @@ export class CompGameMain extends FGUICompGameMain {
         }
         this.startStepLoop();
         this.connectFrameSync();
+        this.startMapFallback();
     }
 
     /**
@@ -61,6 +66,10 @@ export class CompGameMain extends FGUICompGameMain {
     protected onDestroy(): void {
         super.onDestroy();
         this.stopStepLoop();
+        if (this._mapFallbackTimer !== null) {
+            clearTimeout(this._mapFallbackTimer);
+            this._mapFallbackTimer = null;
+        }
         if (this._client) {
             this._client.stop();
             this._client = null;
@@ -93,12 +102,30 @@ export class CompGameMain extends FGUICompGameMain {
      * @private
      */
     private tick(): void {
-        if (!this._map || !this._ctrl) {
+        if (!this._map || !this._ctrl || !this._mapReady) {
             return;
         }
         const dt = STEP_INTERVAL_MS / 1000;
         // 本地预测：用当前摇杆立刻推进，不等服务器回帧
         this._map.stepSelf(this._ctrl.steerAngle, this._ctrl.throttle, this._ctrl.gear, dt);
+    }
+
+    /**
+     * @method startMapFallback
+     * @description 2 秒内没收到地图就放行（服务端未升级时也能跑），只兜底不覆盖
+     * @private
+     */
+    private startMapFallback(): void {
+        if (this._mapFallbackTimer !== null) {
+            clearTimeout(this._mapFallbackTimer);
+        }
+        this._mapFallbackTimer = setTimeout(() => {
+            this._mapFallbackTimer = null;
+            if (!this._mapReady) {
+                Logger.warn("CompGameMain: 2s 内未收到地图，使用本地外框图继续");
+                this._mapReady = true;
+            }
+        }, 2000);
     }
 
     // ------------------------------------------------------------ 帧同步
@@ -175,6 +202,14 @@ export class CompGameMain extends FGUICompGameMain {
                     buttons: reverse ? BTN_REVERSE : 0,
                     aim: this._ctrl ? this._ctrl.aimValue : 0,
                 };
+            },
+            onMap: (bytes) => {
+                // 地图在开局第一帧之前下发，解码成功后解除逻辑帧门禁
+                const ok = this._map ? this._map.applyMapBytes(bytes) : false;
+                this._mapReady = true;
+                if (!ok) {
+                    Logger.error("CompGameMain: 地图解码失败，沿用本地外框");
+                }
             },
             onFrame: (frame: number, entries) => {
                 if (!this._map) {

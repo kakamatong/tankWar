@@ -37,6 +37,8 @@ export const CMD = {
     PING: 5,
     PONG: 6,
     BYE: 7,
+    /** 地图下发：payload 为 WallMap 网络字节（见 map/WallMap.ts） */
+    MAP: 8,
 } as const;
 
 export type Cmd = (typeof CMD)[keyof typeof CMD];
@@ -137,6 +139,17 @@ export function unpackHeader(data: ArrayBuffer): PacketHeader | null {
     const sid = new Uint8Array(data, 4, 8).slice();
     const seq = view.getUint32(12, false);
     return { cmd, sid, seq, payload: new DataView(data, HEADER_LEN) };
+}
+
+/**
+ * @function unpackMapPayload
+ * @description 取 MAP 包体（纯字节，解码交给 WallMap.decode）
+ */
+export function unpackMapPayload(payload: DataView): Uint8Array | null {
+    if (payload.byteLength < 6) {
+        return null;
+    }
+    return new Uint8Array(payload.buffer, payload.byteOffset, payload.byteLength).slice();
 }
 
 /**

@@ -7,7 +7,7 @@
 import { Logger } from "@frameworks/utils/Utils";
 import { ITransport, TransportConfig } from "@frameworks/net/ITransport";
 import { isWeChatMiniGame } from "@frameworks/net/TransportFactory";
-import { CMD, FrameEntry, Sid, ZERO_SID, concat, packHeader, packHello, packInput, packPing, unpackFrame, unpackHeader, unpackHelloAck } from "./FrameProtocol";
+import { CMD, FrameEntry, Sid, ZERO_SID, concat, packHeader, packHello, packInput, packPing, unpackFrame, unpackHeader, unpackHelloAck, unpackMapPayload } from "./FrameProtocol";
 
 /** 一局游戏的连接参数 */
 export interface FrameSyncOptions {
@@ -21,6 +21,8 @@ export interface FrameSyncOptions {
     getInput: () => { buttons: number; aim: number };
     /** 收到一帧广播 */
     onFrame: (frame: number, entries: FrameEntry[]) => void;
+    /** 收到地图（WallMap 网络字节），开局第一帧之前会到 */
+    onMap?: (bytes: Uint8Array) => void;
     /** 握手完成 */
     onReady: (seat: number, frame: number) => void;
     /** 连接错误 */
@@ -56,6 +58,8 @@ export class FrameSyncClient {
     private _inputFrame = 0;
     private _seq = 1;
     private _ready = false;
+    /** 是否已收到地图 */
+    private _hasMap = false;
 
     private _inputTimer: ReturnType<typeof setInterval> | null = null;
     private _pingTimer: ReturnType<typeof setInterval> | null = null;
@@ -130,6 +134,17 @@ export class FrameSyncClient {
             Logger.log("FrameSync ready", ack.seat, ack.frame);
             this._options.onReady(ack.seat, ack.frame);
             this.startLoops();
+            return;
+        }
+
+        if (header.cmd === CMD.MAP) {
+            const bytes = unpackMapPayload(header.payload);
+            if (!bytes) {
+                return;
+            }
+            this._hasMap = true;
+            Logger.log("FrameSync MAP received", bytes.length, "bytes");
+            this._options.onMap && this._options.onMap(bytes);
             return;
         }
 
@@ -251,6 +266,11 @@ export class FrameSyncClient {
     /** 是否握手完成 */
     get ready(): boolean {
         return this._ready;
+    }
+
+    /** 是否已收到地图 */
+    get hasMap(): boolean {
+        return this._hasMap;
     }
 
     /** 平滑后的 RTT（毫秒），0 表示还没有采样 */
