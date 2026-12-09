@@ -36,6 +36,8 @@ export interface WallSegment {
     x2: number;
     y2: number;
     half: number;
+    /** 调试用：V(列,行) / H(列,行) */
+    label: string;
 }
 
 /** 缓存每个 WallMap 展开后的线段 */
@@ -64,6 +66,7 @@ export function getSegments(map: WallMap): WallSegment[] {
                 x2: c * CELL_SIZE,
                 y2: (r + 1) * CELL_SIZE,
                 half: style === WallStyle.THICK ? THICK_HALF : THIN_HALF,
+                label: `V(${c},${r})`,
             });
         }
     }
@@ -80,6 +83,7 @@ export function getSegments(map: WallMap): WallSegment[] {
                 x2: (c + 1) * CELL_SIZE,
                 y2: r * CELL_SIZE,
                 half: style === WallStyle.THICK ? THICK_HALF : THIN_HALF,
+                label: `H(${c},${r})`,
             });
         }
     }
@@ -256,6 +260,37 @@ export function depenetrate(
         }
     }
     return { x, y };
+}
+
+/**
+ * @function findBlockingWalls
+ * @description 找出当前位姿下正在挡路的墙（调试用）
+ */
+export function findBlockingWalls(
+    map: WallMap,
+    x: number, y: number, heading: number,
+    halfWidth: number, halfHeight: number,
+    limit: number = 3,
+): string[] {
+    const effW = Math.max(1, halfWidth - SKIN);
+    const effH = Math.max(1, halfHeight - SKIN);
+    const radius = Math.sqrt(halfWidth * halfWidth + halfHeight * halfHeight);
+    const hits: string[] = [];
+    for (const seg of getSegments(map)) {
+        if (x + radius < Math.min(seg.x1, seg.x2) - seg.half ||
+            x - radius > Math.max(seg.x1, seg.x2) + seg.half ||
+            y + radius < Math.min(seg.y1, seg.y2) - seg.half ||
+            y - radius > Math.max(seg.y1, seg.y2) + seg.half) {
+            continue;
+        }
+        if (rectSegmentDepth(x, y, heading, effW, effH, seg) > 0) {
+            hits.push(seg.label);
+            if (hits.length >= limit) {
+                break;
+            }
+        }
+    }
+    return hits;
 }
 
 /** 移动结果 */

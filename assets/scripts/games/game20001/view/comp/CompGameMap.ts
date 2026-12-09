@@ -21,7 +21,7 @@ import { FGUI_PACKAGE } from "@datacenter/PackageConfig";
 import "./CompCubeMap";
 import { CompCubeMap } from "./CompCubeMap";
 import { CompTank } from "./CompTank";
-import { moveWithCollision, tankBlocked, tryRotate } from "@game20001/map/WallCollision";
+import { findBlockingWalls, moveWithCollision, tankBlocked, tryRotate } from "@game20001/map/WallCollision";
 
 /** FGUI 资源所在 bundle */
 const FGUI_BUNDLE = "fgui";
@@ -63,6 +63,8 @@ export class CompGameMap extends FGUICompGameMap {
     private _selfView: CompTank | null = null;
     /** 远端坦克显示对象 */
     private _otherView: CompTank | null = null;
+    /** 卡墙调试日志节流（帧） */
+    private _blockedLogCooldown = 0;
 
     /** 地图墙壁组件（FGUI 里的 UI_COMP_MAP，类型是 CompCubeMap） */
     public get cubeMap(): CompCubeMap | null {
@@ -187,6 +189,9 @@ export class CompGameMap extends FGUICompGameMap {
      * @private
      */
     private simulate(state: TankState, steerAngle: number, throttle: number, gear: number, dt: number): void {
+        if (this._blockedLogCooldown > 0) {
+            this._blockedLogCooldown--;
+        }
         if (throttle <= 0) {
             state.moving = false;
             return;
@@ -241,12 +246,25 @@ export class CompGameMap extends FGUICompGameMap {
                 const moved = moveWithCollision(wallMap, cx, cy, state.heading, dx, dy, halfW, halfH);
                 nx = moved.x;
                 ny = moved.y;
+                if (moved.blocked && this._blockedLogCooldown <= 0) {
+                    this._blockedLogCooldown = 30;
+                    Logger.log("[20001][blocked]",
+                        "pos=" + Math.round(state.x) + "," + Math.round(state.y),
+                        "center=" + Math.round(cx) + "," + Math.round(cy),
+                        "h=" + Math.round(state.heading * 180 / Math.PI),
+                        "half=" + Math.round(halfW) + "x" + Math.round(halfH),
+                        "walls=" + findBlockingWalls(wallMap, cx, cy, state.heading, halfW, halfH).join("|"));
+                }
             }
             cx = nx;
             cy = ny;
             // 中心 → 显示位置（pivot 点）；保留小数，避免取整把坦克挤进墙里
             state.x = cx - Math.cos(state.heading) * pivotOffset;
             state.y = cy - Math.sin(state.heading) * pivotOffset;
+        }
+
+        if (!state.moving) {
+            this._blockedLogCooldown = 0;
         }
 
         // 没有墙数据时（兜底外框图之外）仍然限制在地图范围内
