@@ -78,10 +78,10 @@ export class CompGameMap extends FGUICompGameMap {
     /** 玩法参数：默认值与服务端 config.GAME_PARAMS 一致，收到下发后覆盖 */
     private _moveSpeed = MAX_SPEED;
     private _turnSpeed = TURN_SPEED;
-    private _bulletSpeed = 320;
+    private _bulletSpeed = 400;
     private _bulletCount = 5;
     private _bulletCooldownMs = 400;
-    private _bulletLifeMs = 2000;
+    private _bulletLifeMs = 3000;
 
 
     /** 地图墙壁组件（FGUI 里的 UI_COMP_MAP，类型是 CompCubeMap） */
