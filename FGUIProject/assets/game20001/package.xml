@@ -10,12 +10,12 @@
     <component id="qpmg7" name="CompJoystick.xml" path="/comp/"/>
     <component id="qpmg8" name="CompCtrl.xml" path="/comp/"/>
     <component id="qpmg9" name="CompGameMap.xml" path="/comp/"/>
-    <image id="qpmgb" name="point1.png" path="/imgs/" scale="9grid" scale9grid="4,4,8,8"/>
-    <image id="qpmgc" name="point2.png" path="/imgs/" scale="9grid" scale9grid="2,2,4,4"/>
     <component id="qpmgd" name="CompCube.xml" path="/comp/"/>
     <component id="qpmge" name="CompLine.xml" path="/comp/"/>
     <component id="qpmgf" name="CompLine2.xml" path="/comp/"/>
     <component id="qpmgg" name="CompCubeMap.xml" path="/comp/"/>
+    <image id="d6hhh" name="line1.png" path="/imgs/" scale="9grid" scale9grid="10,3,4,8"/>
+    <image id="d6hhi" name="line2.png" path="/imgs/" scale="9grid" scale9grid="7,1,0,4"/>
   </resources>
   <publish name="" genCode="true"/>
 </packageDescription>

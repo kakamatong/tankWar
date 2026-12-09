@@ -6,10 +6,10 @@
     <remark page="2" value="细线"/>
   </controller>
   <displayList>
-    <image id="n0_qpmg" name="n0" src="qpmgb" fileName="imgs/point1.png" xy="0,0" size="16,136">
+    <image id="n3_d6hh" name="n3" src="d6hhh" fileName="imgs/line1.png" xy="16,0" size="136,16" rotation="90">
       <gearDisplay controller="ctrl_line" pages="1"/>
     </image>
-    <image id="n2_qpmg" name="n2" src="qpmgc" fileName="imgs/point2.png" xy="4,4" size="8,128">
+    <image id="n4_d6hh" name="n4" src="d6hhi" fileName="imgs/line2.png" xy="12,4" size="128,8" rotation="90">
       <gearDisplay controller="ctrl_line" pages="2"/>
     </image>
   </displayList>
