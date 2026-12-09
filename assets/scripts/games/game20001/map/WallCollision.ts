@@ -266,16 +266,16 @@ export function depenetrate(
  * @function findBlockingWalls
  * @description 找出当前位姿下正在挡路的墙（调试用）
  */
-export function findBlockingWalls(
+export function findBlockingSegments(
     map: WallMap,
     x: number, y: number, heading: number,
     halfWidth: number, halfHeight: number,
     limit: number = 3,
-): string[] {
+): WallSegment[] {
     const effW = Math.max(1, halfWidth - SKIN);
     const effH = Math.max(1, halfHeight - SKIN);
     const radius = Math.sqrt(halfWidth * halfWidth + halfHeight * halfHeight);
-    const hits: string[] = [];
+    const hits: WallSegment[] = [];
     for (const seg of getSegments(map)) {
         if (x + radius < Math.min(seg.x1, seg.x2) - seg.half ||
             x - radius > Math.max(seg.x1, seg.x2) + seg.half ||
@@ -284,13 +284,26 @@ export function findBlockingWalls(
             continue;
         }
         if (rectSegmentDepth(x, y, heading, effW, effH, seg) > 0) {
-            hits.push(seg.label);
+            hits.push(seg);
             if (hits.length >= limit) {
                 break;
             }
         }
     }
     return hits;
+}
+
+/**
+ * @function findBlockingWalls
+ * @description 同上，只返回墙的标签（日志用）
+ */
+export function findBlockingWalls(
+    map: WallMap,
+    x: number, y: number, heading: number,
+    halfWidth: number, halfHeight: number,
+    limit: number = 3,
+): string[] {
+    return findBlockingSegments(map, x, y, heading, halfWidth, halfHeight, limit).map((s) => s.label);
 }
 
 /** 移动结果 */

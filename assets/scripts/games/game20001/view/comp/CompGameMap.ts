@@ -13,6 +13,7 @@
  */
 
 import * as fgui from "fairygui-cc";
+import { Color } from "cc";
 import FGUICompGameMap from "@fgui/game20001/FGUICompGameMap";
 import { ViewClass } from "@frameworks/Framework";
 import { Logger } from "@frameworks/utils/Utils";
@@ -21,7 +22,7 @@ import { FGUI_PACKAGE } from "@datacenter/PackageConfig";
 import "./CompCubeMap";
 import { CompCubeMap } from "./CompCubeMap";
 import { CompTank } from "./CompTank";
-import { findBlockingWalls, moveWithCollision, tankBlocked, tryRotate } from "@game20001/map/WallCollision";
+import { findBlockingSegments, moveWithCollision, tankBlocked, tryRotate } from "@game20001/map/WallCollision";
 
 /** FGUI 资源所在 bundle */
 const FGUI_BUNDLE = "fgui";
@@ -65,6 +66,8 @@ export class CompGameMap extends FGUICompGameMap {
     private _otherView: CompTank | null = null;
     /** 卡墙调试日志节流（帧） */
     private _blockedLogCooldown = 0;
+    /** 调试：红色方块标出碰撞认为挡路的墙（定位完删掉） */
+    private _debugMarks: fgui.GGraph[] = [];
 
     /** 地图墙壁组件（FGUI 里的 UI_COMP_MAP，类型是 CompCubeMap） */
     public get cubeMap(): CompCubeMap | null {
@@ -248,12 +251,14 @@ export class CompGameMap extends FGUICompGameMap {
                 ny = moved.y;
                 if (moved.blocked && this._blockedLogCooldown <= 0) {
                     this._blockedLogCooldown = 30;
+                    const segs = findBlockingSegments(wallMap, cx, cy, state.heading, halfW, halfH);
                     Logger.log("[20001][blocked]",
                         "pos=" + Math.round(state.x) + "," + Math.round(state.y),
                         "center=" + Math.round(cx) + "," + Math.round(cy),
                         "h=" + Math.round(state.heading * 180 / Math.PI),
                         "half=" + Math.round(halfW) + "x" + Math.round(halfH),
-                        "walls=" + findBlockingWalls(wallMap, cx, cy, state.heading, halfW, halfH).join("|"));
+                        "walls=" + segs.map((s) => s.label).join("|"));
+                    this.showBlockMarks(segs);
                 }
             }
             cx = nx;
@@ -265,12 +270,40 @@ export class CompGameMap extends FGUICompGameMap {
 
         if (!state.moving) {
             this._blockedLogCooldown = 0;
+            this.showBlockMarks([]);
         }
 
         // 没有墙数据时（兜底外框图之外）仍然限制在地图范围内
         if (!wallMap) {
             state.x = Math.min(this.width - halfW, Math.max(halfW, state.x));
             state.y = Math.min(this.height - halfH, Math.max(halfH, state.y));
+        }
+    }
+
+    /**
+     * @method showBlockMarks
+     * @description 调试：用红色方块标出碰撞认为挡路的墙（定位完删掉）
+     * @private
+     */
+    private showBlockMarks(segs: Array<{ x1: number; y1: number; x2: number; y2: number }>): void {
+        while (this._debugMarks.length < segs.length) {
+            const mark = new fgui.GGraph();
+            mark.setSize(10, 10);
+            mark.drawRect(0, new Color(255, 0, 0, 255), new Color(255, 0, 0, 255));
+            mark.touchable = false;
+            mark.visible = false;
+            this.addChild(mark);
+            this._debugMarks.push(mark);
+        }
+        for (let i = 0; i < this._debugMarks.length; i++) {
+            const mark = this._debugMarks[i];
+            const seg = segs[i];
+            if (!seg) {
+                mark.visible = false;
+                continue;
+            }
+            mark.setPosition(Math.round((seg.x1 + seg.x2) / 2) - 5, Math.round((seg.y1 + seg.y2) / 2) - 5);
+            mark.visible = true;
         }
     }
 
