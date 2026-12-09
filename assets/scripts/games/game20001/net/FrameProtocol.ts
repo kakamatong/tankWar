@@ -41,6 +41,8 @@ export const CMD = {
     MAP: 8,
     /** 出生点下发：每个座位一个格子（1-based 行列） */
     SPAWN: 9,
+    /** 基础玩法参数（速度/子弹等） */
+    GAME_CONFIG: 10,
 } as const;
 
 export type Cmd = (typeof CMD)[keyof typeof CMD];
@@ -152,6 +154,43 @@ export function unpackMapPayload(payload: DataView): Uint8Array | null {
         return null;
     }
     return new Uint8Array(payload.buffer, payload.byteOffset, payload.byteLength).slice();
+}
+
+/** 基础玩法参数：全部由服务端下发，客户端不写死 */
+export interface GameParams {
+    /** 坦克最大速度（像素/秒） */
+    moveSpeed: number;
+    /** 转向角速度（弧度/秒） */
+    turnSpeed: number;
+    /** 子弹速度（像素/秒） */
+    bulletSpeed: number;
+    /** 基础子弹数量 */
+    bulletCount: number;
+    /** 射击冷却（毫秒） */
+    bulletCooldownMs: number;
+    /** 子弹存活时间（毫秒） */
+    bulletLifeMs: number;
+}
+
+/**
+ * @function unpackGameConfig
+ * @description ver(1) + move(2) + turnX100(2) + bulletSpeed(2) + count(1) + cooldown(2) + life(2)
+ */
+export function unpackGameConfig(payload: DataView): GameParams | null {
+    if (payload.byteLength < 12) {
+        return null;
+    }
+    if (payload.getUint8(0) !== 1) {
+        return null;
+    }
+    return {
+        moveSpeed: payload.getUint16(1, false),
+        turnSpeed: payload.getUint16(3, false) / 100,
+        bulletSpeed: payload.getUint16(5, false),
+        bulletCount: payload.getUint8(7),
+        bulletCooldownMs: payload.getUint16(8, false),
+        bulletLifeMs: payload.getUint16(10, false),
+    };
 }
 
 /** 出生点：座位 -> 格子 */

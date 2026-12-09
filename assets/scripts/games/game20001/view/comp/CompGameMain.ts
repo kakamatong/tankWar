@@ -166,6 +166,11 @@ export class CompGameMain extends FGUICompGameMain {
                     Logger.error("CompGameMain: 地图解码失败，沿用本地外框");
                 }
             },
+            onGameConfig: (params) => {
+                if (this._map) {
+                    this._map.setParams(params);
+                }
+            },
             onSpawn: (spawns) => {
                 if (!this._map) {
                     return;

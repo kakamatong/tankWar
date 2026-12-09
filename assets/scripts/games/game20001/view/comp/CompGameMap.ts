@@ -21,6 +21,7 @@ import { FGUI_PACKAGE } from "@datacenter/PackageConfig";
 import "./CompCubeMap";
 import { CELL_SIZE, CompCubeMap } from "./CompCubeMap";
 import { WallMap } from "@game20001/map/WallMap";
+import { GameParams } from "@game20001/net/FrameProtocol";
 import { CompTank } from "./CompTank";
 import { moveWithCollision, obbOverlap, tankBlocked, tryRotate } from "@game20001/map/WallCollision";
 
@@ -64,6 +65,14 @@ export class CompGameMap extends FGUICompGameMap {
     private _selfView: CompTank | null = null;
     /** 远端坦克显示对象 */
     private _otherView: CompTank | null = null;
+
+    /** 玩法参数：默认值与服务端 config.GAME_PARAMS 一致，收到下发后覆盖 */
+    private _moveSpeed = MAX_SPEED;
+    private _turnSpeed = TURN_SPEED;
+    private _bulletSpeed = 900;
+    private _bulletCount = 3;
+    private _bulletCooldownMs = 400;
+    private _bulletLifeMs = 2000;
 
 
     /** 地图墙壁组件（FGUI 里的 UI_COMP_MAP，类型是 CompCubeMap） */
@@ -302,7 +311,7 @@ export class CompGameMap extends FGUICompGameMap {
         let diff = targetHeading - state.heading;
         while (diff > Math.PI) diff -= Math.PI * 2;
         while (diff < -Math.PI) diff += Math.PI * 2;
-        const maxTurn = TURN_SPEED * dt;
+        const maxTurn = this._turnSpeed * dt;
         let nextHeading = state.heading + Math.max(-maxTurn, Math.min(maxTurn, diff));
 
         // 转向也要过碰撞：转不动时允许先蹭开几像素，别让贴墙的坦克卡死
@@ -343,7 +352,7 @@ export class CompGameMap extends FGUICompGameMap {
         state.y = cy - Math.sin(state.heading) * pivotOffset;
 
         const speed = throttle > MOVE_THRESHOLD
-            ? MAX_SPEED * (throttle - MOVE_THRESHOLD) / (1 - MOVE_THRESHOLD) * (gear >= 0 ? 1 : -1)
+            ? this._moveSpeed * (throttle - MOVE_THRESHOLD) / (1 - MOVE_THRESHOLD) * (gear >= 0 ? 1 : -1)
             : 0;
         state.moving = speed !== 0;
 
@@ -397,6 +406,40 @@ export class CompGameMap extends FGUICompGameMap {
             state.x = Math.min(this.width - halfW, Math.max(halfW, state.x));
             state.y = Math.min(this.height - halfH, Math.max(halfH, state.y));
         }
+    }
+
+    /**
+     * @method setParams
+     * @description 应用服务端下发的基础玩法参数
+     */
+    public setParams(params: GameParams): void {
+        this._moveSpeed = params.moveSpeed;
+        this._turnSpeed = params.turnSpeed;
+        this._bulletSpeed = params.bulletSpeed;
+        this._bulletCount = params.bulletCount;
+        this._bulletCooldownMs = params.bulletCooldownMs;
+        this._bulletLifeMs = params.bulletLifeMs;
+        Logger.log("CompGameMap: 应用玩法参数", JSON.stringify(params));
+    }
+
+    /** 子弹速度（像素/秒） */
+    public get bulletSpeed(): number {
+        return this._bulletSpeed;
+    }
+
+    /** 基础子弹数量 */
+    public get bulletCount(): number {
+        return this._bulletCount;
+    }
+
+    /** 射击冷却（毫秒） */
+    public get bulletCooldownMs(): number {
+        return this._bulletCooldownMs;
+    }
+
+    /** 子弹存活时间（毫秒） */
+    public get bulletLifeMs(): number {
+        return this._bulletLifeMs;
     }
 
     /** 本地坦克坐标 */
