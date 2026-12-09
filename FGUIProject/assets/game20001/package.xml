@@ -16,6 +16,8 @@
     <component id="qpmgg" name="CompCubeMap.xml" path="/comp/"/>
     <image id="d6hhh" name="line1.png" path="/imgs/" scale="9grid" scale9grid="10,3,4,8"/>
     <image id="d6hhi" name="line2.png" path="/imgs/" scale="9grid" scale9grid="7,1,0,4"/>
+    <image id="d6hhj" name="bullet.png" path="/imgs/"/>
+    <component id="d6hhk" name="CompBullet.xml" path="/comp/"/>
   </resources>
   <publish name="" genCode="true"/>
 </packageDescription>
