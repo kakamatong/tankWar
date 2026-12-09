@@ -170,17 +170,22 @@ export interface GameParams {
     bulletCooldownMs: number;
     /** 子弹存活时间（毫秒） */
     bulletLifeMs: number;
+    /** 坦克最大血量 */
+    tankHp: number;
 }
 
 /**
  * @function unpackGameConfig
  * @description ver(1) + move(2) + turnX100(2) + bulletSpeed(2) + count(1) + cooldown(2) + life(2)
+ *              ver 2 在末尾追加 tankHp(1)；ver 1 按默认 1 血兼容
  */
 export function unpackGameConfig(payload: DataView): GameParams | null {
-    if (payload.byteLength < 12) {
+    const ver = payload.getUint8(0);
+    if (ver !== 1 && ver !== 2) {
         return null;
     }
-    if (payload.getUint8(0) !== 1) {
+    const minLen = ver >= 2 ? 13 : 12;
+    if (payload.byteLength < minLen) {
         return null;
     }
     return {
@@ -190,6 +195,7 @@ export function unpackGameConfig(payload: DataView): GameParams | null {
         bulletCount: payload.getUint8(7),
         bulletCooldownMs: payload.getUint16(8, false),
         bulletLifeMs: payload.getUint16(10, false),
+        tankHp: ver >= 2 ? payload.getUint8(12) : 1,
     };
 }
 

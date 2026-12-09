@@ -50,6 +50,10 @@ interface TankState {
     y: number;
     heading: number;
     moving: boolean;
+    /** 当前血量 */
+    hp: number;
+    /** 是否存活 */
+    alive: boolean;
 }
 
 /**
@@ -59,9 +63,9 @@ interface TankState {
 @ViewClass()
 export class CompGameMap extends FGUICompGameMap {
     /** 本地坦克状态（初始朝上） */
-    private _self: TankState = { x: 0, y: 0, heading: SPAWN_HEADING, moving: false };
+    private _self: TankState = { x: 0, y: 0, heading: SPAWN_HEADING, moving: false, hp: 1, alive: true };
     /** 远端坦克状态（初始朝上） */
-    private _other: TankState = { x: 0, y: 0, heading: SPAWN_HEADING, moving: false };
+    private _other: TankState = { x: 0, y: 0, heading: SPAWN_HEADING, moving: false, hp: 1, alive: true };
     /** 本地坦克显示对象 */
     private _selfView: CompTank | null = null;
     /** 远端坦克显示对象 */
@@ -82,6 +86,10 @@ export class CompGameMap extends FGUICompGameMap {
     private _bulletCount = 5;
     private _bulletCooldownMs = 400;
     private _bulletLifeMs = 3000;
+    /** 坦克最大血量（服务端 GAME_CONFIG 下发，默认 1） */
+    private _tankHp = 1;
+    /** 是否已经应用过出生点（防止 GAME_CONFIG 晚到把已扣的血量重置） */
+    private _spawned = false;
 
 
     /** 地图墙壁组件（FGUI 里的 UI_COMP_MAP，类型是 CompCubeMap） */
@@ -173,6 +181,10 @@ export class CompGameMap extends FGUICompGameMap {
      *              墙角这种非线性场景才能保证两端一致。
      */
     public stepSelfFromAim(aim: number, buttons: number, dt: number): void {
+        if (!this._self.alive) {
+            this._self.moving = false;
+            return;
+        }
         const angle8 = (aim >> 8) & 0xff;
         const ratio8 = aim & 0xff;
         if (ratio8 === 0) {
@@ -207,6 +219,8 @@ export class CompGameMap extends FGUICompGameMap {
                 this._other.heading = SPAWN_HEADING;
             }
         }
+        this._spawned = true;
+        this.resetTanksHealth();
         this.resetCombat();
         if (this._selfView) {
             this._selfView.setPose(this._self.x, this._self.y, this._self.heading);
@@ -221,6 +235,21 @@ export class CompGameMap extends FGUICompGameMap {
     // ------------------------------------------------------------ 战斗
 
     /**
+     * @method resetTanksHealth
+     * @description 按当前 TANK_HP 重置两辆坦克的血量与存活状态（新一局/出生点）
+     * @private
+     */
+    private resetTanksHealth(): void {
+        this._self.hp = this._tankHp;
+        this._self.alive = true;
+        this._self.moving = false;
+        this._other.hp = this._tankHp;
+        this._other.alive = true;
+        this._other.moving = false;
+        Logger.log("CompGameMap: 血量重置 hp=", this._tankHp);
+    }
+
+    /**
      * @method stepCombat
      * @description 按服务器确认帧推进子弹：开火、移动、撞墙反射、命中坦克。
      *              必须在两辆坦克都按本帧输入推进之后调用。
@@ -230,24 +259,27 @@ export class CompGameMap extends FGUICompGameMap {
     public stepCombat(entries: FrameEntry[], dt: number): void {
         const halfW = this._selfView ? this._selfView.halfWidth : TANK_HALF_W;
         const halfH = this._selfView ? this._selfView.halfHeight : TANK_HALF_H;
-        const tanks: CombatTank[] = [
-            {
+        const tanks: CombatTank[] = [];
+        if (this._self.alive) {
+            tanks.push({
                 seat: this._selfSeat,
                 x: this._self.x,
                 y: this._self.y,
                 heading: this._self.heading,
                 halfWidth: halfW,
                 halfHeight: halfH,
-            },
-            {
+            });
+        }
+        if (this._other.alive) {
+            tanks.push({
                 seat: this._otherSeat,
                 x: this._other.x,
                 y: this._other.y,
                 heading: this._other.heading,
                 halfWidth: halfW,
                 halfHeight: halfH,
-            },
-        ];
+            });
+        }
         const inputs: FrameInput[] = entries.map((entry) => ({
             seat: entry.seat,
             buttons: entry.buttons,
@@ -260,8 +292,42 @@ export class CompGameMap extends FGUICompGameMap {
             lifeMs: this._bulletLifeMs,
             maxBounces: BULLET_MAX_BOUNCES,
         };
-        this._bullets.step(this.cubeMap ? this.cubeMap.map : null, tanks, inputs, params, dt);
+        const hits = this._bullets.step(this.cubeMap ? this.cubeMap.map : null, tanks, inputs, params, dt);
+        for (const hit of hits) {
+            this.applyDamage(hit.targetSeat, 1);
+        }
         this.syncBulletViews();
+    }
+
+    /**
+     * @method applyDamage
+     * @description 给指定座位扣血；血量归零后停止移动/开火（显示对象暂不销毁）
+     * @param {number} seat - 被命中座位
+     * @param {number} damage - 伤害值
+     * @private
+     */
+    private applyDamage(seat: number, damage: number): void {
+        let state: TankState | null = null;
+        let view: CompTank | null = null;
+        if (seat === this._selfSeat) {
+            state = this._self;
+            view = this._selfView;
+        } else if (seat === this._otherSeat) {
+            state = this._other;
+            view = this._otherView;
+        }
+        if (!state || !state.alive) {
+            return;
+        }
+
+        state.hp = Math.max(0, state.hp - damage);
+        Logger.log("CompGameMap: seat", seat, "hp", state.hp);
+        if (state.hp <= 0) {
+            state.alive = false;
+            state.moving = false;
+            Logger.log("CompGameMap: seat", seat, "被击毁");
+        }
+        this.syncTank(view, state);
     }
 
     /**
@@ -348,6 +414,10 @@ export class CompGameMap extends FGUICompGameMap {
      * @description 远端坦克按服务器帧里的输入重放一步
      */
     public stepOther(aim: number, buttons: number, dt: number): void {
+        if (!this._other.alive) {
+            this._other.moving = false;
+            return;
+        }
         const angle8 = (aim >> 8) & 0xff;
         const ratio8 = aim & 0xff;
         if (ratio8 === 0) {
@@ -412,6 +482,10 @@ export class CompGameMap extends FGUICompGameMap {
      * @private
      */
     private simulate(state: TankState, steerAngle: number, throttle: number, gear: number, dt: number): void {
+        if (!state.alive) {
+            state.moving = false;
+            return;
+        }
         if (throttle <= 0) {
             state.moving = false;
             return;
@@ -540,6 +614,13 @@ export class CompGameMap extends FGUICompGameMap {
         this._bulletCount = params.bulletCount;
         this._bulletCooldownMs = params.bulletCooldownMs;
         this._bulletLifeMs = params.bulletLifeMs;
+        const prevMaxHp = this._tankHp;
+        this._tankHp = Math.max(1, params.tankHp || 1);
+        // 配置可能晚于出生点：开局还没掉血时补成新上限，已经受伤则只更新上限
+        if (!this._spawned || (this._self.hp === prevMaxHp && this._other.hp === prevMaxHp)) {
+            this._self.hp = this._tankHp;
+            this._other.hp = this._tankHp;
+        }
         Logger.log("CompGameMap: 应用玩法参数", JSON.stringify(params));
     }
 

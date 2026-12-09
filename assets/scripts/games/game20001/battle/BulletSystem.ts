@@ -80,6 +80,17 @@ export interface BulletState {
     lifeMs: number;
 }
 
+/** 子弹命中坦克事件 */
+export interface BulletHit {
+    /** 发射者座位 */
+    ownerSeat: number;
+    /** 被命中座位 */
+    targetSeat: number;
+    /** 命中点 */
+    x: number;
+    y: number;
+}
+
 /**
  * @class BulletSystem
  * @description 子弹世界：每帧处理开火、移动、撞墙反射、命中与销毁
@@ -116,6 +127,7 @@ export class BulletSystem {
      * @param {FrameInput[]} inputs - 本帧各座位输入
      * @param {BulletParams} params - 子弹参数
      * @param {number} dt - 帧间隔（秒）
+     * @returns {BulletHit[]} 本帧命中坦克的事件
      */
     public step(
         map: WallMap | null,
@@ -123,7 +135,8 @@ export class BulletSystem {
         inputs: FrameInput[],
         params: BulletParams,
         dt: number,
-    ): void {
+    ): BulletHit[] {
+        const hits: BulletHit[] = [];
         const dtMs = dt * 1000;
 
         // 冷却按固定帧递减，保证两端节奏一致
@@ -165,10 +178,11 @@ export class BulletSystem {
                 continue;
             }
 
-            if (!this.advanceBullet(bullet, map, tanks, stepDistance, params.maxBounces)) {
+            if (!this.advanceBullet(bullet, map, tanks, stepDistance, params.maxBounces, hits)) {
                 this._bullets.splice(i, 1);
             }
         }
+        return hits;
     }
 
     /**
@@ -231,6 +245,7 @@ export class BulletSystem {
      * @param {CombatTank[]} tanks - 坦克列表
      * @param {number} distance - 本帧剩余位移
      * @param {number} maxBounces - 最大回弹次数
+     * @param {BulletHit[]} hits - 命中事件收集
      * @returns {boolean} false 表示子弹应销毁
      * @private
      */
@@ -240,6 +255,7 @@ export class BulletSystem {
         tanks: CombatTank[],
         distance: number,
         maxBounces: number,
+        hits: BulletHit[],
     ): boolean {
         let remaining = distance;
         let reflections = 0;
@@ -254,6 +270,7 @@ export class BulletSystem {
                 : null;
 
             let tankDist: number | null = null;
+            let hitTank: CombatTank | null = null;
             for (const tank of tanks) {
                 if (tank.seat === bullet.ownerSeat) {
                     continue;
@@ -264,11 +281,18 @@ export class BulletSystem {
                 );
                 if (hit !== null && (tankDist === null || hit < tankDist)) {
                     tankDist = hit;
+                    hitTank = tank;
                 }
             }
 
             // 命中坦克优先于同一距离的墙
-            if (tankDist !== null && (!wallHit || tankDist <= wallHit.t)) {
+            if (tankDist !== null && hitTank && (!wallHit || tankDist <= wallHit.t)) {
+                hits.push({
+                    ownerSeat: bullet.ownerSeat,
+                    targetSeat: hitTank.seat,
+                    x: bullet.x + bullet.dx * tankDist,
+                    y: bullet.y + bullet.dy * tankDist,
+                });
                 return false;
             }
 

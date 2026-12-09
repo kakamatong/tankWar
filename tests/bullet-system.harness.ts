@@ -5,7 +5,7 @@
  */
 import * as assert from "node:assert/strict";
 import { WallMap, WallStyle } from "../assets/scripts/games/game20001/map/WallMap";
-import { BulletParams, BulletSystem, CombatTank, FrameInput } from "../assets/scripts/games/game20001/battle/BulletSystem";
+import { BulletHit, BulletParams, BulletSystem, CombatTank, FrameInput } from "../assets/scripts/games/game20001/battle/BulletSystem";
 
 const DT = 1 / 30;
 
@@ -104,11 +104,14 @@ function input(seat: number, buttons: number): FrameInput {
     const enemy = tank({ seat: 2, x: 560, y: 360, heading: 0 });
     const sys = new BulletSystem();
     const p = params({ maxActive: 5, cooldownMs: 0, lifeMs: 5000 });
-    sys.step(null, [shooter, enemy], [input(1, 0x01)], p, DT);
+    const hits: BulletHit[] = [];
+    hits.push(...sys.step(null, [shooter, enemy], [input(1, 0x01)], p, DT));
     for (let i = 0; i < 6 && sys.bullets.length > 0; i++) {
-        sys.step(null, [shooter, enemy], [], p, DT);
+        hits.push(...sys.step(null, [shooter, enemy], [], p, DT));
     }
     assert.equal(sys.bullets.length, 0, "击中坦克后子弹应销毁");
+    assert.equal(hits.length, 1, "应产生一次命中事件");
+    assert.equal(hits[0].targetSeat, 2, "命中事件目标应是 seat2");
     assert.equal(sys.countByOwner(1), 0, "销毁后应腾出名额");
 }
 
