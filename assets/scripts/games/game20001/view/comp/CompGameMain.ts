@@ -16,6 +16,7 @@ import "./CompGameMap";
 import "./CompCtrl";
 import { CompGameMap } from "./CompGameMap";
 import { CompCtrl } from "./CompCtrl";
+import { BTN_FIRE } from "@game20001/battle/BulletSystem";
 
 /** 坦克大战游戏 ID */
 const GAME_ID = 20001;
@@ -149,10 +150,11 @@ export class CompGameMain extends FGUICompGameMain {
             token: dc.loginToken || "",
             transport: transportConfig,
             getInput: () => {
-                // 只上报指令：摇杆 + 挡位
+                // 只上报指令：摇杆 + 挡位 + 开火
                 const reverse = !!this._ctrl && this._ctrl.gear < 0;
+                const fire = !!this._ctrl && this._ctrl.fireHeld;
                 return {
-                    buttons: reverse ? BTN_REVERSE : 0,
+                    buttons: (reverse ? BTN_REVERSE : 0) | (fire ? BTN_FIRE : 0),
                     aim: this._ctrl ? this._ctrl.aimValue : 0,
                 };
             },
@@ -219,20 +221,26 @@ export class CompGameMain extends FGUICompGameMain {
                             this._pending.delete(f);
                         }
                     }
-                    // 3) 重放还没被确认的输入，追回到“现在”
-                    const frames = Array.from(this._pending.keys()).sort((a, b) => a - b);
-                    for (const f of frames) {
-                        const input = this._pending.get(f);
-                        if (input) {
-                            this._map.stepSelfFromAim(input.aim, input.buttons, dt);
-                        }
-                    }
                 }
 
                 // ── 远端坦克：直接按服务器帧重放 ──────────────────────
                 for (const entry of entries) {
                     if (entry.seat !== client.seat) {
                         this._map.stepOther(entry.aim, entry.buttons, dt);
+                    }
+                }
+
+                // ── 战斗：用本帧确认后的坦克位置推进子弹 ────────────────
+                this._map.stepCombat(entries, dt);
+
+                // ── 回滚：确认帧处理完后再重放未确认输入，追到“现在” ──
+                if (this.isRollbackEnabled() && this._confirmed) {
+                    const frames = Array.from(this._pending.keys()).sort((a, b) => a - b);
+                    for (const f of frames) {
+                        const input = this._pending.get(f);
+                        if (input) {
+                            this._map.stepSelfFromAim(input.aim, input.buttons, dt);
+                        }
                     }
                 }
             },

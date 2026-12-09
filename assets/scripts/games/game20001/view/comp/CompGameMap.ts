@@ -21,9 +21,10 @@ import { FGUI_PACKAGE } from "@datacenter/PackageConfig";
 import "./CompCubeMap";
 import { CELL_SIZE, CompCubeMap } from "./CompCubeMap";
 import { WallMap } from "@game20001/map/WallMap";
-import { GameParams } from "@game20001/net/FrameProtocol";
+import { FrameEntry, GameParams } from "@game20001/net/FrameProtocol";
 import { CompTank } from "./CompTank";
 import { moveWithCollision, obbOverlap, tankBlocked, tryRotate } from "@game20001/map/WallCollision";
+import { BulletParams, BulletSystem, BULLET_MAX_BOUNCES, CombatTank, FrameInput } from "@game20001/battle/BulletSystem";
 
 /** FGUI 资源所在 bundle */
 const FGUI_BUNDLE = "fgui";
@@ -65,12 +66,20 @@ export class CompGameMap extends FGUICompGameMap {
     private _selfView: CompTank | null = null;
     /** 远端坦克显示对象 */
     private _otherView: CompTank | null = null;
+    /** 子弹世界（纯逻辑，两端同输入同结果） */
+    private _bullets = new BulletSystem();
+    /** 子弹显示对象：bulletId -> FGUI 节点 */
+    private _bulletViews = new Map<number, fgui.GObject>();
+    /** 本地座位号 */
+    private _selfSeat = 1;
+    /** 远端座位号（当前 1v1 只建两辆车） */
+    private _otherSeat = 2;
 
     /** 玩法参数：默认值与服务端 config.GAME_PARAMS 一致，收到下发后覆盖 */
     private _moveSpeed = MAX_SPEED;
     private _turnSpeed = TURN_SPEED;
     private _bulletSpeed = 900;
-    private _bulletCount = 3;
+    private _bulletCount = 5;
     private _bulletCooldownMs = 400;
     private _bulletLifeMs = 2000;
 
@@ -91,7 +100,11 @@ export class CompGameMap extends FGUICompGameMap {
             Logger.error("CompGameMap: 地图组件未注册");
             return false;
         }
-        return map.applyMapBytes(bytes);
+        const ok = map.applyMapBytes(bytes);
+        if (ok) {
+            this.resetCombat();
+        }
+        return ok;
     }
 
     /**
@@ -179,6 +192,7 @@ export class CompGameMap extends FGUICompGameMap {
      *              两个客户端拿到同一份数据，出生位置必然一致
      */
     public applySpawns(spawns: Array<{ seat: number; row: number; col: number }>, selfSeat: number): void {
+        this._selfSeat = selfSeat;
         for (const s of spawns) {
             const x = (s.col - 0.5) * CELL_SIZE;
             const y = (s.row - 0.5) * CELL_SIZE;
@@ -187,11 +201,13 @@ export class CompGameMap extends FGUICompGameMap {
                 this._self.y = y;
                 this._self.heading = SPAWN_HEADING;
             } else {
+                this._otherSeat = s.seat;
                 this._other.x = x;
                 this._other.y = y;
                 this._other.heading = SPAWN_HEADING;
             }
         }
+        this.resetCombat();
         if (this._selfView) {
             this._selfView.setPose(this._self.x, this._self.y, this._self.heading);
         }
@@ -200,6 +216,98 @@ export class CompGameMap extends FGUICompGameMap {
         }
         Logger.log("CompGameMap: 出生点",
             spawns.map((s) => `seat${s.seat}=(${s.row},${s.col})`).join(" "));
+    }
+
+    // ------------------------------------------------------------ 战斗
+
+    /**
+     * @method stepCombat
+     * @description 按服务器确认帧推进子弹：开火、移动、撞墙反射、命中坦克。
+     *              必须在两辆坦克都按本帧输入推进之后调用。
+     * @param {FrameEntry[]} entries - 本帧各座位输入
+     * @param {number} dt - 帧间隔（秒）
+     */
+    public stepCombat(entries: FrameEntry[], dt: number): void {
+        const halfW = this._selfView ? this._selfView.halfWidth : TANK_HALF_W;
+        const halfH = this._selfView ? this._selfView.halfHeight : TANK_HALF_H;
+        const tanks: CombatTank[] = [
+            {
+                seat: this._selfSeat,
+                x: this._self.x,
+                y: this._self.y,
+                heading: this._self.heading,
+                halfWidth: halfW,
+                halfHeight: halfH,
+            },
+            {
+                seat: this._otherSeat,
+                x: this._other.x,
+                y: this._other.y,
+                heading: this._other.heading,
+                halfWidth: halfW,
+                halfHeight: halfH,
+            },
+        ];
+        const inputs: FrameInput[] = entries.map((entry) => ({
+            seat: entry.seat,
+            buttons: entry.buttons,
+            aim: entry.aim,
+        }));
+        const params: BulletParams = {
+            speed: this._bulletSpeed,
+            maxActive: this._bulletCount,
+            cooldownMs: this._bulletCooldownMs,
+            lifeMs: this._bulletLifeMs,
+            maxBounces: BULLET_MAX_BOUNCES,
+        };
+        this._bullets.step(this.cubeMap ? this.cubeMap.map : null, tanks, inputs, params, dt);
+        this.syncBulletViews();
+    }
+
+    /**
+     * @method resetCombat
+     * @description 清空子弹与显示对象（开局/换图/换出生点时调用）
+     */
+    public resetCombat(): void {
+        this._bullets.reset();
+        for (const view of this._bulletViews.values()) {
+            view.removeFromParent();
+            view.dispose();
+        }
+        this._bulletViews.clear();
+    }
+
+    /**
+     * @method syncBulletViews
+     * @description 把子弹状态同步到 FGUI 显示对象，新增/移除按 id 对齐
+     * @private
+     */
+    private syncBulletViews(): void {
+        const alive = new Set<number>();
+        for (const bullet of this._bullets.bullets) {
+            alive.add(bullet.id);
+            let view = this._bulletViews.get(bullet.id);
+            if (!view) {
+                view = fgui.UIPackage.createObject("game20001", "CompBullet");
+                if (!view) {
+                    Logger.error("CompGameMap: 创建子弹显示对象失败");
+                    continue;
+                }
+                view.setPivot(0.5, 0.5, true);
+                this.addChild(view);
+                this._bulletViews.set(bullet.id, view);
+            }
+            view.setPosition(Math.round(bullet.x), Math.round(bullet.y));
+            view.rotation = Math.atan2(bullet.dy, bullet.dx) * 180 / Math.PI;
+        }
+
+        for (const [id, view] of this._bulletViews) {
+            if (!alive.has(id)) {
+                view.removeFromParent();
+                view.dispose();
+                this._bulletViews.delete(id);
+            }
+        }
     }
 
     /**
@@ -427,7 +535,7 @@ export class CompGameMap extends FGUICompGameMap {
         return this._bulletSpeed;
     }
 
-    /** 基础子弹数量 */
+    /** 每辆坦克同时在场上限 */
     public get bulletCount(): number {
         return this._bulletCount;
     }

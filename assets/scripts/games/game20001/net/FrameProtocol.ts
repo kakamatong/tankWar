@@ -164,7 +164,7 @@ export interface GameParams {
     turnSpeed: number;
     /** 子弹速度（像素/秒） */
     bulletSpeed: number;
-    /** 基础子弹数量 */
+    /** 每辆坦克同时在场上限 */
     bulletCount: number;
     /** 射击冷却（毫秒） */
     bulletCooldownMs: number;

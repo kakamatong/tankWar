@@ -511,3 +511,231 @@ function segmentSegmentHit(
     }
     return t;
 }
+
+/** 射线撞墙结果 */
+export interface WallRayHit {
+    /** 沿射线方向的距离（像素） */
+    t: number;
+    /** 命中点 */
+    x: number;
+    y: number;
+    /** 命中面的法线（轴对齐，只会是 ±x / ±y） */
+    nx: number;
+    ny: number;
+}
+
+/** 射线与 AABB 求交（返回进入距离与进入面法线） */
+function rayAabb(
+    ox: number, oy: number,
+    dx: number, dy: number,
+    minX: number, minY: number,
+    maxX: number, maxY: number,
+    maxDist: number,
+): { t: number; nx: number; ny: number } | null {
+    let tmin = 0;
+    let tmax = maxDist;
+    let nx = 0;
+    let ny = 0;
+
+    if (Math.abs(dx) < 1e-9) {
+        if (ox < minX || ox > maxX) {
+            return null;
+        }
+    } else {
+        let t1 = (minX - ox) / dx;
+        let t2 = (maxX - ox) / dx;
+        if (t1 > t2) {
+            const tmp = t1;
+            t1 = t2;
+            t2 = tmp;
+        }
+        if (t1 > tmin) {
+            tmin = t1;
+            nx = dx > 0 ? -1 : 1;
+            ny = 0;
+        }
+        if (t2 < tmax) {
+            tmax = t2;
+        }
+        if (tmin > tmax) {
+            return null;
+        }
+    }
+
+    if (Math.abs(dy) < 1e-9) {
+        if (oy < minY || oy > maxY) {
+            return null;
+        }
+    } else {
+        let t1 = (minY - oy) / dy;
+        let t2 = (maxY - oy) / dy;
+        if (t1 > t2) {
+            const tmp = t1;
+            t1 = t2;
+            t2 = tmp;
+        }
+        if (t1 > tmin) {
+            tmin = t1;
+            nx = 0;
+            ny = dy > 0 ? -1 : 1;
+        }
+        if (t2 < tmax) {
+            tmax = t2;
+        }
+        if (tmin > tmax) {
+            return null;
+        }
+    }
+
+    // 起点已经在墙内（tmin=0 且没有法线）时不作为命中，交给出生点检测处理
+    if (tmin <= 1e-4 || (nx === 0 && ny === 0)) {
+        return null;
+    }
+    return { t: tmin, nx, ny };
+}
+
+/**
+ * @function raycastWalls
+ * @description 子弹射线与所有墙线求交，返回最近命中点、距离与法线。
+ *              墙体按「线段 + 半厚 + 子弹半径」膨胀成轴对齐矩形，斜角处取最近面。
+ * @param {WallMap} map - 墙地图
+ * @param {number} x - 起点 x
+ * @param {number} y - 起点 y
+ * @param {number} dx - 方向 x（单位向量）
+ * @param {number} dy - 方向 y（单位向量）
+ * @param {number} maxDist - 最大检测距离
+ * @param {number} radius - 子弹半径
+ * @returns {WallRayHit | null} 最近命中；没有命中返回 null
+ */
+export function raycastWalls(
+    map: WallMap,
+    x: number, y: number,
+    dx: number, dy: number,
+    maxDist: number,
+    radius: number,
+): WallRayHit | null {
+    let best: WallRayHit | null = null;
+
+    for (const seg of getSegments(map)) {
+        const half = seg.half + radius;
+        const minX = Math.min(seg.x1, seg.x2) - half;
+        const maxX = Math.max(seg.x1, seg.x2) + half;
+        const minY = Math.min(seg.y1, seg.y2) - half;
+        const maxY = Math.max(seg.y1, seg.y2) + half;
+
+        const hit = rayAabb(x, y, dx, dy, minX, minY, maxX, maxY, maxDist);
+        if (!hit) {
+            continue;
+        }
+        // 同一距离（墙角两面墙）只保留先遍历到的，避免一帧内重复反射
+        if (!best || hit.t < best.t - 1e-6) {
+            best = {
+                t: hit.t,
+                x: x + dx * hit.t,
+                y: y + dy * hit.t,
+                nx: hit.nx,
+                ny: hit.ny,
+            };
+        }
+    }
+
+    return best;
+}
+
+/**
+ * @function pointInWall
+ * @description 点（按半径膨胀）是否落在任意墙体内，用于子弹出生点检测
+ * @param {WallMap} map - 墙地图
+ * @param {number} x - 点 x
+ * @param {number} y - 点 y
+ * @param {number} radius - 半径
+ * @returns {boolean} 在墙内/贴墙为 true
+ */
+export function pointInWall(map: WallMap, x: number, y: number, radius: number): boolean {
+    for (const seg of getSegments(map)) {
+        if (pointSegmentDistance(x, y, seg.x1, seg.y1, seg.x2, seg.y2) <= seg.half + radius) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/**
+ * @function segmentHitsTank
+ * @description 子弹扫掠线段与坦克 OBB 求交（坦克按子弹半径膨胀），
+ *              避免一帧 30px 直接穿过 44×80 的坦克。
+ * @param {number} px - 起点 x
+ * @param {number} py - 起点 y
+ * @param {number} dx - 方向 x（单位向量）
+ * @param {number} dy - 方向 y（单位向量）
+ * @param {number} maxDist - 本段最大距离
+ * @param {number} tx - 坦克中心 x
+ * @param {number} ty - 坦克中心 y
+ * @param {number} heading - 坦克朝向（弧度）
+ * @param {number} halfWidth - 坦克半宽
+ * @param {number} halfHeight - 坦克半高
+ * @param {number} radius - 子弹半径
+ * @returns {number | null} 命中距离；没命中返回 null
+ */
+export function segmentHitsTank(
+    px: number, py: number,
+    dx: number, dy: number,
+    maxDist: number,
+    tx: number, ty: number,
+    heading: number,
+    halfWidth: number, halfHeight: number,
+    radius: number,
+): number | null {
+    const cos = Math.cos(heading);
+    const sin = Math.sin(heading);
+
+    // 转到坦克局部坐标：u 沿车头，v 垂直车头
+    const ox = (px - tx) * cos + (py - ty) * sin;
+    const oy = -(px - tx) * sin + (py - ty) * cos;
+    const ddx = dx * cos + dy * sin;
+    const ddy = -dx * sin + dy * cos;
+    const halfU = halfHeight + radius;
+    const halfV = halfWidth + radius;
+
+    let tmin = 0;
+    let tmax = maxDist;
+
+    if (Math.abs(ddx) < 1e-9) {
+        if (ox < -halfU || ox > halfU) {
+            return null;
+        }
+    } else {
+        let t1 = (-halfU - ox) / ddx;
+        let t2 = (halfU - ox) / ddx;
+        if (t1 > t2) {
+            const tmp = t1;
+            t1 = t2;
+            t2 = tmp;
+        }
+        if (t1 > tmin) tmin = t1;
+        if (t2 < tmax) tmax = t2;
+        if (tmin > tmax) return null;
+    }
+
+    if (Math.abs(ddy) < 1e-9) {
+        if (oy < -halfV || oy > halfV) {
+            return null;
+        }
+    } else {
+        let t1 = (-halfV - oy) / ddy;
+        let t2 = (halfV - oy) / ddy;
+        if (t1 > t2) {
+            const tmp = t1;
+            t1 = t2;
+            t2 = tmp;
+        }
+        if (t1 > tmin) tmin = t1;
+        if (t2 < tmax) tmax = t2;
+        if (tmin > tmax) return null;
+    }
+
+    if (tmin < 0 || tmin > maxDist) {
+        return null;
+    }
+    return tmin;
+}

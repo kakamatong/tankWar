@@ -23,6 +23,8 @@ import { CompJoystick } from "./CompJoystick";
 export class CompCtrl extends FGUICompCtrl {
     /** 是否后退挡（默认前进） */
     private _reverse = false;
+    /** 开火键是否按住（按住连发） */
+    private _fireHeld = false;
 
     /** 摇杆（运行时是 CompJoystick 子类） */
     private get joystick(): CompJoystick | null {
@@ -36,7 +38,13 @@ export class CompCtrl extends FGUICompCtrl {
     protected onConstruct(): void {
         super.onConstruct();
         this._reverse = false;
+        this._fireHeld = false;
         this.syncGear();
+
+        // 开火是“按住连发”，不能只监听 click
+        this.UI_BTN_FIRE.on(fgui.Event.TOUCH_BEGIN, this.onFireTouchBegin, this);
+        this.UI_BTN_FIRE.on(fgui.Event.TOUCH_END, this.onFireTouchEnd, this);
+
         Logger.log("CompCtrl init");
     }
 
@@ -76,6 +84,31 @@ export class CompCtrl extends FGUICompCtrl {
     /** 挡位：1 前进，-1 后退 */
     public get gear(): number {
         return this._reverse ? -1 : 1;
+    }
+
+    /** 开火键是否按住 */
+    public get fireHeld(): boolean {
+        return this._fireHeld;
+    }
+
+    /**
+     * @method onFireTouchBegin
+     * @description 开火键按下：置为按住状态
+     * @param {any} evt - FGUI 触摸事件
+     * @private
+     */
+    private onFireTouchBegin(evt: any): void {
+        this._fireHeld = true;
+        evt && evt.captureTouch && evt.captureTouch();
+    }
+
+    /**
+     * @method onFireTouchEnd
+     * @description 开火键松开/移出：停止开火
+     * @private
+     */
+    private onFireTouchEnd(): void {
+        this._fireHeld = false;
     }
 
     /** 打包给服务端的 aim：高 8 位角度，低 8 位比例 */
