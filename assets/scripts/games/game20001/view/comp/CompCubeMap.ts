@@ -48,6 +48,8 @@ export class CompCubeMap extends FGUICompCubeMap {
     private _cubes: Array<Array<FGUICompCube | null>> = [];
     /** 当前墙线数据 */
     private _map: WallMap = new WallMap(MAP_COLS, MAP_ROWS);
+    /** 已应用地图的哈希，用来忽略重复下发 */
+    private _appliedHash = -1;
 
     /** 当前墙线数据（外部只读使用） */
     public get map(): WallMap {
@@ -107,8 +109,13 @@ export class CompCubeMap extends FGUICompCubeMap {
             Logger.error("CompCubeMap: 地图数据解码失败");
             return false;
         }
+        // 服务端可能重播地图（重连兜底），内容一样就不用重绘
+        if (this._appliedHash === map.hash()) {
+            return true;
+        }
+        this._appliedHash = map.hash();
         this.applyMap(map);
-        Logger.log("CompCubeMap: 已应用服务端地图, hash=", map.hash());
+        Logger.log("CompCubeMap: 已应用服务端地图, hash=", this._appliedHash);
         return true;
     }
 
