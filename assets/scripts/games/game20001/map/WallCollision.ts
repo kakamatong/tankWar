@@ -3,21 +3,19 @@
  * @description 坦克大战：墙线碰撞检测（只依赖 WallMap，纯数学，可复现）
  * @category 游戏 20001 / 地图
  *
- * ── 坐标系 ─────────────────────────────────────────────────────────
- *   与 CompCubeMap 一致：格子 120px，原点在地图左上角，
- *   V(c, r) 是 x = c*120 的竖线段，H(c, r) 是 y = r*120 的横线段。
+ * ── 设计要点 ───────────────────────────────────────────────────────
+ *   1. 坦克 = 旋转矩形（OBB），斜着贴墙时车角不会插进墙线
+ *   2. 判定不返回「撞/没撞」，而是返回**穿透深度**，
+ *      这样转向/移动都可以选“穿透最小”的方案，而不是一碰就锁死
+ *   3. 转向不再硬性禁止：新角度穿透更深才拒绝，否则允许并轻微蹭开
+ *   4. 位置保留小数，引擎里不取整，避免取整把坦克挤进墙里
  *
- * ── 坦克形状：旋转矩形（OBB）───────────────────────────────────────
- *   早期用「三个圆」近似车体，拐角处会漏掉矩形的四个角，
- *   斜着贴墙时车角会明显插进墙里。现在改成精确的矩形判定：
- *     1. 把墙线段转到坦克本地坐标（车头 = +u，车身左侧 = +v）
- *     2. 线段 vs 矩形求交（Liang-Barsky）
- *     3. 不相交时取「矩形四角到线段」和「线段端点到矩形」的最小距离
- *   判定距离 <= 墙半厚即碰撞。162 条边 × 6 次距离计算，30Hz 完全够用。
+ * ── 坐标系 ─────────────────────────────────────────────────────────
+ *   格子 120px，原点在地图左上角；V(c,r) 是 x=c*120 的竖线段，
+ *   H(c,r) 是 y=r*120 的横线段。
  *
  * ── 墙体厚度 ───────────────────────────────────────────────────────
- *   粗线 16px、细线 8px，按「线段 + 半厚」处理，
- *   贴墙时视觉上不会陷进线里。
+ *   粗线 16px、细线 8px，按「线段 + 半厚」处理。
  */
 
 import { WallMap, WallStyle } from "./WallMap";
@@ -28,10 +26,10 @@ export const CELL_SIZE = 120;
 const THICK_HALF = 8;
 /** 细线视觉宽度 8px → 半厚 4 */
 const THIN_HALF = 4;
-/** 碰撞皮厚：允许压进墙面 2px，避免贴着墙时转不动/卡死 */
+/** 碰撞皮厚：允许压进墙面 2px，手感更顺 */
 const SKIN = 2;
 
-/** 一条墙线段：x1,y1 → x2,y2，half 为半厚 */
+/** 一条墙线段 */
 export interface WallSegment {
     x1: number;
     y1: number;
@@ -40,12 +38,12 @@ export interface WallSegment {
     half: number;
 }
 
-/** 缓存每个 WallMap 展开后的线段，地图不变就不重复算 */
+/** 缓存每个 WallMap 展开后的线段 */
 const segmentCache = new WeakMap<WallMap, WallSegment[]>();
 
 /**
  * @function getSegments
- * @description 把墙线数据展开成线段数组（结果按 WallMap 实例缓存）
+ * @description 把墙线数据展开成线段数组（按 WallMap 实例缓存）
  */
 export function getSegments(map: WallMap): WallSegment[] {
     const cached = segmentCache.get(map);
@@ -112,20 +110,14 @@ export function pointSegmentDistance(
     return Math.sqrt((px - cx) * (px - cx) + (py - cy) * (py - cy));
 }
 
-/**
- * @function pointRectDistance
- * @description 本地坐标下点到轴对齐矩形的距离（内部返回 0）
- */
+/** 本地坐标下点到轴对齐矩形的距离（内部返回 0） */
 function pointRectDistance(px: number, py: number, halfU: number, halfV: number): number {
     const du = Math.max(Math.abs(px) - halfU, 0);
     const dv = Math.max(Math.abs(py) - halfV, 0);
     return Math.sqrt(du * du + dv * dv);
 }
 
-/**
- * @function segmentIntersectsRect
- * @description 本地坐标下线段与矩形是否相交（Liang-Barsky 裁剪）
- */
+/** 本地坐标下线段与矩形是否相交（Liang-Barsky） */
 function segmentIntersectsRect(
     u1: number, v1: number, u2: number, v2: number,
     halfU: number, halfV: number,
@@ -166,22 +158,18 @@ function segmentIntersectsRect(
 }
 
 /**
- * @function rectSegmentsHit
- * @description 旋转矩形（坦克）与一条墙线段的碰撞判定
- * @param x,y 矩形中心
- * @param heading 车头朝向（弧度）
- * @param halfWidth 车宽的一半（本地 v 方向）
- * @param halfHeight 车长的一半（本地 u 方向）
+ * @function rectSegmentDepth
+ * @description 矩形与单条墙线的穿透深度（0 表示没碰上）
+ *              相交时给一个保守值，用于比较“哪个位置更好”
  */
-function rectHitsSegment(
+function rectSegmentDepth(
     x: number, y: number, heading: number,
     halfWidth: number, halfHeight: number,
     seg: WallSegment,
-): boolean {
+): number {
     const cos = Math.cos(heading);
     const sin = Math.sin(heading);
 
-    // 世界 → 本地：u = 前方向，v = 侧方向
     const toLocal = (px: number, py: number): { u: number; v: number } => {
         const dx = px - x;
         const dy = py - y;
@@ -191,13 +179,12 @@ function rectHitsSegment(
     const a = toLocal(seg.x1, seg.y1);
     const b = toLocal(seg.x2, seg.y2);
 
-    // 相交（考虑墙厚：把矩形外扩 half 后求交，等价于线段与胶囊相交的保守判定）
+    // 已相交：给一个比正常穿透更“差”的分数，保证会被优先推开
     if (segmentIntersectsRect(a.u, a.v, b.u, b.v, halfHeight + seg.half, halfWidth + seg.half)) {
-        return true;
+        return seg.half + 6;
     }
 
-    // 不相交：取四角到线段的距离，以及线段端点到矩形的距离
-    let best = Math.min(
+    const dist = Math.min(
         pointSegmentDistance(halfHeight, halfWidth, a.u, a.v, b.u, b.v),
         pointSegmentDistance(halfHeight, -halfWidth, a.u, a.v, b.u, b.v),
         pointSegmentDistance(-halfHeight, halfWidth, a.u, a.v, b.u, b.v),
@@ -205,47 +192,84 @@ function rectHitsSegment(
         pointRectDistance(a.u, a.v, halfHeight, halfWidth),
         pointRectDistance(b.u, b.v, halfHeight, halfWidth),
     );
-    return best <= seg.half;
+    return dist < seg.half ? seg.half - dist : 0;
 }
 
 /**
- * @function tankBlocked
- * @description 坦克（旋转矩形）在 (x,y,heading) 是否与墙重叠
+ * @function wallDepth
+ * @description 坦克在某个位姿下与所有墙的穿透深度之和
  */
-export function tankBlocked(
+export function wallDepth(
     map: WallMap,
     x: number, y: number, heading: number,
     halfWidth: number, halfHeight: number,
-): boolean {
+): number {
     const effW = Math.max(1, halfWidth - SKIN);
     const effH = Math.max(1, halfHeight - SKIN);
     const radius = Math.sqrt(halfWidth * halfWidth + halfHeight * halfHeight);
+
+    let depth = 0;
     for (const seg of getSegments(map)) {
-        // 粗剔除：线段包围盒与坦克外接圆不相交
         if (x + radius < Math.min(seg.x1, seg.x2) - seg.half ||
             x - radius > Math.max(seg.x1, seg.x2) + seg.half ||
             y + radius < Math.min(seg.y1, seg.y2) - seg.half ||
             y - radius > Math.max(seg.y1, seg.y2) + seg.half) {
             continue;
         }
-        if (rectHitsSegment(x, y, heading, effW, effH, seg)) {
-            return true;
+        depth += rectSegmentDepth(x, y, heading, effW, effH, seg);
+    }
+    return depth;
+}
+
+/**
+ * @function tankBlocked
+ * @description 坦克是否与墙重叠（穿透深度 > 0）
+ */
+export function tankBlocked(
+    map: WallMap,
+    x: number, y: number, heading: number,
+    halfWidth: number, halfHeight: number,
+): boolean {
+    return wallDepth(map, x, y, heading, halfWidth, halfHeight) > 0.01;
+}
+
+/**
+ * @function depenetrate
+ * @description 已经卡在墙里时，找一个最近的、不碰墙的位置
+ *              （只在真卡住时调用，平时不走这条路径）
+ */
+export function depenetrate(
+    map: WallMap,
+    x: number, y: number, heading: number,
+    halfWidth: number, halfHeight: number,
+): { x: number; y: number } {
+    if (!tankBlocked(map, x, y, heading, halfWidth, halfHeight)) {
+        return { x, y };
+    }
+    for (let dist = 2; dist <= 48; dist += 2) {
+        for (const [dx, dy] of NUDGE_DIRS) {
+            const nx = x + dx * dist;
+            const ny = y + dy * dist;
+            if (!tankBlocked(map, nx, ny, heading, halfWidth, halfHeight)) {
+                return { x: nx, y: ny };
+            }
         }
     }
-    return false;
+    return { x, y };
 }
 
 /** 移动结果 */
 export interface MoveResult {
     x: number;
     y: number;
-    /** 是否被墙挡住（true 表示发生了碰撞，位置可能被部分修正） */
     blocked: boolean;
 }
 
 /**
  * @function moveWithCollision
- * @description 带滑墙的位移：先整体试，不行再拆成 x / y 两个方向
+ * @description 带滑墙的位移：整体 → 只 x → 只 y，选穿透最小的那个。
+ *              当前已经卡在墙里时，只要能往“更浅”的方向挪就允许，
+ *              避免一次取整/一次挤压造成永久卡死。
  */
 export function moveWithCollision(
     map: WallMap,
@@ -257,19 +281,37 @@ export function moveWithCollision(
         return { x, y, blocked: false };
     }
 
-    const targetX = x + dx;
-    const targetY = y + dy;
-    if (!tankBlocked(map, targetX, targetY, heading, halfWidth, halfHeight)) {
-        return { x: targetX, y: targetY, blocked: false };
+    // 先脱困：万一已经被挤进墙里，先挪到最近的空位再正常走
+    const free = depenetrate(map, x, y, heading, halfWidth, halfHeight);
+    x = free.x;
+    y = free.y;
+
+    const currentDepth = wallDepth(map, x, y, heading, halfWidth, halfHeight);
+    const candidates: Array<{ x: number; y: number }> = [{ x: x + dx, y: y + dy }];
+    if (dx !== 0) {
+        candidates.push({ x: x + dx, y });
+    }
+    if (dy !== 0) {
+        candidates.push({ x, y: y + dy });
     }
 
-    // 沿 x 滑
-    if (dx !== 0 && !tankBlocked(map, targetX, y, heading, halfWidth, halfHeight)) {
-        return { x: targetX, y, blocked: true };
+    let best = { x, y, depth: currentDepth };
+    let improved = false;
+    for (const c of candidates) {
+        const depth = wallDepth(map, c.x, c.y, heading, halfWidth, halfHeight);
+        // 完全不碰墙：直接走
+        if (depth <= 0.01) {
+            return { x: c.x, y: c.y, blocked: false };
+        }
+        // 卡在墙里时，允许往穿透更浅的方向挪
+        if (depth < best.depth - 1e-6) {
+            best = { x: c.x, y: c.y, depth };
+            improved = true;
+        }
     }
-    // 沿 y 滑
-    if (dy !== 0 && !tankBlocked(map, x, targetY, heading, halfWidth, halfHeight)) {
-        return { x, y: targetY, blocked: true };
+
+    if (improved) {
+        return { x: best.x, y: best.y, blocked: true };
     }
     return { x, y, blocked: true };
 }
@@ -292,9 +334,9 @@ const NUDGE_DIRS: Array<[number, number]> = [
 
 /**
  * @function tryRotate
- * @description 原地转向：新角度会撞墙时，先尝试往周围挪 2~8px 再转，
- *              实在转不了才保持原朝向。
- *              —— 直接禁止转向会让贴墙的坦克"卡死转不动"，手感很差。
+ * @description 原地转向：新角度只要不比现在更糟就允许；
+ *              更糟时往八个方向蹭 2~8px 找一个更好的位置。
+ *              —— 直接禁止转向会让贴墙的坦克“转不动”，手感很差。
  */
 export function tryRotate(
     map: WallMap,
@@ -302,25 +344,39 @@ export function tryRotate(
     fromHeading: number, toHeading: number,
     halfWidth: number, halfHeight: number,
 ): RotateResult {
-    if (!tankBlocked(map, x, y, toHeading, halfWidth, halfHeight)) {
+    // 先脱困，再判断能不能转
+    const free = depenetrate(map, x, y, fromHeading, halfWidth, halfHeight);
+    x = free.x;
+    y = free.y;
+
+    const currentDepth = wallDepth(map, x, y, fromHeading, halfWidth, halfHeight);
+    const directDepth = wallDepth(map, x, y, toHeading, halfWidth, halfHeight);
+    if (directDepth <= currentDepth + 0.01) {
         return { heading: toHeading, x, y };
     }
 
+    let best: RotateResult = { heading: fromHeading, x, y };
+    let bestDepth = currentDepth;
     for (let dist = NUDGE_STEP; dist <= NUDGE_MAX; dist += NUDGE_STEP) {
         for (const [dx, dy] of NUDGE_DIRS) {
             const nx = x + dx * dist;
             const ny = y + dy * dist;
-            if (!tankBlocked(map, nx, ny, toHeading, halfWidth, halfHeight)) {
-                return { heading: toHeading, x: nx, y: ny };
+            const depth = wallDepth(map, nx, ny, toHeading, halfWidth, halfHeight);
+            if (depth < bestDepth - 1e-6) {
+                bestDepth = depth;
+                best = { heading: toHeading, x: nx, y: ny };
+                if (depth <= 0.01) {
+                    return best;
+                }
             }
         }
     }
-    return { heading: fromHeading, x, y };
+    return best;
 }
 
 /**
  * @function segmentHitsWalls
- * @description 线段（子弹轨迹）是否撞墙，撞到返回最近的命中点
+ * @description 线段（子弹轨迹）是否撞墙，撞到返回最近命中点
  */
 export function segmentHitsWalls(
     map: WallMap,
@@ -363,7 +419,6 @@ function segmentSegmentHit(
     if (t < 0 || t > 1 || u < 0 || u > 1) {
         return null;
     }
-    // 粗细：把交点沿子弹方向回退半个墙厚，避免子弹视觉上插进墙里
     const len = Math.sqrt(d1x * d1x + d1y * d1y);
     if (len > 0) {
         const back = seg.half / len;
