@@ -36,12 +36,10 @@ export class CompGameMain extends FGUICompGameMain {
     private _map: CompGameMap | null = null;
     /** 操作 */
     private _ctrl: CompCtrl | null = null;
-    /** 逻辑步进定时器 */
-    private _stepTimer: ReturnType<typeof setInterval> | null = null;
+    /** 已应用的最新服务器帧（防止重包/乱序重复推进） */
+    private _lastFrame = -1;
     /** 是否已拿到地图（没拿到不跑逻辑，避免用空地图推进） */
     private _mapReady = false;
-    /** 地图兜底计时器：服务端迟迟不发时允许用本地外框图继续 */
-    private _mapFallbackTimer: ReturnType<typeof setTimeout> | null = null;
 
     /**
      * @method onConstruct
@@ -54,9 +52,7 @@ export class CompGameMain extends FGUICompGameMain {
         if (!this._map || !this._ctrl) {
             Logger.error("CompGameMain: 战场或操作组件未注册子类");
         }
-        this.startStepLoop();
         this.connectFrameSync();
-        this.startMapFallback();
     }
 
     /**
@@ -65,67 +61,10 @@ export class CompGameMain extends FGUICompGameMain {
      */
     protected onDestroy(): void {
         super.onDestroy();
-        this.stopStepLoop();
-        if (this._mapFallbackTimer !== null) {
-            clearTimeout(this._mapFallbackTimer);
-            this._mapFallbackTimer = null;
-        }
         if (this._client) {
             this._client.stop();
             this._client = null;
         }
-    }
-
-    // ------------------------------------------------------------ 步进
-
-    /**
-     * @method startStepLoop
-     * @description 30Hz 用操作输入推进战场
-     * @private
-     */
-    private startStepLoop(): void {
-        this.stopStepLoop();
-        this._stepTimer = setInterval(() => this.tick(), STEP_INTERVAL_MS);
-    }
-
-    /** 停止步进 */
-    private stopStepLoop(): void {
-        if (this._stepTimer !== null) {
-            clearInterval(this._stepTimer);
-            this._stepTimer = null;
-        }
-    }
-
-    /**
-     * @method tick
-     * @description 单帧推进
-     * @private
-     */
-    private tick(): void {
-        if (!this._map || !this._ctrl || !this._mapReady) {
-            return;
-        }
-        const dt = STEP_INTERVAL_MS / 1000;
-        // 本地预测：用当前摇杆立刻推进，不等服务器回帧
-        this._map.stepSelf(this._ctrl.steerAngle, this._ctrl.throttle, this._ctrl.gear, dt);
-    }
-
-    /**
-     * @method startMapFallback
-     * @description 2 秒内没收到地图就放行（服务端未升级时也能跑），只兜底不覆盖
-     * @private
-     */
-    private startMapFallback(): void {
-        if (this._mapFallbackTimer !== null) {
-            clearTimeout(this._mapFallbackTimer);
-        }
-        this._mapFallbackTimer = setTimeout(() => {
-            this._mapFallbackTimer = null;
-            if (!this._mapReady) {
-                Logger.warn("CompGameMain: 2s 内未收到地图，使用本地外框图继续");
-                this._mapReady = true;
-            }
-        }, 2000);
     }
 
     // ------------------------------------------------------------ 帧同步
@@ -212,16 +151,22 @@ export class CompGameMain extends FGUICompGameMain {
                 }
             },
             onFrame: (frame: number, entries) => {
-                if (!this._map) {
+                if (!this._map || !this._mapReady) {
                     return;
                 }
-                // 远端不传坐标，只传输入；这里用对方的输入重放一步
+                // 只按服务器帧推进，避免“本地预测 vs 远端重放”两套模拟各自跑偏
+                if (frame <= this._lastFrame) {
+                    return;
+                }
+                this._lastFrame = frame;
+
                 const dt = STEP_INTERVAL_MS / 1000;
                 for (const entry of entries) {
                     if (entry.seat === client.seat) {
-                        continue;
+                        this._map.stepSelfFromAim(entry.aim, entry.buttons, dt);
+                    } else {
+                        this._map.stepOther(entry.aim, entry.buttons, dt);
                     }
-                    this._map.stepOther(entry.aim, entry.buttons, dt);
                 }
             },
             onReady: (seat: number, frame: number) => {

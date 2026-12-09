@@ -144,11 +144,22 @@ export class CompGameMap extends FGUICompGameMap {
     }
 
     /**
-     * @method stepSelf
-     * @description 本地坦克按摇杆输入推进一步
+     * @method stepSelfFromAim
+     * @description 本地坦克按服务器帧里的输入推进（不再本地预测）
+     *              两个客户端都对同一帧、同一输入做同一套 simulate，
+     *              墙角这种非线性场景才能保证两端一致。
      */
-    public stepSelf(steerAngle: number, throttle: number, gear: number, dt: number): void {
-        this.simulate(this._self, steerAngle, throttle, gear, dt);
+    public stepSelfFromAim(aim: number, buttons: number, dt: number): void {
+        const angle8 = (aim >> 8) & 0xff;
+        const ratio8 = aim & 0xff;
+        if (ratio8 === 0) {
+            this._self.moving = false;
+            return;
+        }
+        const angle = angle8 / 255 * Math.PI * 2 - Math.PI;
+        const throttle = ratio8 / 255;
+        const gear = (buttons & BTN_REVERSE) !== 0 ? -1 : 1;
+        this.simulate(this._self, angle, throttle, gear, dt);
         this.syncTank(this._selfView, this._self);
     }
 
