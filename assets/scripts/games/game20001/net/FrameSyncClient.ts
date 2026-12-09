@@ -23,6 +23,8 @@ export interface FrameSyncOptions {
     onFrame: (frame: number, entries: FrameEntry[]) => void;
     /** 收到地图（WallMap 网络字节），开局第一帧之前会到 */
     onMap?: (bytes: Uint8Array) => void;
+    /** 每个 INPUT 采样：给出这条输入对应的帧号，供客户端本地预测对齐 */
+    onInputSample?: (frame: number, buttons: number, aim: number) => void;
     /** 握手完成 */
     onReady: (seat: number, frame: number) => void;
     /** 连接错误 */
@@ -196,6 +198,7 @@ export class FrameSyncClient {
             const payload = packInput(frame, input.buttons, input.aim, 0);
             const packet = concat(packHeader(CMD.INPUT, this._sid, this._seq++), payload);
             this._transport.send(packet);
+            this._options.onInputSample && this._options.onInputSample(frame, input.buttons, input.aim);
         }, INPUT_INTERVAL_MS);
 
         const pingInterval = isWeChatMiniGame() ? PING_INTERVAL_MS_UDP : PING_INTERVAL_MS_WS;

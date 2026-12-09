@@ -164,6 +164,26 @@ export class CompGameMap extends FGUICompGameMap {
     }
 
     /**
+     * @method getSelfSnapshot
+     * @description 取本地坦克当前状态（回滚用）
+     */
+    public getSelfSnapshot(): { x: number; y: number; heading: number; moving: boolean } {
+        return { x: this._self.x, y: this._self.y, heading: this._self.heading, moving: this._self.moving };
+    }
+
+    /**
+     * @method setSelfSnapshot
+     * @description 把本地坦克重置到某个权威状态（回滚重放用）
+     */
+    public setSelfSnapshot(s: { x: number; y: number; heading: number; moving: boolean }): void {
+        this._self.x = s.x;
+        this._self.y = s.y;
+        this._self.heading = s.heading;
+        this._self.moving = s.moving;
+        this.syncTank(this._selfView, this._self);
+    }
+
+    /**
      * @method stepOther
      * @description 远端坦克按服务器帧里的输入重放一步
      */

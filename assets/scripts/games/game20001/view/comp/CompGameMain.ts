@@ -38,6 +38,10 @@ export class CompGameMain extends FGUICompGameMain {
     private _ctrl: CompCtrl | null = null;
     /** 已应用的最新服务器帧（防止重包/乱序重复推进） */
     private _lastFrame = -1;
+    /** 本地坦克的“已确认”状态：服务器帧推进出来的权威状态 */
+    private _confirmed: { x: number; y: number; heading: number; moving: boolean } | null = null;
+    /** 已预测但还没被服务器帧确认的输入：frame -> 输入 */
+    private _pending = new Map<number, { buttons: number; aim: number }>();
     /** 是否已拿到地图（没拿到不跑逻辑，避免用空地图推进） */
     private _mapReady = false;
 
@@ -146,9 +150,19 @@ export class CompGameMain extends FGUICompGameMain {
                 // 地图在开局第一帧之前下发，解码成功后解除逻辑帧门禁
                 const ok = this._map ? this._map.applyMapBytes(bytes) : false;
                 this._mapReady = true;
+                // 确认态基线：此时还没开始预测，取到的就是出生状态
+                this._confirmed = this._map ? this._map.getSelfSnapshot() : null;
                 if (!ok) {
                     Logger.error("CompGameMain: 地图解码失败，沿用本地外框");
                 }
+            },
+            onInputSample: (frame: number, buttons: number, aim: number) => {
+                // 输入发出的同时本地预测一步，操作不卡 RTT
+                if (!this._map || !this._mapReady) {
+                    return;
+                }
+                this._pending.set(frame, { buttons, aim });
+                this._map.stepSelfFromAim(aim, buttons, STEP_INTERVAL_MS / 1000);
             },
             onFrame: (frame: number, entries) => {
                 if (!this._map || !this._mapReady) {
@@ -161,10 +175,35 @@ export class CompGameMain extends FGUICompGameMain {
                 this._lastFrame = frame;
 
                 const dt = STEP_INTERVAL_MS / 1000;
+
+                // ── 本地坦克：回滚重放 ────────────────────────────────
+                const selfEntry = entries.find((e) => e.seat === client.seat);
+                if (this._confirmed) {
+                    // 1) 回到权威状态，套用这一帧服务器确认的输入
+                    this._map.setSelfSnapshot(this._confirmed);
+                    if (selfEntry) {
+                        this._map.stepSelfFromAim(selfEntry.aim, selfEntry.buttons, dt);
+                        this._confirmed = this._map.getSelfSnapshot();
+                    }
+                    // 2) 丢掉已被确认的预测输入
+                    for (const f of Array.from(this._pending.keys())) {
+                        if (f <= frame) {
+                            this._pending.delete(f);
+                        }
+                    }
+                    // 3) 重放还没被确认的输入，追回到“现在”
+                    const frames = Array.from(this._pending.keys()).sort((a, b) => a - b);
+                    for (const f of frames) {
+                        const input = this._pending.get(f);
+                        if (input) {
+                            this._map.stepSelfFromAim(input.aim, input.buttons, dt);
+                        }
+                    }
+                }
+
+                // ── 远端坦克：直接按服务器帧重放 ──────────────────────
                 for (const entry of entries) {
-                    if (entry.seat === client.seat) {
-                        this._map.stepSelfFromAim(entry.aim, entry.buttons, dt);
-                    } else {
+                    if (entry.seat !== client.seat) {
                         this._map.stepOther(entry.aim, entry.buttons, dt);
                     }
                 }
