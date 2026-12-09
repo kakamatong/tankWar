@@ -399,27 +399,33 @@ export function tryRotate(
 
     const currentDepth = wallDepth(map, x, y, fromHeading, halfWidth, halfHeight);
     const directDepth = wallDepth(map, x, y, toHeading, halfWidth, halfHeight);
-    if (directDepth <= currentDepth + 0.01) {
+
+    // 完全不碰，或只多压进去一点点（<=0.5px）：直接转。
+    // 注意这里必须给容差：车头正顶墙时 currentDepth 是 0，
+    // 若要求“严格不变差”，任何转动都会被拒绝，坦克就永远转不了头。
+    // 绝对上限 0.6px：防止每帧“允许稍微变差”累积成陷进墙里
+    if (directDepth <= 0.01 || directDepth <= Math.min(currentDepth + 0.05, 0.6)) {
         return { heading: toHeading, x, y };
     }
 
-    let best: RotateResult = { heading: fromHeading, x, y };
-    let bestDepth = currentDepth;
+    let best: RotateResult | null = null;
+    let bestDepth = directDepth;
     for (let dist = NUDGE_STEP; dist <= NUDGE_MAX; dist += NUDGE_STEP) {
         for (const [dx, dy] of NUDGE_DIRS) {
             const nx = x + dx * dist;
             const ny = y + dy * dist;
             const depth = wallDepth(map, nx, ny, toHeading, halfWidth, halfHeight);
+            if (depth <= 0.01) {
+                return { heading: toHeading, x: nx, y: ny };
+            }
             if (depth < bestDepth - 1e-6) {
                 bestDepth = depth;
                 best = { heading: toHeading, x: nx, y: ny };
-                if (depth <= 0.01) {
-                    return best;
-                }
             }
         }
     }
-    return best;
+    // 蹭不到完全空位，就用“比原地硬转更浅”的那个位置
+    return best || { heading: fromHeading, x, y };
 }
 
 /**
