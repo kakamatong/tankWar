@@ -2,16 +2,16 @@
 <packageDescription id="ugkqjlz9">
   <resources>
     <component id="qpmg8" name="CompTank.xml" path="/comp/" exported="true"/>
-    <image id="qpmg9" name="tank_1.png" path="/imgs/"/>
-    <image id="qpmga" name="tank_2.png" path="/imgs/"/>
-    <image id="qpmgb" name="tank_3.png" path="/imgs/"/>
-    <image id="qpmgc" name="tank_4.png" path="/imgs/"/>
-    <image id="qpmgd" name="tank_5.png" path="/imgs/"/>
-    <image id="qpmge" name="tank_6.png" path="/imgs/"/>
-    <image id="qpmgf" name="tank_7.png" path="/imgs/"/>
-    <image id="qpmgg" name="tank_8.png" path="/imgs/"/>
-    <image id="qpmgh" name="tank_9.png" path="/imgs/"/>
-    <image id="qpmgi" name="tank_10.png" path="/imgs/"/>
+    <image id="qpmg9" name="tank_1.png" path="/imgs/" exported="true"/>
+    <image id="qpmga" name="tank_2.png" path="/imgs/" exported="true"/>
+    <image id="qpmgb" name="tank_3.png" path="/imgs/" exported="true"/>
+    <image id="qpmgc" name="tank_4.png" path="/imgs/" exported="true"/>
+    <image id="qpmgd" name="tank_5.png" path="/imgs/" exported="true"/>
+    <image id="qpmge" name="tank_6.png" path="/imgs/" exported="true"/>
+    <image id="qpmgf" name="tank_7.png" path="/imgs/" exported="true"/>
+    <image id="qpmgg" name="tank_8.png" path="/imgs/" exported="true"/>
+    <image id="qpmgh" name="tank_9.png" path="/imgs/" exported="true"/>
+    <image id="qpmgi" name="tank_10.png" path="/imgs/" exported="true"/>
   </resources>
   <publish name="" genCode="true"/>
 </packageDescription>

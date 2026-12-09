@@ -167,6 +167,7 @@ export class CompGameMap extends FGUICompGameMap {
 
         this._selfView.setPose(this._self.x, this._self.y, this._self.heading);
         this._otherView.setPose(this._other.x, this._other.y, this._other.heading);
+        this.syncTankSkins();
 
         // 出生点在墙里会直接被卡死，先提示（地图数据换掉后可能发生）
         const wallMap = this.cubeMap ? this.cubeMap.map : null;
@@ -232,6 +233,7 @@ export class CompGameMap extends FGUICompGameMap {
         if (this._otherView) {
             this._otherView.setPose(this._other.x, this._other.y, this._other.heading);
         }
+        this.syncTankSkins();
         Logger.log("CompGameMap: 出生点",
             spawns.map((s) => `seat${s.seat}=(${s.row},${s.col})`).join(" "));
     }
@@ -634,6 +636,7 @@ export class CompGameMap extends FGUICompGameMap {
         this._bulletLifeMs = params.bulletLifeMs;
         this._teamFlags = (params.teamFlags || []).slice();
         this._friendlyFire = params.friendlyFire !== false;
+        this.syncTankSkins();
         const prevMaxHp = this._tankHp;
         this._tankHp = Math.max(1, params.tankHp || 1);
         // 配置可能晚于出生点：开局还没掉血时补成新上限，已经受伤则只更新上限
@@ -662,6 +665,20 @@ export class CompGameMap extends FGUICompGameMap {
     /** 子弹存活时间（毫秒） */
     public get bulletLifeMs(): number {
         return this._bulletLifeMs;
+    }
+
+    /**
+     * @method syncTankSkins
+     * @description 按当前座位队伍刷新两辆坦克的皮肤
+     * @private
+     */
+    private syncTankSkins(): void {
+        if (this._selfView) {
+            this._selfView.setTeam(this.getTeam(this._selfSeat));
+        }
+        if (this._otherView) {
+            this._otherView.setTeam(this.getTeam(this._otherSeat));
+        }
     }
 
     /**

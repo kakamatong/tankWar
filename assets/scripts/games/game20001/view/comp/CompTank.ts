@@ -28,12 +28,19 @@ import { Logger } from "@frameworks/utils/Utils";
 
 /** 贴图默认朝上，换算成数学角度（0 = 朝右）的偏移量 */
 const SKIN_ANGLE_OFFSET = 90;
+/** tank 包里的皮肤数量：tank_1.png ~ tank_10.png */
+const SKIN_COUNT = 10;
 
 /**
  * @class CompTank
  * @description 坦克显示对象：只管摆位、朝向，状态仍由战场组件推
  */
 export class CompTank extends FGUICompTank {
+    /** 当前队伍（0~15） */
+    private _team = 0;
+    /** 缺皮肤时只提示一次 */
+    private static _skinWarned = false;
+
     constructor() {
         super();
 
@@ -65,6 +72,34 @@ export class CompTank extends FGUICompTank {
     public setPose(x: number, y: number, heading: number): void {
         this.setPosition(Math.round(x), Math.round(y));
         this.rotation = heading * 180 / Math.PI + SKIN_ANGLE_OFFSET;
+    }
+
+    /**
+     * @method setTeam
+     * @description 按队伍切换坦克皮肤：team 0~9 对应 tank_1~tank_10，
+     *              超过 10 队时循环复用（16 队全唯一需要补 16 张图）。
+     * @param {number} team - 队伍 0~15
+     */
+    public setTeam(team: number): void {
+        this._team = Math.max(0, Math.min(15, Math.floor(team)));
+        const skinIndex = (this._team % SKIN_COUNT) + 1;
+        const skinName = "tank_" + skinIndex;
+        let url = fgui.UIPackage.getItemURL("tank", skinName);
+        if (!url) {
+            if (!CompTank._skinWarned) {
+                CompTank._skinWarned = true;
+                Logger.warn("CompTank: 缺少队伍皮肤 " + skinName + "，请重新发布 tank 包");
+            }
+            url = fgui.UIPackage.getItemURL("tank", "tank_1");
+        }
+        if (url && this.UI_LOADER_SKIN) {
+            this.UI_LOADER_SKIN.url = url;
+        }
+    }
+
+    /** 当前队伍 */
+    public get team(): number {
+        return this._team;
     }
 
     /** 坦克半宽（碰撞/边界用） */
