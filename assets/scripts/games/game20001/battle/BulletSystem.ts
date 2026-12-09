@@ -29,6 +29,8 @@ const WALL_EPSILON = 0.05;
 export interface CombatTank {
     /** 座位号 */
     seat: number;
+    /** 队伍 0~15 */
+    team: number;
     /** 车体中心 x */
     x: number;
     /** 车体中心 y */
@@ -60,6 +62,8 @@ export interface BulletParams {
     lifeMs: number;
     /** 最多回弹次数 */
     maxBounces: number;
+    /** 是否开启友方伤害；false 时子弹穿过自己和同队坦克 */
+    friendlyFire: boolean;
 }
 
 /** 单颗子弹状态 */
@@ -68,6 +72,8 @@ export interface BulletState {
     id: number;
     /** 发射者座位 */
     ownerSeat: number;
+    /** 发射者队伍（决定友方穿透） */
+    ownerTeam: number;
     /** 当前位置 */
     x: number;
     y: number;
@@ -178,7 +184,7 @@ export class BulletSystem {
                 continue;
             }
 
-            if (!this.advanceBullet(bullet, map, tanks, stepDistance, params.maxBounces, hits)) {
+            if (!this.advanceBullet(bullet, map, tanks, stepDistance, params.maxBounces, params.friendlyFire, hits)) {
                 this._bullets.splice(i, 1);
             }
         }
@@ -225,6 +231,7 @@ export class BulletSystem {
             this._bullets.push({
                 id: this._nextId++,
                 ownerSeat: tank.seat,
+                ownerTeam: tank.team,
                 x,
                 y,
                 dx: cos,
@@ -245,6 +252,7 @@ export class BulletSystem {
      * @param {CombatTank[]} tanks - 坦克列表
      * @param {number} distance - 本帧剩余位移
      * @param {number} maxBounces - 最大回弹次数
+     * @param {boolean} friendlyFire - 是否开启友方伤害
      * @param {BulletHit[]} hits - 命中事件收集
      * @returns {boolean} false 表示子弹应销毁
      * @private
@@ -255,6 +263,7 @@ export class BulletSystem {
         tanks: CombatTank[],
         distance: number,
         maxBounces: number,
+        friendlyFire: boolean,
         hits: BulletHit[],
     ): boolean {
         let remaining = distance;
@@ -272,8 +281,11 @@ export class BulletSystem {
             let tankDist: number | null = null;
             let hitTank: CombatTank | null = null;
             for (const tank of tanks) {
-                if (tank.seat === bullet.ownerSeat) {
-                    continue;
+                if (!friendlyFire) {
+                    // 关闭友伤：自己的子弹和同队子弹都穿过自己和友方
+                    if (tank.seat === bullet.ownerSeat || tank.team === bullet.ownerTeam) {
+                        continue;
+                    }
                 }
                 const hit = segmentHitsTank(
                     bullet.x, bullet.y, bullet.dx, bullet.dy, remaining,

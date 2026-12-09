@@ -174,6 +174,8 @@ export interface GameParams {
     tankHp: number;
     /** 每个座位的队伍，下标 = seat-1，队伍 0~15；未下发时为空数组 */
     teamFlags: number[];
+    /** 是否开启友方伤害；true 时自己的子弹可命中自己/友方 */
+    friendlyFire: boolean;
 }
 
 /**
@@ -181,26 +183,29 @@ export interface GameParams {
  * @description ver(1) + move(2) + turnX100(2) + bulletSpeed(2) + count(1) + cooldown(2) + life(2)
  *              ver 2 追加 tankHp(1)
  *              ver 3 再追加 teamCount(1) + teamCount * team(1)，team 取低 4 位（0~15）
+ *              ver 4 再追加 friendlyFire(1)
  *              ver 1 按默认 1 血、无队伍兼容
  */
 export function unpackGameConfig(payload: DataView): GameParams | null {
     const ver = payload.getUint8(0);
-    if (ver < 1 || ver > 3) {
+    if (ver < 1 || ver > 4) {
         return null;
     }
-    const minLen = ver >= 3 ? 14 : ver === 2 ? 13 : 12;
+    const minLen = ver >= 4 ? 15 : ver === 3 ? 14 : ver === 2 ? 13 : 12;
     if (payload.byteLength < minLen) {
         return null;
     }
 
     const teamCount = ver >= 3 ? payload.getUint8(13) : 0;
-    if (ver >= 3 && payload.byteLength < 14 + teamCount) {
+    const needLen = ver >= 4 ? 15 + teamCount : 14 + teamCount;
+    if (ver >= 3 && payload.byteLength < needLen) {
         return null;
     }
     const teamFlags: number[] = [];
     for (let i = 0; i < teamCount; i++) {
         teamFlags.push(payload.getUint8(14 + i) & 0x0f);
     }
+    const friendlyFire = ver >= 4 ? payload.getUint8(14 + teamCount) !== 0 : true;
 
     return {
         moveSpeed: payload.getUint16(1, false),
@@ -211,6 +216,7 @@ export function unpackGameConfig(payload: DataView): GameParams | null {
         bulletLifeMs: payload.getUint16(10, false),
         tankHp: ver >= 2 ? payload.getUint8(12) : 1,
         teamFlags,
+        friendlyFire,
     };
 }
 

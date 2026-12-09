@@ -16,12 +16,14 @@ function params(over: Partial<BulletParams> = {}): BulletParams {
         cooldownMs: 400,
         lifeMs: 2000,
         maxBounces: 3,
+        friendlyFire: true,
         ...over,
     };
 }
 
 function tank(over: Partial<CombatTank> = {}): CombatTank {
-    return { seat: 1, x: 720, y: 360, heading: 0, halfWidth: 22, halfHeight: 40, ...over };
+    const seat = over.seat ?? 1;
+    return { seat, team: Math.max(0, seat - 1), x: 720, y: 360, heading: 0, halfWidth: 22, halfHeight: 40, ...over };
 }
 
 function input(seat: number, buttons: number): FrameInput {
@@ -52,7 +54,7 @@ function input(seat: number, buttons: number): FrameInput {
 {
     const map = WallMap.createBorder();
     const sys = new BulletSystem();
-    const p = params({ maxActive: 5, cooldownMs: 0, lifeMs: 10000, maxBounces: 3 });
+    const p = params({ maxActive: 5, cooldownMs: 0, lifeMs: 10000, maxBounces: 3, friendlyFire: false });
     sys.step(map, [tank()], [input(1, 0x01)], p, DT);
     let bounced = false;
     for (let i = 0; i < 30; i++) {
@@ -68,7 +70,7 @@ function input(seat: number, buttons: number): FrameInput {
 {
     const map = WallMap.createBorder();
     const sys = new BulletSystem();
-    const p = params({ maxActive: 5, cooldownMs: 0, lifeMs: 20000, maxBounces: 3 });
+    const p = params({ maxActive: 5, cooldownMs: 0, lifeMs: 20000, maxBounces: 3, friendlyFire: false });
     sys.step(map, [tank()], [input(1, 0x01)], p, DT);
     let maxSeen = 0;
     for (let i = 0; i < 260; i++) {
@@ -119,12 +121,57 @@ function input(seat: number, buttons: number): FrameInput {
 {
     const map = WallMap.createBorder();
     const sys = new BulletSystem();
-    const p = params({ maxActive: 5, cooldownMs: 0, lifeMs: 10000, maxBounces: 3 });
+    const p = params({ maxActive: 5, cooldownMs: 0, lifeMs: 10000, maxBounces: 3, friendlyFire: false });
     sys.step(map, [tank()], [input(1, 0x01)], p, DT);
     for (let i = 0; i < 30; i++) {
         sys.step(map, [tank()], [], p, DT);
     }
     assert.equal(sys.countByOwner(1), 1, "回弹不销毁时名额仍被占用");
+}
+
+// 8. 友伤关闭：同队/自己子弹穿透友方
+{
+    const shooter = tank({ seat: 1, team: 0, x: 400, y: 360, heading: 0 });
+    const friend = tank({ seat: 2, team: 0, x: 560, y: 360, heading: 0 });
+    const sys = new BulletSystem();
+    const p = params({ maxActive: 5, cooldownMs: 0, lifeMs: 5000, friendlyFire: false });
+    const hits: BulletHit[] = [];
+    hits.push(...sys.step(null, [shooter, friend], [input(1, 0x01)], p, DT));
+    for (let i = 0; i < 6; i++) {
+        hits.push(...sys.step(null, [shooter, friend], [], p, DT));
+    }
+    assert.equal(hits.length, 0, "友伤关闭时不应命中同队");
+    assert.equal(sys.bullets.length, 1, "子弹应穿过同队继续飞");
+}
+
+// 9. 友伤开启：同队也能命中
+{
+    const shooter = tank({ seat: 1, team: 0, x: 400, y: 360, heading: 0 });
+    const friend = tank({ seat: 2, team: 0, x: 560, y: 360, heading: 0 });
+    const sys = new BulletSystem();
+    const p = params({ maxActive: 5, cooldownMs: 0, lifeMs: 5000, friendlyFire: true });
+    const hits: BulletHit[] = [];
+    hits.push(...sys.step(null, [shooter, friend], [input(1, 0x01)], p, DT));
+    for (let i = 0; i < 6 && sys.bullets.length > 0; i++) {
+        hits.push(...sys.step(null, [shooter, friend], [], p, DT));
+    }
+    assert.equal(hits.length, 1, "友伤开启时同队应被命中");
+    assert.equal(hits[0].targetSeat, 2, "命中目标应是队友");
+}
+
+// 10. 友伤关闭：不同队仍然命中
+{
+    const shooter = tank({ seat: 1, team: 0, x: 400, y: 360, heading: 0 });
+    const enemy = tank({ seat: 2, team: 1, x: 560, y: 360, heading: 0 });
+    const sys = new BulletSystem();
+    const p = params({ maxActive: 5, cooldownMs: 0, lifeMs: 5000, friendlyFire: false });
+    const hits: BulletHit[] = [];
+    hits.push(...sys.step(null, [shooter, enemy], [input(1, 0x01)], p, DT));
+    for (let i = 0; i < 6 && sys.bullets.length > 0; i++) {
+        hits.push(...sys.step(null, [shooter, enemy], [], p, DT));
+    }
+    assert.equal(hits.length, 1, "友伤关闭时不同队应被命中");
+    assert.equal(hits[0].targetSeat, 2, "命中目标应是敌人");
 }
 
 console.log("BulletSystem harness: PASS");

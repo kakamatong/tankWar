@@ -90,6 +90,8 @@ export class CompGameMap extends FGUICompGameMap {
     private _tankHp = 1;
     /** 每个座位的队伍，下标 = seat-1，队伍 0~15 */
     private _teamFlags: number[] = [];
+    /** 是否开启友方伤害（默认开启） */
+    private _friendlyFire = true;
     /** 是否已经应用过出生点（防止 GAME_CONFIG 晚到把已扣的血量重置） */
     private _spawned = false;
 
@@ -272,6 +274,7 @@ export class CompGameMap extends FGUICompGameMap {
         if (this._self.alive) {
             tanks.push({
                 seat: this._selfSeat,
+                team: this.getTeam(this._selfSeat),
                 x: this._self.x,
                 y: this._self.y,
                 heading: this._self.heading,
@@ -282,6 +285,7 @@ export class CompGameMap extends FGUICompGameMap {
         if (this._other.alive) {
             tanks.push({
                 seat: this._otherSeat,
+                team: this.getTeam(this._otherSeat),
                 x: this._other.x,
                 y: this._other.y,
                 heading: this._other.heading,
@@ -300,6 +304,7 @@ export class CompGameMap extends FGUICompGameMap {
             cooldownMs: this._bulletCooldownMs,
             lifeMs: this._bulletLifeMs,
             maxBounces: BULLET_MAX_BOUNCES,
+            friendlyFire: this._friendlyFire,
         };
         const hits = this._bullets.step(this.cubeMap ? this.cubeMap.map : null, tanks, inputs, params, dt);
         for (const hit of hits) {
@@ -628,6 +633,7 @@ export class CompGameMap extends FGUICompGameMap {
         this._bulletCooldownMs = params.bulletCooldownMs;
         this._bulletLifeMs = params.bulletLifeMs;
         this._teamFlags = (params.teamFlags || []).slice();
+        this._friendlyFire = params.friendlyFire !== false;
         const prevMaxHp = this._tankHp;
         this._tankHp = Math.max(1, params.tankHp || 1);
         // 配置可能晚于出生点：开局还没掉血时补成新上限，已经受伤则只更新上限
