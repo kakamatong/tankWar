@@ -7,14 +7,17 @@
  *   与 CompCubeMap 一致：格子 120px，原点在地图左上角，
  *   V(c, r) 是 x = c*120 的竖线段，H(c, r) 是 y = r*120 的横线段。
  *
- * ── 坦克形状 ───────────────────────────────────────────────────────
- *   坦克 44×80，不是圆。这里用「沿车身方向排 3 个圆」近似：
- *     前 / 中 / 后三个圆，半径 = 半宽，圆心沿车头方向偏移 ±(半高 - 半径)
- *   这样长边不会穿墙，短边也不过紧，且计算量小（每个圆只做点到线段距离）。
+ * ── 坦克形状：旋转矩形（OBB）───────────────────────────────────────
+ *   早期用「三个圆」近似车体，拐角处会漏掉矩形的四个角，
+ *   斜着贴墙时车角会明显插进墙里。现在改成精确的矩形判定：
+ *     1. 把墙线段转到坦克本地坐标（车头 = +u，车身左侧 = +v）
+ *     2. 线段 vs 矩形求交（Liang-Barsky）
+ *     3. 不相交时取「矩形四角到线段」和「线段端点到矩形」的最小距离
+ *   判定距离 <= 墙半厚即碰撞。162 条边 × 6 次距离计算，30Hz 完全够用。
  *
  * ── 墙体厚度 ───────────────────────────────────────────────────────
- *   粗线 16px、细线 8px，按「线段 + 半厚」的胶囊处理，
- *   所以贴墙时视觉上不会陷进线里。
+ *   粗线 16px、细线 8px，按「线段 + 半厚」处理，
+ *   贴墙时视觉上不会陷进线里。
  */
 
 import { WallMap, WallStyle } from "./WallMap";
@@ -108,44 +111,120 @@ export function pointSegmentDistance(
 }
 
 /**
- * @function circleHitsWalls
- * @description 圆是否碰到任意墙面
+ * @function pointRectDistance
+ * @description 本地坐标下点到轴对齐矩形的距离（内部返回 0）
  */
-export function circleHitsWalls(map: WallMap, x: number, y: number, radius: number): boolean {
-    for (const seg of getSegments(map)) {
-        // 快速剔除：线段包围盒扩大 radius 后仍不相交就跳过
-        if (x + radius < Math.min(seg.x1, seg.x2) - seg.half ||
-            x - radius > Math.max(seg.x1, seg.x2) + seg.half ||
-            y + radius < Math.min(seg.y1, seg.y2) - seg.half ||
-            y - radius > Math.max(seg.y1, seg.y2) + seg.half) {
-            continue;
+function pointRectDistance(px: number, py: number, halfU: number, halfV: number): number {
+    const du = Math.max(Math.abs(px) - halfU, 0);
+    const dv = Math.max(Math.abs(py) - halfV, 0);
+    return Math.sqrt(du * du + dv * dv);
+}
+
+/**
+ * @function segmentIntersectsRect
+ * @description 本地坐标下线段与矩形是否相交（Liang-Barsky 裁剪）
+ */
+function segmentIntersectsRect(
+    u1: number, v1: number, u2: number, v2: number,
+    halfU: number, halfV: number,
+): boolean {
+    let t0 = 0;
+    let t1 = 1;
+    const du = u2 - u1;
+    const dv = v2 - v1;
+
+    const clip = (p: number, q: number): boolean => {
+        if (p === 0) {
+            return q >= 0;
         }
-        if (pointSegmentDistance(x, y, seg.x1, seg.y1, seg.x2, seg.y2) <= radius + seg.half) {
-            return true;
+        const r = q / p;
+        if (p < 0) {
+            if (r > t1) {
+                return false;
+            }
+            if (r > t0) {
+                t0 = r;
+            }
+        } else {
+            if (r < t0) {
+                return false;
+            }
+            if (r < t1) {
+                t1 = r;
+            }
         }
+        return true;
+    };
+
+    if (!clip(-du, u1 + halfU)) return false;
+    if (!clip(du, halfU - u1)) return false;
+    if (!clip(-dv, v1 + halfV)) return false;
+    if (!clip(dv, halfV - v1)) return false;
+    return true;
+}
+
+/**
+ * @function rectSegmentsHit
+ * @description 旋转矩形（坦克）与一条墙线段的碰撞判定
+ * @param x,y 矩形中心
+ * @param heading 车头朝向（弧度）
+ * @param halfWidth 车宽的一半（本地 v 方向）
+ * @param halfHeight 车长的一半（本地 u 方向）
+ */
+function rectHitsSegment(
+    x: number, y: number, heading: number,
+    halfWidth: number, halfHeight: number,
+    seg: WallSegment,
+): boolean {
+    const cos = Math.cos(heading);
+    const sin = Math.sin(heading);
+
+    // 世界 → 本地：u = 前方向，v = 侧方向
+    const toLocal = (px: number, py: number): { u: number; v: number } => {
+        const dx = px - x;
+        const dy = py - y;
+        return { u: dx * cos + dy * sin, v: -dx * sin + dy * cos };
+    };
+
+    const a = toLocal(seg.x1, seg.y1);
+    const b = toLocal(seg.x2, seg.y2);
+
+    // 相交（考虑墙厚：把矩形外扩 half 后求交，等价于线段与胶囊相交的保守判定）
+    if (segmentIntersectsRect(a.u, a.v, b.u, b.v, halfHeight + seg.half, halfWidth + seg.half)) {
+        return true;
     }
-    return false;
+
+    // 不相交：取四角到线段的距离，以及线段端点到矩形的距离
+    let best = Math.min(
+        pointSegmentDistance(halfHeight, halfWidth, a.u, a.v, b.u, b.v),
+        pointSegmentDistance(halfHeight, -halfWidth, a.u, a.v, b.u, b.v),
+        pointSegmentDistance(-halfHeight, halfWidth, a.u, a.v, b.u, b.v),
+        pointSegmentDistance(-halfHeight, -halfWidth, a.u, a.v, b.u, b.v),
+        pointRectDistance(a.u, a.v, halfHeight, halfWidth),
+        pointRectDistance(b.u, b.v, halfHeight, halfWidth),
+    );
+    return best <= seg.half;
 }
 
 /**
  * @function tankBlocked
- * @description 坦克在 (x,y,heading) 是否与墙重叠（三圆近似）
+ * @description 坦克（旋转矩形）在 (x,y,heading) 是否与墙重叠
  */
 export function tankBlocked(
     map: WallMap,
     x: number, y: number, heading: number,
     halfWidth: number, halfHeight: number,
 ): boolean {
-    const radius = halfWidth;
-    const offset = Math.max(0, halfHeight - radius);
-    const cos = Math.cos(heading);
-    const sin = Math.sin(heading);
-
-    // 前 / 中 / 后
-    for (let i = -1; i <= 1; i++) {
-        const cx = x + cos * offset * i;
-        const cy = y + sin * offset * i;
-        if (circleHitsWalls(map, cx, cy, radius)) {
+    const radius = Math.sqrt(halfWidth * halfWidth + halfHeight * halfHeight);
+    for (const seg of getSegments(map)) {
+        // 粗剔除：线段包围盒与坦克外接圆不相交
+        if (x + radius < Math.min(seg.x1, seg.x2) - seg.half ||
+            x - radius > Math.max(seg.x1, seg.x2) + seg.half ||
+            y + radius < Math.min(seg.y1, seg.y2) - seg.half ||
+            y - radius > Math.max(seg.y1, seg.y2) + seg.half) {
+            continue;
+        }
+        if (rectHitsSegment(x, y, heading, halfWidth, halfHeight, seg)) {
             return true;
         }
     }
@@ -163,7 +242,6 @@ export interface MoveResult {
 /**
  * @function moveWithCollision
  * @description 带滑墙的位移：先整体试，不行再拆成 x / y 两个方向
- *              拆轴滑动是游戏里最常用的做法，手感好且可复现。
  */
 export function moveWithCollision(
     map: WallMap,
@@ -193,9 +271,25 @@ export function moveWithCollision(
 }
 
 /**
+ * @function tryRotate
+ * @description 原地转向：新角度会撞墙就保持原角度
+ *              （否则转弯时车角会扫进墙里）
+ */
+export function tryRotate(
+    map: WallMap,
+    x: number, y: number,
+    fromHeading: number, toHeading: number,
+    halfWidth: number, halfHeight: number,
+): number {
+    if (tankBlocked(map, x, y, toHeading, halfWidth, halfHeight)) {
+        return fromHeading;
+    }
+    return toHeading;
+}
+
+/**
  * @function segmentHitsWalls
  * @description 线段（子弹轨迹）是否撞墙，撞到返回最近的命中点
- *              子弹用点处理，命中判定 = 线段到墙线段的距离 <= 墙半厚
  */
 export function segmentHitsWalls(
     map: WallMap,
@@ -220,7 +314,6 @@ export function segmentHitsWalls(
 /**
  * @function segmentSegmentHit
  * @description 两线段相交参数 t（0~1），不相交返回 null
- *              用叉积判断，纯整数/浮点运算，无分支随机性
  */
 function segmentSegmentHit(
     x1: number, y1: number, x2: number, y2: number,

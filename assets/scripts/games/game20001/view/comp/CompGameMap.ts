@@ -21,7 +21,7 @@ import { FGUI_PACKAGE } from "@datacenter/PackageConfig";
 import "./CompCubeMap";
 import { CompCubeMap } from "./CompCubeMap";
 import { CompTank } from "./CompTank";
-import { moveWithCollision, tankBlocked } from "@game20001/map/WallCollision";
+import { moveWithCollision, tankBlocked, tryRotate } from "@game20001/map/WallCollision";
 
 /** FGUI 资源所在 bundle */
 const FGUI_BUNDLE = "fgui";
@@ -192,13 +192,31 @@ export class CompGameMap extends FGUICompGameMap {
             return;
         }
 
+        const halfW = this._selfView ? this._selfView.halfWidth : TANK_HALF_W;
+        const halfH = this._selfView ? this._selfView.halfHeight : TANK_HALF_H;
+        // 显示对象的 pivot 不在几何中心（0.56），碰撞要按中心算，这里补上偏差
+        const pivotOffset = this._selfView ? (this._selfView.pivotY - 0.5) * this._selfView.height : 0;
+        const wallMap = this.cubeMap ? this.cubeMap.map : null;
+
+        // 当前车体中心（世界坐标）
+        let cx = state.x + Math.cos(state.heading) * pivotOffset;
+        let cy = state.y + Math.sin(state.heading) * pivotOffset;
+
         // 前进：车头朝摇杆方向；后退：车尾朝摇杆方向
         const targetHeading = gear >= 0 ? steerAngle : steerAngle + Math.PI;
         let diff = targetHeading - state.heading;
         while (diff > Math.PI) diff -= Math.PI * 2;
         while (diff < -Math.PI) diff += Math.PI * 2;
         const maxTurn = TURN_SPEED * dt;
-        state.heading += Math.max(-maxTurn, Math.min(maxTurn, diff));
+        let nextHeading = state.heading + Math.max(-maxTurn, Math.min(maxTurn, diff));
+
+        // 转向也要过碰撞：原地转进墙里就保持原朝向
+        if (wallMap) {
+            nextHeading = tryRotate(wallMap, cx, cy, state.heading, nextHeading, halfW, halfH);
+        }
+        state.heading = nextHeading;
+        cx = state.x + Math.cos(state.heading) * pivotOffset;
+        cy = state.y + Math.sin(state.heading) * pivotOffset;
 
         const speed = throttle > MOVE_THRESHOLD
             ? MAX_SPEED * (throttle - MOVE_THRESHOLD) / (1 - MOVE_THRESHOLD) * (gear >= 0 ? 1 : -1)
@@ -207,20 +225,22 @@ export class CompGameMap extends FGUICompGameMap {
 
         if (state.moving) {
             const step = speed * dt;
-            const halfW = this._selfView ? this._selfView.halfWidth : TANK_HALF_W;
-            const halfH = this._selfView ? this._selfView.halfHeight : TANK_HALF_H;
             const dx = Math.cos(state.heading) * step;
             const dy = Math.sin(state.heading) * step;
 
             // 墙线碰撞：先试整步，撞了就沿墙滑；没有地图时退化成纯边界
-            let nx = state.x + dx;
-            let ny = state.y + dy;
-            const wallMap = this.cubeMap ? this.cubeMap.map : null;
+            let nx = cx + dx;
+            let ny = cy + dy;
             if (wallMap) {
-                const moved = moveWithCollision(wallMap, state.x, state.y, state.heading, dx, dy, halfW, halfH);
+                const moved = moveWithCollision(wallMap, cx, cy, state.heading, dx, dy, halfW, halfH);
                 nx = moved.x;
                 ny = moved.y;
             }
+            cx = nx;
+            cy = ny;
+            // 中心 → 显示位置（pivot 点）
+            nx = cx - Math.cos(state.heading) * pivotOffset;
+            ny = cy - Math.sin(state.heading) * pivotOffset;
             state.x = Math.round(Math.min(this.width - halfW, Math.max(halfW, nx)));
             state.y = Math.round(Math.min(this.height - halfH, Math.max(halfH, ny)));
         }
