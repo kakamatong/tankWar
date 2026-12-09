@@ -20,6 +20,7 @@ import { PackageManager } from "@frameworks/PackageManager";
 import { FGUI_PACKAGE } from "@datacenter/PackageConfig";
 import "./CompCubeMap";
 import { CELL_SIZE, CompCubeMap } from "./CompCubeMap";
+import { WallMap } from "@game20001/map/WallMap";
 import { CompTank } from "./CompTank";
 import { moveWithCollision, obbOverlap, tankBlocked, tryRotate } from "@game20001/map/WallCollision";
 
@@ -230,6 +231,39 @@ export class CompGameMap extends FGUICompGameMap {
         this.syncTank(this._otherView, this._other);
     }
 
+    /** 蹭位方向：八方向单位向量 */
+    private static readonly NUDGE_DIRS: Array<[number, number]> = [
+        [1, 0], [-1, 0], [0, 1], [0, -1],
+        [0.7071, 0.7071], [0.7071, -0.7071], [-0.7071, 0.7071], [-0.7071, -0.7071],
+    ];
+
+    /**
+     * @method findPoseClearOfTank
+     * @description 找一个「不碰墙、也不碰另一辆车」的相近位置（最多挪 12px）
+     * @private
+     */
+    private findPoseClearOfTank(
+        wallMap: WallMap | null,
+        cx: number, cy: number, heading: number,
+        otherCx: number, otherCy: number, otherHeading: number,
+        halfW: number, halfH: number,
+    ): { x: number; y: number } | null {
+        for (let dist = 2; dist <= 12; dist += 2) {
+            for (const [dx, dy] of CompGameMap.NUDGE_DIRS) {
+                const nx = cx + dx * dist;
+                const ny = cy + dy * dist;
+                if (wallMap && tankBlocked(wallMap, nx, ny, heading, halfW, halfH)) {
+                    continue;
+                }
+                if (!obbOverlap(nx, ny, heading, halfW, halfH,
+                    otherCx, otherCy, otherHeading, halfW, halfH)) {
+                    return { x: nx, y: ny };
+                }
+            }
+        }
+        return null;
+    }
+
     /**
      * @method syncTank
      * @description 把状态刷到显示对象上
@@ -284,15 +318,24 @@ export class CompGameMap extends FGUICompGameMap {
             state.heading = nextHeading;
         }
 
-        // 车身也不能转到别人身上：转完与另一辆重叠就退回原朝向
+        // 车身也不能转到别人身上：
+        // 先试着往八方向蹭开一点再转，实在不行才退回原朝向。
+        // （直接禁止转向会导致两车顶住时彻底转不动）
         const otherForRotate = state === this._self ? this._other : this._self;
         const otherRotCx = otherForRotate.x + Math.cos(otherForRotate.heading) * pivotOffset;
         const otherRotCy = otherForRotate.y + Math.sin(otherForRotate.heading) * pivotOffset;
         if (obbOverlap(cx, cy, state.heading, halfW, halfH,
             otherRotCx, otherRotCy, otherForRotate.heading, halfW, halfH)) {
-            state.heading = prevHeading;
-            cx = prevCx;
-            cy = prevCy;
+            const free = this.findPoseClearOfTank(wallMap, cx, cy, state.heading,
+                otherRotCx, otherRotCy, otherForRotate.heading, halfW, halfH);
+            if (free) {
+                cx = free.x;
+                cy = free.y;
+            } else {
+                state.heading = prevHeading;
+                cx = prevCx;
+                cy = prevCy;
+            }
         }
 
         // 转向可能把车蹭开几像素，先回写一次（只转向不前进时也要生效）
