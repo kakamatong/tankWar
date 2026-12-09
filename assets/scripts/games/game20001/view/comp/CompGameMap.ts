@@ -210,13 +210,19 @@ export class CompGameMap extends FGUICompGameMap {
         const maxTurn = TURN_SPEED * dt;
         let nextHeading = state.heading + Math.max(-maxTurn, Math.min(maxTurn, diff));
 
-        // 转向也要过碰撞：原地转进墙里就保持原朝向
+        // 转向也要过碰撞：转不动时允许先蹭开几像素，别让贴墙的坦克卡死
         if (wallMap) {
-            nextHeading = tryRotate(wallMap, cx, cy, state.heading, nextHeading, halfW, halfH);
+            const rot = tryRotate(wallMap, cx, cy, state.heading, nextHeading, halfW, halfH);
+            state.heading = rot.heading;
+            cx = rot.x;
+            cy = rot.y;
+        } else {
+            state.heading = nextHeading;
         }
-        state.heading = nextHeading;
-        cx = state.x + Math.cos(state.heading) * pivotOffset;
-        cy = state.y + Math.sin(state.heading) * pivotOffset;
+
+        // 转向可能把车蹭开几像素，先回写一次（只转向不前进时也要生效）
+        state.x = cx - Math.cos(state.heading) * pivotOffset;
+        state.y = cy - Math.sin(state.heading) * pivotOffset;
 
         const speed = throttle > MOVE_THRESHOLD
             ? MAX_SPEED * (throttle - MOVE_THRESHOLD) / (1 - MOVE_THRESHOLD) * (gear >= 0 ? 1 : -1)
@@ -238,11 +244,15 @@ export class CompGameMap extends FGUICompGameMap {
             }
             cx = nx;
             cy = ny;
-            // 中心 → 显示位置（pivot 点）
-            nx = cx - Math.cos(state.heading) * pivotOffset;
-            ny = cy - Math.sin(state.heading) * pivotOffset;
-            state.x = Math.round(Math.min(this.width - halfW, Math.max(halfW, nx)));
-            state.y = Math.round(Math.min(this.height - halfH, Math.max(halfH, ny)));
+            // 中心 → 显示位置（pivot 点）；保留小数，避免取整把坦克挤进墙里
+            state.x = cx - Math.cos(state.heading) * pivotOffset;
+            state.y = cy - Math.sin(state.heading) * pivotOffset;
+        }
+
+        // 没有墙数据时（兜底外框图之外）仍然限制在地图范围内
+        if (!wallMap) {
+            state.x = Math.min(this.width - halfW, Math.max(halfW, state.x));
+            state.y = Math.min(this.height - halfH, Math.max(halfH, state.y));
         }
     }
 

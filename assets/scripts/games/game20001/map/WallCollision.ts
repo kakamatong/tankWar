@@ -28,6 +28,8 @@ export const CELL_SIZE = 120;
 const THICK_HALF = 8;
 /** 细线视觉宽度 8px → 半厚 4 */
 const THIN_HALF = 4;
+/** 碰撞皮厚：允许压进墙面 2px，避免贴着墙时转不动/卡死 */
+const SKIN = 2;
 
 /** 一条墙线段：x1,y1 → x2,y2，half 为半厚 */
 export interface WallSegment {
@@ -215,6 +217,8 @@ export function tankBlocked(
     x: number, y: number, heading: number,
     halfWidth: number, halfHeight: number,
 ): boolean {
+    const effW = Math.max(1, halfWidth - SKIN);
+    const effH = Math.max(1, halfHeight - SKIN);
     const radius = Math.sqrt(halfWidth * halfWidth + halfHeight * halfHeight);
     for (const seg of getSegments(map)) {
         // 粗剔除：线段包围盒与坦克外接圆不相交
@@ -224,7 +228,7 @@ export function tankBlocked(
             y - radius > Math.max(seg.y1, seg.y2) + seg.half) {
             continue;
         }
-        if (rectHitsSegment(x, y, heading, halfWidth, halfHeight, seg)) {
+        if (rectHitsSegment(x, y, heading, effW, effH, seg)) {
             return true;
         }
     }
@@ -270,21 +274,48 @@ export function moveWithCollision(
     return { x, y, blocked: true };
 }
 
+/** 转向结果 */
+export interface RotateResult {
+    heading: number;
+    x: number;
+    y: number;
+}
+
+/** 转向被卡时尝试的平移量（像素） */
+const NUDGE_STEP = 2;
+const NUDGE_MAX = 8;
+/** 八方向单位向量 */
+const NUDGE_DIRS: Array<[number, number]> = [
+    [1, 0], [-1, 0], [0, 1], [0, -1],
+    [0.7071, 0.7071], [0.7071, -0.7071], [-0.7071, 0.7071], [-0.7071, -0.7071],
+];
+
 /**
  * @function tryRotate
- * @description 原地转向：新角度会撞墙就保持原角度
- *              （否则转弯时车角会扫进墙里）
+ * @description 原地转向：新角度会撞墙时，先尝试往周围挪 2~8px 再转，
+ *              实在转不了才保持原朝向。
+ *              —— 直接禁止转向会让贴墙的坦克"卡死转不动"，手感很差。
  */
 export function tryRotate(
     map: WallMap,
     x: number, y: number,
     fromHeading: number, toHeading: number,
     halfWidth: number, halfHeight: number,
-): number {
-    if (tankBlocked(map, x, y, toHeading, halfWidth, halfHeight)) {
-        return fromHeading;
+): RotateResult {
+    if (!tankBlocked(map, x, y, toHeading, halfWidth, halfHeight)) {
+        return { heading: toHeading, x, y };
     }
-    return toHeading;
+
+    for (let dist = NUDGE_STEP; dist <= NUDGE_MAX; dist += NUDGE_STEP) {
+        for (const [dx, dy] of NUDGE_DIRS) {
+            const nx = x + dx * dist;
+            const ny = y + dy * dist;
+            if (!tankBlocked(map, nx, ny, toHeading, halfWidth, halfHeight)) {
+                return { heading: toHeading, x: nx, y: ny };
+            }
+        }
+    }
+    return { heading: fromHeading, x, y };
 }
 
 /**
