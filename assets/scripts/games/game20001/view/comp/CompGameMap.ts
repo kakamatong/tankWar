@@ -561,12 +561,24 @@ export class CompGameMap extends FGUICompGameMap {
         };
         const beforeCount = this._bullets.bullets.length;
         const fireSeats = entries.filter((e) => (e.buttons & 0x01) !== 0).map((e) => e.seat);
+        // [dbg] 开火座位在本地是否有可用的坦克（没有的话 step 里根本不会走开火分支）
+        if (fireSeats.length > 0) {
+            const missing = fireSeats.filter((s) => {
+                const st = this.tankState(s);
+                return !st || !st.alive;
+            });
+            if (missing.length > 0) {
+                Logger.warn("[dbg] fire tank missing/dead seats=", missing.join(","),
+                    "alive=", fireSeats.map((s) => `${s}:${this.tankState(s) ? this.tankState(s)!.alive : "nil"}`).join("|"));
+            }
+        }
         const hits = this._bullets.step(this.cubeMap ? this.cubeMap.map : null, tanks, inputs, params, dt);
         // [dbg] 临时日志：有开火输入但子弹数没增加，说明 spawn 被挡（冷却/上限/炮口卡墙）
         if (fireSeats.length > 0 && this._bullets.bullets.length <= beforeCount) {
             Logger.warn("[dbg] spawn failed seats=", fireSeats.join(","),
                 "cd=", fireSeats.map((s) => `${s}:${Math.round(this._bullets.getCooldown(s))}`).join("|"),
-                "count=", this._bullets.bullets.length);
+                "own=", fireSeats.map((s) => `${s}:${this._bullets.countByOwner(s)}`).join("|"),
+                "total=", this._bullets.bullets.length);
         }
         for (const hit of hits) {
             this.applyDamage(hit.targetSeat, 1);
@@ -879,9 +891,14 @@ export class CompGameMap extends FGUICompGameMap {
         Logger.log("CompGameMap: 应用玩法参数", JSON.stringify(params));
     }
 
-    /** 当前场上子弹数（调试用） */
-    public get bulletCount(): number {
+    /** 当前场上子弹数（调试用，别和配置上限 bulletCount 混淆） */
+    public get bulletTotal(): number {
         return this._bullets.bullets.length;
+    }
+
+    /** 某座位在场子弹数（调试用） */
+    public bulletsByOwner(seat: number): number {
+        return this._bullets.countByOwner(seat);
     }
 
     /** 子弹速度（像素/秒） */

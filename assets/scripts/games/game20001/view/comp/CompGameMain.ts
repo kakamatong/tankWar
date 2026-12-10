@@ -364,11 +364,12 @@ export class CompGameMain extends FGUICompGameMain {
                 if (entries.some((e) => (e.buttons & BTN_FIRE) !== 0)) {
                     Logger.warn("[dbg] FRAME fire frame=", frame, "entries=",
                         entries.map((e) => `${e.seat}:${e.buttons}`).join("|"),
-                        "bulletsBefore=", this._map.bulletCount, "t=", Date.now());
+                        "totalBefore=", this._map.bulletTotal, "t=", Date.now());
                 }
                 this._map.stepCombat(entries, dt);
                 if (frame % 30 === 0) {
-                    Logger.warn("[dbg] tick frame=", frame, "bullets=", this._map.bulletCount,
+                    Logger.warn("[dbg] tick frame=", frame, "bullets=", this._map.bulletTotal,
+                        "own1=", this._map.bulletsByOwner(1), "own2=", this._map.bulletsByOwner(2),
                         "lastSnap=", this._lastSnapshotFrame, "t=", Date.now());
                 }
 
