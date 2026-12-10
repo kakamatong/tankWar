@@ -47,7 +47,21 @@ export class UdpTransport implements ITransport {
         });
 
         this._connected = true;
-        handlers.onOpen();
+
+        // bind() 是异步的：太早 send 在真机上会直接丢包（甚至抛错）。
+        // 优先等 onListening 回调，没有再兜底一个短定时器。
+        let opened = false;
+        const open = () => {
+            if (opened) {
+                return;
+            }
+            opened = true;
+            handlers.onOpen();
+        };
+        if (typeof udp.onListening === "function") {
+            udp.onListening(open);
+        }
+        setTimeout(open, 300);
     }
 
     send(data: ArrayBuffer): void {

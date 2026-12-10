@@ -50,6 +50,10 @@ const PING_INTERVAL_MS_WS = 2000;
 const RTT_SMOOTH = 0.2;
 /** 未回包的心跳最多保留多久（毫秒），超时丢弃避免堆积 */
 const PING_PENDING_TTL = 10000;
+/** HELLO 重发间隔：UDP 会丢包，握手必须有重试 */
+const HELLO_RETRY_INTERVAL_MS = 400;
+/** HELLO 最大重试次数（约 4 秒） */
+const HELLO_MAX_ATTEMPTS = 10;
 
 /**
  * @class FrameSyncClient
@@ -71,6 +75,10 @@ export class FrameSyncClient {
 
     private _inputTimer: ReturnType<typeof setInterval> | null = null;
     private _pingTimer: ReturnType<typeof setInterval> | null = null;
+    /** HELLO 重发定时器（UDP 会丢包，握手必须重试） */
+    private _helloTimer: ReturnType<typeof setInterval> | null = null;
+    /** 已发送 HELLO 次数 */
+    private _helloAttempts = 0;
 
     /** 已发出、等待 PONG 的心跳：seq -> 发出时间 */
     private _pendingPings: Map<number, number> = new Map();
@@ -95,7 +103,7 @@ export class FrameSyncClient {
      */
     connect(): void {
         this._transport.connect(this._options.transport, {
-            onOpen: () => this.sendHello(),
+            onOpen: () => this.startHello(),
             onClose: () => this.stop(),
             onError: (error) => {
                 Logger.error("FrameSync transport error", error);
@@ -106,15 +114,52 @@ export class FrameSyncClient {
     }
 
     /**
+     * @method startHello
+     * @description 发送 HELLO 并在未收到 ACK 前重试（UDP 会丢包）
+     * @private
+     */
+    private startHello(): void {
+        this.stopHello();
+        this._helloAttempts = 0;
+        this.sendHello();
+        this._helloTimer = setInterval(() => {
+            if (this._ready) {
+                this.stopHello();
+                return;
+            }
+            if (this._helloAttempts >= HELLO_MAX_ATTEMPTS) {
+                this.stopHello();
+                Logger.error("FrameSync HELLO 超时，未收到 HELLO_ACK");
+                this._options.onError(new Error("hello timeout"));
+                return;
+            }
+            this.sendHello();
+        }, HELLO_RETRY_INTERVAL_MS);
+    }
+
+    /**
+     * @method stopHello
+     * @description 停止 HELLO 重发
+     * @private
+     */
+    private stopHello(): void {
+        if (this._helloTimer) {
+            clearInterval(this._helloTimer);
+            this._helloTimer = null;
+        }
+    }
+
+    /**
      * @method sendHello
      * @description 发送 HELLO，请求 sid / seat / 当前帧
      * @private
      */
     private sendHello(): void {
+        this._helloAttempts++;
         const payload = packHello(this._options.gameid, this._options.roomId, this._options.userid, this._options.token);
         const packet = concat(packHeader(CMD.HELLO, ZERO_SID, 0), payload);
         this._transport.send(packet);
-        Logger.log("FrameSync HELLO sent");
+        Logger.log("FrameSync HELLO sent", this._helloAttempts);
     }
 
     /**
@@ -134,6 +179,7 @@ export class FrameSyncClient {
             if (!ack) {
                 return;
             }
+            this.stopHello();
             this._sid = header.sid;
             this._seat = ack.seat;
             this._serverFrame = ack.frame;
@@ -290,6 +336,7 @@ export class FrameSyncClient {
      */
     stop(): void {
         this._ready = false;
+        this.stopHello();
         this.stopLoops();
         this._pendingPings.clear();
         this._transport.close();
