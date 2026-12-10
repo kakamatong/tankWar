@@ -415,6 +415,8 @@ export interface GameSnapshot {
     frame: number;
     tanks: SnapshotTank[];
     bullets: SnapshotBullet[];
+    /** 服务端状态哈希，应用快照后本地校验 */
+    stateHash: number;
 }
 
 /**
@@ -473,7 +475,11 @@ export function unpackSnapshot(payload: DataView): GameSnapshot | null {
         offset += 19;
     }
 
-    return { frame, tanks, bullets };
+    if (payload.byteLength < offset + 2) {
+        return null;
+    }
+    const stateHash = payload.getUint16(offset, false);
+    return { frame, tanks, bullets, stateHash };
 }
 
 /**

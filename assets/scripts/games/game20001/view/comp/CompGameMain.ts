@@ -55,8 +55,6 @@ export class CompGameMain extends FGUICompGameMain {
     private _pending = new Map<number, { buttons: number; aim: number }>();
     /** 是否已拿到地图（没拿到不跑逻辑，避免用空地图推进） */
     private _mapReady = false;
-    /** 最近帧的本地状态哈希（frame -> CRC16） */
-    private _frameHashes = new Map<number, number>();
     /** 最近应用的服务端快照帧 */
     private _lastSnapshotFrame = -1;
 
@@ -186,7 +184,11 @@ export class CompGameMain extends FGUICompGameMain {
                 }
                 this._map.applySnapshot(snapshot);
                 this._lastSnapshotFrame = snapshot.frame;
-                this._frameHashes.set(snapshot.frame, this._map.getStateHash(snapshot.frame));
+                const localHash = this._map.getStateHash(snapshot.frame);
+                if (snapshot.stateHash && localHash !== snapshot.stateHash) {
+                    Logger.warn("FrameSync 快照哈希不一致 frame=", snapshot.frame,
+                        "server=", snapshot.stateHash, "local=", localHash);
+                }
                 this._lastFrame = Math.max(this._lastFrame, snapshot.frame);
                 this._confirmed = this._map.getSelfSnapshot();
 
@@ -204,14 +206,6 @@ export class CompGameMain extends FGUICompGameMain {
                             this._map.stepSelfFromAim(input.aim, input.buttons, STEP_INTERVAL_MS / 1000);
                         }
                     }
-                }
-            },
-            onStateHash: (frame, hash) => {
-                const local = this._frameHashes.get(frame);
-                if (local !== undefined && local !== hash) {
-                    Logger.warn("FrameSync 状态哈希不一致 frame=", frame, "server=", hash, "local=", local,
-                        "snapFrame=", this._lastSnapshotFrame, "text=", this._map.getStateHashText(frame));
-                    client.requestSnapshot();
                 }
             },
             onSpawn: (spawns) => {
@@ -273,15 +267,6 @@ export class CompGameMain extends FGUICompGameMain {
 
                 // ── 战斗：用本帧确认后的坦克位置推进子弹 ────────────────
                 this._map.stepCombat(entries, dt);
-                this._frameHashes.set(frame, this._map.getStateHash(frame));
-                if (this._frameHashes.size > 120) {
-                    const oldest = frame - 120;
-                    for (const f of Array.from(this._frameHashes.keys())) {
-                        if (f < oldest) {
-                            this._frameHashes.delete(f);
-                        }
-                    }
-                }
 
                 // ── 回滚：确认帧处理完后再重放未确认输入，追到“现在” ──
                 if (this.isRollbackEnabled() && this._confirmed) {
@@ -317,7 +302,6 @@ export class CompGameMain extends FGUICompGameMain {
     private resetConfirmed(): void {
         this._confirmed = this._map ? this._map.getSelfSnapshot() : null;
         this._pending.clear();
-        this._frameHashes.clear();
     }
 
     /**
