@@ -278,7 +278,12 @@ export class FrameSyncClient {
             if (!this._ready) {
                 return;
             }
-            this.sendOneInput();
+            const input = this._options.getInput();
+            const frame = this._inputFrame++;
+            const payload = packInput(frame, input.buttons, input.aim, 0);
+            const packet = concat(packHeader(CMD.INPUT, this._sid, this._seq++), payload);
+            this._transport.send(packet);
+            this._options.onInputSample && this._options.onInputSample(frame, input.buttons, input.aim);
         }, INPUT_INTERVAL_MS);
 
         const pingInterval = isWeChatMiniGame() ? PING_INTERVAL_MS_UDP : PING_INTERVAL_MS_WS;
@@ -294,31 +299,6 @@ export class FrameSyncClient {
             const packet = concat(packHeader(CMD.PING, this._sid, seq), packPing(now));
             this._transport.send(packet);
         }, pingInterval);
-    }
-
-    /**
-     * @method flushInput
-     * @description 立即采样并发送一条输入（开火按下等离散操作调用，省掉最多一个采样周期）
-     */
-    public flushInput(): void {
-        if (!this._ready) {
-            return;
-        }
-        this.sendOneInput();
-    }
-
-    /**
-     * @method sendOneInput
-     * @description 采样当前输入、按下一帧号发送，并通知本地预测
-     * @private
-     */
-    private sendOneInput(): void {
-        const input = this._options.getInput();
-        const frame = this._inputFrame++;
-        const payload = packInput(frame, input.buttons, input.aim, 0);
-        const packet = concat(packHeader(CMD.INPUT, this._sid, this._seq++), payload);
-        this._transport.send(packet);
-        this._options.onInputSample && this._options.onInputSample(frame, input.buttons, input.aim);
     }
 
     /**

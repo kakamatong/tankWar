@@ -91,9 +91,6 @@ export class CompCtrl extends FGUICompCtrl {
         return this._fireHeld;
     }
 
-    /** 开火按下回调：让上层立刻上报一次输入，省掉最多一个采样周期（33ms）的等待 */
-    public onFirePress: (() => void) | null = null;
-
     /**
      * @method onFireTouchBegin
      * @description 开火键按下：置为按住状态
@@ -103,7 +100,6 @@ export class CompCtrl extends FGUICompCtrl {
     private onFireTouchBegin(evt: any): void {
         this._fireHeld = true;
         evt && evt.captureTouch && evt.captureTouch();
-        this.onFirePress && this.onFirePress();
     }
 
     /**

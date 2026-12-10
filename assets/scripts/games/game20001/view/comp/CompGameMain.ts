@@ -94,14 +94,6 @@ export class CompGameMain extends FGUICompGameMain {
         if (!this._map || !this._ctrl) {
             Logger.error("CompGameMain: 战场或操作组件未注册子类");
         }
-        if (this._ctrl) {
-            // 开火按下立刻上报一次输入，不等 30Hz 采样
-            this._ctrl.onFirePress = () => {
-                if (this._client) {
-                    this._client.flushInput();
-                }
-            };
-        }
         // 房间结束（只剩一队/超时）由服务端通过 wss 控制通道推送
         GameSocketManager.instance.addServerListen(SprotoRoomEnd, (data: any) => this.onRoomEnd(data));
         this.requestEndpoints();
@@ -153,9 +145,6 @@ export class CompGameMain extends FGUICompGameMain {
      */
     protected onDestroy(): void {
         super.onDestroy();
-        if (this._ctrl) {
-            this._ctrl.onFirePress = null;
-        }
         GameSocketManager.instance.removeServerListen(SprotoRoomEnd);
         if (this._client) {
             this._client.stop();
