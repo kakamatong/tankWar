@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<component size="776,185">
+<component size="404,185">
   <displayList>
     <image id="n1_jin6" name="n1" src="jin6a" fileName="imgs/mask.png" pkg="gj0r6g5i" xy="184,72" size="220,100" group="n5_vqz6"/>
     <component id="n0_cvev" name="UI_COMP_HEAD" src="cvev9" fileName="comp/CompHead.xml" pkg="gj0r6g5i" xy="38,25" group="n5_vqz6">
