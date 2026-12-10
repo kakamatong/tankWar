@@ -44,6 +44,16 @@ const MAX_TANKS = 8;
 /** 出生朝向：朝上（-90°，坦克贴图本身朝上，此时 rotation 为 0） */
 const SPAWN_HEADING = -Math.PI / 2;
 
+/** 快照偏差数值（px / rad） */
+interface SnapshotDrift {
+    pos: number;
+    heading: number;
+    bullet: number;
+    missing: number;
+    extra: number;
+    flags: string;
+}
+
 /** 单车状态 */
 interface TankState {
     x: number;
@@ -452,6 +462,22 @@ export class CompGameMap extends FGUICompGameMap {
      * @returns {string} 偏差摘要（位置用 px，朝向用 rad）
      */
     public diffSnapshot(snapshot: GameSnapshot): string {
+        return CompGameMap.formatDrift(this.snapshotDrift(snapshot), this._bullets.bullets.length, snapshot.bullets.length);
+    }
+
+    /** 把偏差数据格式化成一行日志 */
+    private static formatDrift(d: SnapshotDrift, localBullets: number, snapBullets: number): string {
+        return `pos=${d.pos.toFixed(2)}px heading=${d.heading.toFixed(4)}rad`
+            + ` bullet=${d.bullet.toFixed(2)}px`
+            + ` count(local=${localBullets},snap=${snapBullets},missing=${d.missing},extra=${d.extra})`
+            + d.flags;
+    }
+
+    /**
+     * @method snapshotDrift
+     * @description 只统计偏差数值（不拼字符串），供“偏差超阈值才打日志”用
+     */
+    public snapshotDrift(snapshot: GameSnapshot): SnapshotDrift {
         let maxPos = 0;
         let maxHeading = 0;
         let flags = "";
@@ -483,10 +509,14 @@ export class CompGameMap extends FGUICompGameMap {
             maxBullet = Math.max(maxBullet, Math.abs(local.x - bullet.x), Math.abs(local.y - bullet.y));
         }
 
-        return `pos=${maxPos.toFixed(2)}px heading=${maxHeading.toFixed(4)}rad`
-            + ` bullet=${maxBullet.toFixed(2)}px`
-            + ` count(local=${this._bullets.bullets.length},snap=${snapshot.bullets.length},missing=${missing},extra=${localById.size})`
-            + flags;
+        return {
+            pos: maxPos,
+            heading: maxHeading,
+            bullet: maxBullet,
+            missing,
+            extra: localById.size,
+            flags,
+        };
     }
 
     /**
