@@ -6,7 +6,8 @@
 
 import * as fgui from "fairygui-cc";
 import FGUICompGameMain from "@fgui/game20001/FGUICompGameMain";
-import { ViewClass } from "@frameworks/Framework";
+import { ChangeScene, ViewClass } from "@frameworks/Framework";
+import { TipsView } from "@view/common/TipsView";
 import { DataCenter } from "@datacenter/Datacenter";
 import { Logger } from "@frameworks/utils/Utils";
 import { FrameSyncClient } from "@game20001/net/FrameSyncClient";
@@ -19,6 +20,7 @@ import { CompCtrl } from "./CompCtrl";
 import { BTN_FIRE } from "@game20001/battle/BulletSystem";
 import { GameSocketManager } from "@frameworks/GameSocketManager";
 import { SprotoClientReady } from "../../../../../types/protocol/game20001/c2s";
+import { SprotoRoomEnd } from "../../../../../types/protocol/game20001/s2c";
 
 /** 坦克大战游戏 ID */
 const GAME_ID = 20001;
@@ -78,6 +80,8 @@ export class CompGameMain extends FGUICompGameMain {
     private _snapSeen = 0;
     /** 上次打印偏差日志的时间 */
     private _lastDriftLogMs = 0;
+    /** 房间结束回调是否已处理（防止重复触发） */
+    private _roomEnded = false;
 
     /**
      * @method onConstruct
@@ -90,7 +94,28 @@ export class CompGameMain extends FGUICompGameMain {
         if (!this._map || !this._ctrl) {
             Logger.error("CompGameMain: 战场或操作组件未注册子类");
         }
+        // 房间结束（只剩一队/超时）由服务端通过 wss 控制通道推送
+        GameSocketManager.instance.addServerListen(SprotoRoomEnd, (data: any) => this.onRoomEnd(data));
         this.requestEndpoints();
+    }
+
+    /**
+     * @method onRoomEnd
+     * @description 服务端房间结束：停帧同步、提示并回大厅
+     * @private
+     */
+    private onRoomEnd(data: { code?: number }): void {
+        if (this._roomEnded) {
+            return;
+        }
+        this._roomEnded = true;
+        Logger.log("CompGameMain: 房间结束 code=", data && data.code);
+        if (this._client) {
+            this._client.stop();
+            this._client = null;
+        }
+        TipsView.showView({ content: "房间已结束" });
+        ChangeScene("LobbyScene");
     }
 
     /**
@@ -120,6 +145,7 @@ export class CompGameMain extends FGUICompGameMain {
      */
     protected onDestroy(): void {
         super.onDestroy();
+        GameSocketManager.instance.removeServerListen(SprotoRoomEnd);
         if (this._client) {
             this._client.stop();
             this._client = null;
