@@ -230,7 +230,13 @@ export class CompGameMap extends FGUICompGameMap {
      * @description 全部座位（升序），与服务端 ipairs(self.tanks) 的顺序一致
      */
     private allSeats(): number[] {
-        const seats = [this._selfSeat, ...this._others.keys()];
+        // 注意：不要写成 [self, ...map.keys()]。
+        // 小程序构建目标可能会把迭代器展开降级成 [].concat(iterator)，
+        // 结果数组里塞进一个 Iterator 对象，seat 2 直接被丢掉（表现为对端坦克不参与战斗）。
+        const seats: number[] = [this._selfSeat];
+        this._others.forEach((_entry, seat) => {
+            seats.push(seat);
+        });
         return seats.sort((a, b) => a - b);
     }
 
