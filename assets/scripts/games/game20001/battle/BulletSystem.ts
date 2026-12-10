@@ -168,6 +168,13 @@ export class BulletSystem {
         const hits: BulletHit[] = [];
         const dtMs = dt * 1000;
 
+        // [dbg] 临时：有开火输入时打印 step 实际收到的坦克与输入
+        if (inputs.some((i) => (i.buttons & BTN_FIRE) !== 0)) {
+            Logger.warn("[dbg] step tanks=", tanks.map((t) => t.seat).join(","),
+                "inputs=", inputs.map((i) => `${i.seat}:${i.buttons}`).join(","),
+                "map=", map ? "y" : "n", "max=", params.maxActive);
+        }
+
         // 冷却按固定帧递减，保证两端节奏一致
         for (const [seat, cd] of this._cooldowns) {
             const next = cd - dtMs;
