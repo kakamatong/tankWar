@@ -101,14 +101,15 @@ export class CompGameMain extends FGUICompGameMain {
      */
     private async requestEndpoints(): Promise<void> {
         try {
+            Logger.log("CompGameMain: 请求帧端点 clientReady");
             const resp = await GameSocketManager.instance.callToServer<SprotoClientReady.Response>(
                 SprotoClientReady, { ready: 1 });
             const dc = DataCenter.instance;
             dc.gameUdpUrl = resp?.udpUrl || "";
             dc.gameFrameWsUrl = resp?.frameWsUrl || "";
             Logger.log("CompGameMain: 房间下发帧端点", dc.gameUdpUrl, dc.gameFrameWsUrl);
-        } catch (error) {
-            Logger.warn("CompGameMain: clientReady 请求失败", error);
+        } catch (error: any) {
+            Logger.warn("CompGameMain: clientReady 请求失败", error && error.message ? error.message : error);
         }
         this.connectFrameSync();
     }
