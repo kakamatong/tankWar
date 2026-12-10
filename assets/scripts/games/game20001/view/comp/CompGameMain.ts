@@ -173,6 +173,36 @@ export class CompGameMain extends FGUICompGameMain {
                     this._map.setParams(params);
                 }
             },
+            onSnapshot: (snapshot) => {
+                if (!this._map || !this._mapReady) {
+                    return;
+                }
+                if (snapshot.frame < this._lastFrame) {
+                    return;
+                }
+                this._map.applySnapshot(snapshot);
+                this._lastFrame = Math.max(this._lastFrame, snapshot.frame);
+                this._confirmed = this._map.getSelfSnapshot();
+
+                // 丢弃已被快照覆盖的预测，再从权威状态追到当前预测位置
+                for (const f of Array.from(this._pending.keys())) {
+                    if (f <= snapshot.frame) {
+                        this._pending.delete(f);
+                    }
+                }
+                if (this.isRollbackEnabled()) {
+                    const frames = Array.from(this._pending.keys()).sort((a, b) => a - b);
+                    for (const f of frames) {
+                        const input = this._pending.get(f);
+                        if (input) {
+                            this._map.stepSelfFromAim(input.aim, input.buttons, STEP_INTERVAL_MS / 1000);
+                        }
+                    }
+                }
+            },
+            onStateHash: (frame, hash) => {
+                Logger.log("FrameSync STATE_HASH frame=", frame, "hash=", hash);
+            },
             onSpawn: (spawns) => {
                 if (!this._map) {
                     return;

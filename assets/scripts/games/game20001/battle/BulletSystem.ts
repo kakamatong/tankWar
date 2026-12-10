@@ -126,6 +126,28 @@ export class BulletSystem {
     }
 
     /**
+     * @method replaceState
+     * @description 用服务端快照覆盖本地子弹与冷却（重连/权威校正）
+     * @param {BulletState[]} bullets - 快照子弹
+     * @param {Map<number, number>} [cooldowns] - 座位冷却（毫秒）
+     */
+    public replaceState(bullets: BulletState[], cooldowns?: Map<number, number>): void {
+        this._bullets = bullets.map((bullet) => ({ ...bullet }));
+        this._cooldowns.clear();
+        if (cooldowns) {
+            for (const [seat, cd] of cooldowns) {
+                this._cooldowns.set(seat, cd);
+            }
+        }
+        this._nextId = 1;
+        for (const bullet of this._bullets) {
+            if (bullet.id >= this._nextId) {
+                this._nextId = bullet.id + 1;
+            }
+        }
+    }
+
+    /**
      * @method step
      * @description 推进一帧：先按座位顺序处理开火，再推进所有子弹
      * @param {WallMap | null} map - 墙地图；为空时只做坦克命中

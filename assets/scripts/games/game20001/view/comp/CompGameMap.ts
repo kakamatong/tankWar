@@ -21,10 +21,10 @@ import { FGUI_PACKAGE } from "@datacenter/PackageConfig";
 import "./CompCubeMap";
 import { CELL_SIZE, CompCubeMap } from "./CompCubeMap";
 import { WallMap } from "@game20001/map/WallMap";
-import { FrameEntry, GameParams } from "@game20001/net/FrameProtocol";
+import { FrameEntry, GameParams, GameSnapshot } from "@game20001/net/FrameProtocol";
 import { CompTank } from "./CompTank";
 import { moveWithCollision, obbOverlap, tankBlocked, tryRotate } from "@game20001/map/WallCollision";
-import { BulletParams, BulletSystem, BULLET_MAX_BOUNCES, CombatTank, FrameInput } from "@game20001/battle/BulletSystem";
+import { BulletParams, BulletState, BulletSystem, BULLET_MAX_BOUNCES, CombatTank, FrameInput } from "@game20001/battle/BulletSystem";
 
 /** FGUI 资源所在 bundle */
 const FGUI_BUNDLE = "fgui";
@@ -260,6 +260,57 @@ export class CompGameMap extends FGUICompGameMap {
             this._otherView.visible = true;
         }
         Logger.log("CompGameMap: 血量重置 hp=", this._tankHp);
+    }
+
+    /**
+     * @method applySnapshot
+     * @description 用服务端权威快照覆盖坦克、血量、子弹与冷却；用于重连和 10Hz 校正
+     * @param {GameSnapshot} snapshot - 服务端快照
+     */
+    public applySnapshot(snapshot: GameSnapshot): void {
+        const cooldowns = new Map<number, number>();
+        for (const tank of snapshot.tanks) {
+            cooldowns.set(tank.seat, tank.fireCooldown);
+            this._teamFlags[tank.seat - 1] = tank.team;
+
+            let state: TankState | null = null;
+            let view: CompTank | null = null;
+            if (tank.seat === this._selfSeat) {
+                state = this._self;
+                view = this._selfView;
+            } else if (tank.seat === this._otherSeat) {
+                state = this._other;
+                view = this._otherView;
+            }
+            if (!state) {
+                continue;
+            }
+            state.x = tank.x;
+            state.y = tank.y;
+            state.heading = tank.heading;
+            state.hp = tank.hp;
+            state.alive = tank.alive;
+            state.moving = false;
+            this.syncTank(view, state);
+            if (view) {
+                view.visible = state.alive;
+                view.setTeam(tank.team);
+            }
+        }
+
+        const bullets: BulletState[] = snapshot.bullets.map((bullet) => ({
+            id: bullet.id,
+            ownerSeat: bullet.ownerSeat,
+            ownerTeam: bullet.ownerTeam,
+            x: bullet.x,
+            y: bullet.y,
+            dx: bullet.dx,
+            dy: bullet.dy,
+            bounces: bullet.bounces,
+            lifeMs: bullet.lifeMs,
+        }));
+        this._bullets.replaceState(bullets, cooldowns);
+        this.syncBulletViews();
     }
 
     /**
@@ -548,7 +599,7 @@ export class CompGameMap extends FGUICompGameMap {
         const otherForRotate = state === this._self ? this._other : this._self;
         const otherRotCx = otherForRotate.x + Math.cos(otherForRotate.heading) * pivotOffset;
         const otherRotCy = otherForRotate.y + Math.sin(otherForRotate.heading) * pivotOffset;
-        if (obbOverlap(cx, cy, state.heading, halfW, halfH,
+        if (otherForRotate.alive && obbOverlap(cx, cy, state.heading, halfW, halfH,
             otherRotCx, otherRotCy, otherForRotate.heading, halfW, halfH)) {
             const free = this.findPoseClearOfTank(wallMap, cx, cy, state.heading,
                 otherRotCx, otherRotCy, otherForRotate.heading, halfW, halfH);
@@ -585,7 +636,7 @@ export class CompGameMap extends FGUICompGameMap {
             const otherCx = other.x + Math.cos(other.heading) * pivotOffset;
             const otherCy = other.y + Math.sin(other.heading) * pivotOffset;
             const hitsTank = (px: number, py: number): boolean =>
-                obbOverlap(px, py, state.heading, halfW, halfH,
+                other.alive && obbOverlap(px, py, state.heading, halfW, halfH,
                     otherCx, otherCy, other.heading, halfW, halfH);
 
             if (wallMap) {

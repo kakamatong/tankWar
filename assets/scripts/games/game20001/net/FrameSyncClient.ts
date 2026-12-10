@@ -7,7 +7,7 @@
 import { Logger } from "@frameworks/utils/Utils";
 import { ITransport, TransportConfig } from "@frameworks/net/ITransport";
 import { isWeChatMiniGame } from "@frameworks/net/TransportFactory";
-import { CMD, FrameEntry, GameParams, Sid, SpawnCell, ZERO_SID, concat, packHeader, packHello, packInput, packPing, unpackFrame, unpackGameConfig, unpackHeader, unpackHelloAck, unpackMapPayload, unpackSpawn } from "./FrameProtocol";
+import { CMD, FrameEntry, GameParams, GameSnapshot, Sid, SpawnCell, ZERO_SID, concat, packHeader, packHello, packInput, packPing, unpackFrame, unpackGameConfig, unpackHeader, unpackHelloAck, unpackMapPayload, unpackSnapshot, unpackSpawn, unpackStateHash } from "./FrameProtocol";
 
 /** 一局游戏的连接参数 */
 export interface FrameSyncOptions {
@@ -27,6 +27,10 @@ export interface FrameSyncOptions {
     onSpawn?: (spawns: SpawnCell[]) => void;
     /** 收到基础玩法参数 */
     onGameConfig?: (params: GameParams) => void;
+    /** 收到服务端权威快照 */
+    onSnapshot?: (snapshot: GameSnapshot) => void;
+    /** 收到状态哈希 */
+    onStateHash?: (frame: number, hash: number) => void;
     /** 每个 INPUT 采样：给出这条输入对应的帧号，供客户端本地预测对齐 */
     onInputSample?: (frame: number, buttons: number, aim: number) => void;
     /** 握手完成 */
@@ -171,6 +175,28 @@ export class FrameSyncClient {
             }
             Logger.log("FrameSync GAME_CONFIG", JSON.stringify(params));
             this._options.onGameConfig && this._options.onGameConfig(params);
+            return;
+        }
+
+        if (header.cmd === CMD.SNAPSHOT) {
+            const snapshot = unpackSnapshot(header.payload);
+            if (!snapshot) {
+                return;
+            }
+            if (snapshot.frame > this._serverFrame) {
+                this._serverFrame = snapshot.frame;
+                this._inputFrame = Math.max(this._inputFrame, snapshot.frame + INPUT_LEAD_FRAMES);
+            }
+            this._options.onSnapshot && this._options.onSnapshot(snapshot);
+            return;
+        }
+
+        if (header.cmd === CMD.STATE_HASH) {
+            const info = unpackStateHash(header.payload);
+            if (!info) {
+                return;
+            }
+            this._options.onStateHash && this._options.onStateHash(info.frame, info.hash);
             return;
         }
 

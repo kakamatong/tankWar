@@ -43,6 +43,10 @@ export const CMD = {
     SPAWN: 9,
     /** 基础玩法参数（速度/子弹等） */
     GAME_CONFIG: 10,
+    /** 服务端权威状态快照 */
+    SNAPSHOT: 11,
+    /** 状态哈希（一致性校验） */
+    STATE_HASH: 12,
 } as const;
 
 export type Cmd = (typeof CMD)[keyof typeof CMD];
@@ -377,4 +381,109 @@ export function concat(...buffers: ArrayBuffer[]): ArrayBuffer {
         offset += item.byteLength;
     }
     return result.buffer;
+}
+
+/** 快照里的坦克 */
+export interface SnapshotTank {
+    seat: number;
+    x: number;
+    y: number;
+    heading: number;
+    hp: number;
+    alive: boolean;
+    team: number;
+    fireCooldown: number;
+}
+
+/** 快照里的子弹 */
+export interface SnapshotBullet {
+    id: number;
+    ownerSeat: number;
+    ownerTeam: number;
+    x: number;
+    y: number;
+    dx: number;
+    dy: number;
+    bounces: number;
+    lifeMs: number;
+}
+
+/** 服务端权威状态快照 */
+export interface GameSnapshot {
+    frame: number;
+    tanks: SnapshotTank[];
+    bullets: SnapshotBullet[];
+}
+
+/**
+ * @function unpackSnapshot
+ * @description 解析 SNAPSHOT payload（字段见服务端 proto.packSnapshot）
+ */
+export function unpackSnapshot(payload: DataView): GameSnapshot | null {
+    if (payload.byteLength < 5) {
+        return null;
+    }
+    let offset = 0;
+    const frame = payload.getUint32(offset, false);
+    offset += 4;
+    const tankCount = payload.getUint8(offset);
+    offset += 1;
+
+    const tanks: SnapshotTank[] = [];
+    for (let i = 0; i < tankCount; i++) {
+        if (payload.byteLength < offset + 16) {
+            return null;
+        }
+        tanks.push({
+            seat: payload.getUint8(offset),
+            x: payload.getInt32(offset + 1, false) / 100,
+            y: payload.getInt32(offset + 5, false) / 100,
+            heading: payload.getInt16(offset + 9, false) / 1000,
+            hp: payload.getUint8(offset + 11),
+            alive: payload.getUint8(offset + 12) !== 0,
+            team: payload.getUint8(offset + 13),
+            fireCooldown: payload.getUint16(offset + 14, false),
+        });
+        offset += 16;
+    }
+
+    if (payload.byteLength < offset + 1) {
+        return null;
+    }
+    const bulletCount = payload.getUint8(offset);
+    offset += 1;
+    const bullets: SnapshotBullet[] = [];
+    for (let i = 0; i < bulletCount; i++) {
+        if (payload.byteLength < offset + 19) {
+            return null;
+        }
+        bullets.push({
+            id: payload.getUint16(offset, false),
+            ownerSeat: payload.getUint8(offset + 2),
+            ownerTeam: payload.getUint8(offset + 3),
+            x: payload.getInt32(offset + 4, false) / 100,
+            y: payload.getInt32(offset + 8, false) / 100,
+            dx: payload.getInt16(offset + 12, false) / 10000,
+            dy: payload.getInt16(offset + 14, false) / 10000,
+            bounces: payload.getUint8(offset + 16),
+            lifeMs: payload.getUint16(offset + 17, false),
+        });
+        offset += 19;
+    }
+
+    return { frame, tanks, bullets };
+}
+
+/**
+ * @function unpackStateHash
+ * @description 解析 STATE_HASH payload：frame(u32) + hash(u16)
+ */
+export function unpackStateHash(payload: DataView): { frame: number; hash: number } | null {
+    if (payload.byteLength < 6) {
+        return null;
+    }
+    return {
+        frame: payload.getUint32(0, false),
+        hash: payload.getUint16(4, false),
+    };
 }
