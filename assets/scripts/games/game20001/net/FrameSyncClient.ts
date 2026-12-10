@@ -306,6 +306,19 @@ export class FrameSyncClient {
         this._transport.close();
     }
 
+    /**
+     * @method requestSnapshot
+     * @description 状态哈希不一致时，请求服务端立即补发最新快照
+     */
+    public requestSnapshot(): void {
+        if (!this._ready) {
+            return;
+        }
+        const packet = packHeader(CMD.SNAPSHOT_REQ, this._sid, this._seq++);
+        this._transport.send(packet);
+        Logger.warn("FrameSync 请求最新快照");
+    }
+
     /** 当前座位 */
     get seat(): number {
         return this._seat;

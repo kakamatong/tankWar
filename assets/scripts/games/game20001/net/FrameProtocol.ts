@@ -47,6 +47,8 @@ export const CMD = {
     SNAPSHOT: 11,
     /** 状态哈希（一致性校验） */
     STATE_HASH: 12,
+    /** 客户端请求立即补发最新快照 */
+    SNAPSHOT_REQ: 13,
 } as const;
 
 export type Cmd = (typeof CMD)[keyof typeof CMD];

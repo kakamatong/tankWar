@@ -20,7 +20,7 @@ import { PackageManager } from "@frameworks/PackageManager";
 import { FGUI_PACKAGE } from "@datacenter/PackageConfig";
 import "./CompCubeMap";
 import { CELL_SIZE, CompCubeMap } from "./CompCubeMap";
-import { WallMap } from "@game20001/map/WallMap";
+import { WallMap, crc16 } from "@game20001/map/WallMap";
 import { FrameEntry, GameParams, GameSnapshot } from "@game20001/net/FrameProtocol";
 import { CompTank } from "./CompTank";
 import { moveWithCollision, obbOverlap, tankBlocked, tryRotate } from "@game20001/map/WallCollision";
@@ -730,6 +730,40 @@ export class CompGameMap extends FGUICompGameMap {
         if (this._otherView) {
             this._otherView.setTeam(this.getTeam(this._otherSeat));
         }
+    }
+
+    /**
+     * @method getStateHash
+     * @description 按服务端 Logic:hash 的整数格式计算本地状态哈希
+     * @param {number} frame - 逻辑帧号
+     * @returns {number} CRC16
+     */
+    public getStateHash(frame: number): number {
+        const q = (value: number, scale: number): number => Math.round(value * scale);
+        const parts: string[] = ["v1", String(frame)];
+        const tanks = [
+            { seat: this._selfSeat, state: this._self },
+            { seat: this._otherSeat, state: this._other },
+        ].sort((a, b) => a.seat - b.seat);
+        for (const item of tanks) {
+            const t = item.state;
+            parts.push([
+                item.seat, q(t.x, 100), q(t.y, 100), q(t.heading, 1000),
+                t.hp, t.alive ? 1 : 0, this.getTeam(item.seat),
+            ].join(",") + ";");
+        }
+        for (const b of this._bullets.bullets) {
+            parts.push([
+                b.id, b.ownerSeat, b.ownerTeam, q(b.x, 100), q(b.y, 100),
+                q(b.dx, 10000), q(b.dy, 10000), b.bounces, q(b.lifeMs, 1),
+            ].join(",") + ";");
+        }
+        const text = parts.join("");
+        const bytes = new Uint8Array(text.length);
+        for (let i = 0; i < text.length; i++) {
+            bytes[i] = text.charCodeAt(i) & 0xff;
+        }
+        return crc16(bytes, 0, bytes.length);
     }
 
     /**

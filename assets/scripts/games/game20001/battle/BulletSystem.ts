@@ -214,6 +214,16 @@ export class BulletSystem {
     }
 
     /**
+     * @method getCooldown
+     * @description 取某座位剩余开火冷却（毫秒），用于状态哈希
+     * @param {number} seat - 座位号
+     * @returns {number} 冷却毫秒
+     */
+    public getCooldown(seat: number): number {
+        return this._cooldowns.get(seat) || 0;
+    }
+
+    /**
      * @method countByOwner
      * @description 当前某座位在场上存活的子弹数
      * @param {number} seat - 座位号

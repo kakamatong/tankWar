@@ -55,6 +55,8 @@ export class CompGameMain extends FGUICompGameMain {
     private _pending = new Map<number, { buttons: number; aim: number }>();
     /** 是否已拿到地图（没拿到不跑逻辑，避免用空地图推进） */
     private _mapReady = false;
+    /** 最近帧的本地状态哈希（frame -> CRC16） */
+    private _frameHashes = new Map<number, number>();
 
     /**
      * @method onConstruct
@@ -181,6 +183,7 @@ export class CompGameMain extends FGUICompGameMain {
                     return;
                 }
                 this._map.applySnapshot(snapshot);
+                this._frameHashes.set(snapshot.frame, this._map.getStateHash(snapshot.frame));
                 this._lastFrame = Math.max(this._lastFrame, snapshot.frame);
                 this._confirmed = this._map.getSelfSnapshot();
 
@@ -201,7 +204,11 @@ export class CompGameMain extends FGUICompGameMain {
                 }
             },
             onStateHash: (frame, hash) => {
-                Logger.log("FrameSync STATE_HASH frame=", frame, "hash=", hash);
+                const local = this._frameHashes.get(frame);
+                if (local !== undefined && local !== hash) {
+                    Logger.warn("FrameSync 状态哈希不一致 frame=", frame, "server=", hash, "local=", local);
+                    client.requestSnapshot();
+                }
             },
             onSpawn: (spawns) => {
                 if (!this._map) {
@@ -262,6 +269,15 @@ export class CompGameMain extends FGUICompGameMain {
 
                 // ── 战斗：用本帧确认后的坦克位置推进子弹 ────────────────
                 this._map.stepCombat(entries, dt);
+                this._frameHashes.set(frame, this._map.getStateHash(frame));
+                if (this._frameHashes.size > 120) {
+                    const oldest = frame - 120;
+                    for (const f of Array.from(this._frameHashes.keys())) {
+                        if (f < oldest) {
+                            this._frameHashes.delete(f);
+                        }
+                    }
+                }
 
                 // ── 回滚：确认帧处理完后再重放未确认输入，追到“现在” ──
                 if (this.isRollbackEnabled() && this._confirmed) {
@@ -297,6 +313,7 @@ export class CompGameMain extends FGUICompGameMain {
     private resetConfirmed(): void {
         this._confirmed = this._map ? this._map.getSelfSnapshot() : null;
         this._pending.clear();
+        this._frameHashes.clear();
     }
 
     /**
