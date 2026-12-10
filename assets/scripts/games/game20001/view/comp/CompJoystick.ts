@@ -38,6 +38,8 @@ export class CompJoystick extends FGUICompJoystick {
     /** 原始推杆比例 0~1（未做死区/曲线），用于速度分段 */
     private _ratio = 0;
     private _active = false;
+    /** 当前控制摇杆的手指 id（多点触控：只跟随第一根按下的手指） */
+    private _touchId: number | null = null;
 
     /**
      * @method onConstruct
@@ -83,6 +85,12 @@ export class CompJoystick extends FGUICompJoystick {
      * @description 按下即吸附到触点方向
      */
     private onTouchBegin(evt: any): void {
+        const id = this.touchIdOf(evt);
+        // 已经有一根手指在控制摇杆时，忽略其它手指（开火键会同时按下另一根手指）
+        if (this._active && id !== null && id !== this._touchId) {
+            return;
+        }
+        this._touchId = id;
         this._active = true;
         evt && evt.captureTouch && evt.captureTouch();
         this.updateByTouch(evt);
@@ -96,6 +104,11 @@ export class CompJoystick extends FGUICompJoystick {
         if (!this._active) {
             return;
         }
+        // 只跟自己的手指，忽略其它触点
+        const id = this.touchIdOf(evt);
+        if (this._touchId !== null && id !== null && id !== this._touchId) {
+            return;
+        }
         this.updateByTouch(evt);
     }
 
@@ -103,9 +116,23 @@ export class CompJoystick extends FGUICompJoystick {
      * @method onTouchEnd
      * @description 松手归中
      */
-    private onTouchEnd(): void {
+    private onTouchEnd(evt: any): void {
+        // 别的手指抬起不能把摇杆归中
+        const id = this.touchIdOf(evt);
+        if (this._touchId !== null && id !== null && id !== this._touchId) {
+            return;
+        }
         this._active = false;
+        this._touchId = null;
         this.resetStick();
+    }
+
+    /**
+     * @method touchIdOf
+     * @description 取 FGUI 事件里的触点 id；拿不到时返回 null（按单点处理）
+     */
+    private touchIdOf(evt: any): number | null {
+        return evt && typeof evt.touchId === "number" ? evt.touchId : null;
     }
 
     /**

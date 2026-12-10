@@ -25,6 +25,8 @@ export class CompCtrl extends FGUICompCtrl {
     private _reverse = false;
     /** 开火键是否按住（按住连发） */
     private _fireHeld = false;
+    /** 按住开火键的手指 id（配合多点触控：摇杆用另一根手指） */
+    private _fireTouchId: number | null = null;
 
     /** 摇杆（运行时是 CompJoystick 子类） */
     private get joystick(): CompJoystick | null {
@@ -39,6 +41,7 @@ export class CompCtrl extends FGUICompCtrl {
         super.onConstruct();
         this._reverse = false;
         this._fireHeld = false;
+        this._fireTouchId = null;
         this.syncGear();
 
         // 开火是“按住连发”，不能只监听 click
@@ -98,7 +101,12 @@ export class CompCtrl extends FGUICompCtrl {
      * @private
      */
     private onFireTouchBegin(evt: any): void {
+        // 已经有一根手指按住开火，忽略其它触点
+        if (this._fireHeld) {
+            return;
+        }
         this._fireHeld = true;
+        this._fireTouchId = evt && typeof evt.touchId === "number" ? evt.touchId : null;
         evt && evt.captureTouch && evt.captureTouch();
     }
 
@@ -107,8 +115,14 @@ export class CompCtrl extends FGUICompCtrl {
      * @description 开火键松开/移出：停止开火
      * @private
      */
-    private onFireTouchEnd(): void {
+    private onFireTouchEnd(evt: any): void {
+        // 只有按住开火的那根手指抬起才停火，摇杆手指抬起不影响
+        const id = evt && typeof evt.touchId === "number" ? evt.touchId : null;
+        if (this._fireTouchId !== null && id !== null && id !== this._fireTouchId) {
+            return;
+        }
         this._fireHeld = false;
+        this._fireTouchId = null;
     }
 
     /** 打包给服务端的 aim：高 8 位角度，低 8 位比例 */
