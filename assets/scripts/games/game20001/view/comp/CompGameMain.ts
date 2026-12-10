@@ -360,18 +360,7 @@ export class CompGameMain extends FGUICompGameMain {
                 }
 
                 // ── 战斗：用本帧确认后的坦克位置推进子弹 ────────────────
-                // [dbg] 临时日志：确认哪一帧带了开火键、对端是否也收到
-                if (entries.some((e) => (e.buttons & BTN_FIRE) !== 0)) {
-                    Logger.warn("[dbg] FRAME fire frame=", frame, "entries=",
-                        entries.map((e) => `${e.seat}:${e.buttons}`).join("|"),
-                        "totalBefore=", this._map.bulletTotal, "t=", Date.now());
-                }
                 this._map.stepCombat(entries, dt);
-                if (frame % 30 === 0) {
-                    Logger.warn("[dbg] tick frame=", frame, "bullets=", this._map.bulletTotal,
-                        "own1=", this._map.bulletsByOwner(1), "own2=", this._map.bulletsByOwner(2),
-                        "lastSnap=", this._lastSnapshotFrame, "t=", Date.now());
-                }
 
                 // ── 回滚：确认帧处理完后再重放未确认输入，追到“现在” ──
                 if (this.isRollbackEnabled() && this._confirmed) {

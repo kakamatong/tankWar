@@ -13,7 +13,6 @@
 
 import { WallMap } from "../map/WallMap";
 import { pointInWall, raycastWalls, segmentHitsTank } from "../map/WallCollision";
-import { Logger } from "@frameworks/utils/Utils";
 
 /** INPUT.buttons bit0：开火 */
 export const BTN_FIRE = 0x01;
@@ -168,13 +167,6 @@ export class BulletSystem {
         const hits: BulletHit[] = [];
         const dtMs = dt * 1000;
 
-        // [dbg] 临时：有开火输入时打印 step 实际收到的坦克与输入
-        if (inputs.some((i) => (i.buttons & BTN_FIRE) !== 0)) {
-            Logger.warn("[dbg] step tanks=", tanks.map((t) => t.seat).join(","),
-                "inputs=", inputs.map((i) => `${i.seat}:${i.buttons}`).join(","),
-                "map=", map ? "y" : "n", "max=", params.maxActive);
-        }
-
         // 冷却按固定帧递减，保证两端节奏一致
         for (const [seat, cd] of this._cooldowns) {
             const next = cd - dtMs;
@@ -195,12 +187,9 @@ export class BulletSystem {
                 continue;
             }
             if ((this._cooldowns.get(tank.seat) || 0) > 0) {
-                Logger.warn("[dbg] fire blocked cooldown seat=", tank.seat, "cd=", Math.round(this._cooldowns.get(tank.seat) || 0));
                 continue;
             }
             if (this.countByOwner(tank.seat) >= params.maxActive) {
-                Logger.warn("[dbg] fire blocked maxActive seat=", tank.seat,
-                    "count=", this.countByOwner(tank.seat), "max=", params.maxActive);
                 continue;
             }
             if (this.trySpawn(tank, map, params.lifeMs)) {
@@ -271,8 +260,6 @@ export class BulletSystem {
             if (map && pointInWall(map, x, y, BULLET_RADIUS)) {
                 continue;
             }
-            Logger.warn("[dbg] spawn ok seat=", tank.seat, "offset=", offset,
-                "x=", x.toFixed(1), "y=", y.toFixed(1), "id=", this._nextId);
             this._bullets.push({
                 id: this._nextId++,
                 ownerSeat: tank.seat,
@@ -286,9 +273,6 @@ export class BulletSystem {
             });
             return true;
         }
-        Logger.warn("[dbg] spawn blocked by wall seat=", tank.seat,
-            "x=", tank.x.toFixed(1), "y=", tank.y.toFixed(1), "h=", tank.heading.toFixed(3),
-            "map=", map ? "yes" : "no");
         return false;
     }
 
