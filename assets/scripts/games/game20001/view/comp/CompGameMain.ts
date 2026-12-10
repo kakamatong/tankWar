@@ -36,6 +36,16 @@ const BTN_REVERSE = 0x02;
 const ROLLBACK_PREDICTION_DEFAULT = true;
 
 /**
+ * 快照应用节流（调试用）
+ *   1 —— 收到就应用（生产默认）
+ *   6 —— 收到 10Hz 快照，但每 6 个才应用一次，等价于 0.5Hz 下发，
+ *        其余快照只用来算偏差日志，判断降频到底差多少
+ */
+const SNAPSHOT_APPLY_EVERY = 6;
+/** 偏差日志最小间隔（毫秒），避免每 100ms 刷屏 */
+const DRIFT_LOG_INTERVAL_MS = 1000;
+
+/**
  * @class CompGameMain
  * @description 游戏主界面
  */
@@ -57,6 +67,10 @@ export class CompGameMain extends FGUICompGameMain {
     private _mapReady = false;
     /** 最近应用的服务端快照帧 */
     private _lastSnapshotFrame = -1;
+    /** 收到的快照数（配合 SNAPSHOT_APPLY_EVERY 做节流） */
+    private _snapSeen = 0;
+    /** 上次打印偏差日志的时间 */
+    private _lastDriftLogMs = 0;
 
     /**
      * @method onConstruct
@@ -180,6 +194,19 @@ export class CompGameMain extends FGUICompGameMain {
                     return;
                 }
                 if (snapshot.frame < this._lastFrame) {
+                    return;
+                }
+                // 调试节流：跳过应用的快照只统计“不校正时本地会偏多少”
+                this._snapSeen++;
+                const applyEvery = this.snapshotApplyEvery();
+                if (applyEvery > 1 && this._snapSeen % applyEvery !== 0) {
+                    const now = Date.now();
+                    if (now - this._lastDriftLogMs >= DRIFT_LOG_INTERVAL_MS) {
+                        this._lastDriftLogMs = now;
+                        Logger.warn("FrameSync 快照偏差(未校正) frame=", snapshot.frame,
+                            "gapFrames=", snapshot.frame - this._lastSnapshotFrame,
+                            this._map.diffSnapshot(snapshot));
+                    }
                     return;
                 }
                 this._map.applySnapshot(snapshot);
@@ -312,6 +339,21 @@ export class CompGameMain extends FGUICompGameMain {
     private isRollbackEnabled(): boolean {
         const cfg: any = DataCenter.instance.appConfig || {};
         return typeof cfg.rollbackPredict === "boolean" ? cfg.rollbackPredict : ROLLBACK_PREDICTION_DEFAULT;
+    }
+
+    /**
+     * @method snapshotApplyEvery
+     * @description 快照应用节流：appConfig.snapshotApplyEvery 优先，未配置时用默认值
+     *              1 = 每个快照都应用（生产），6 = 等价 0.5Hz（调参用）
+     * @private
+     */
+    private snapshotApplyEvery(): number {
+        const cfg: any = DataCenter.instance.appConfig || {};
+        const value = Number(cfg.snapshotApplyEvery);
+        if (Number.isFinite(value) && value >= 1) {
+            return Math.floor(value);
+        }
+        return SNAPSHOT_APPLY_EVERY;
     }
 
     // ------------------------------------------------------------- 按钮

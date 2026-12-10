@@ -314,6 +314,52 @@ export class CompGameMap extends FGUICompGameMap {
     }
 
     /**
+     * @method diffSnapshot
+     * @description 对比本地当前状态与服务端快照的偏差（只读，不改任何状态）。
+     *              用于评估快照下发频率：偏差小说明本地模拟和服务端一致，可以降频。
+     * @param {GameSnapshot} snapshot - 服务端快照
+     * @returns {string} 偏差摘要（位置用 px，朝向用 rad）
+     */
+    public diffSnapshot(snapshot: GameSnapshot): string {
+        let maxPos = 0;
+        let maxHeading = 0;
+        let flags = "";
+        for (const tank of snapshot.tanks) {
+            const local = tank.seat === this._selfSeat ? this._self
+                : tank.seat === this._otherSeat ? this._other : null;
+            if (!local) {
+                continue;
+            }
+            maxPos = Math.max(maxPos, Math.abs(local.x - tank.x), Math.abs(local.y - tank.y));
+            maxHeading = Math.max(maxHeading, Math.abs(local.heading - tank.heading));
+            if (local.hp !== tank.hp || local.alive !== tank.alive) {
+                flags += ` s${tank.seat}[hp ${local.hp}→${tank.hp} ${local.alive ? "活" : "死"}→${tank.alive ? "活" : "死"}]`;
+            }
+        }
+
+        const localById = new Map<number, BulletState>();
+        for (const bullet of this._bullets.bullets) {
+            localById.set(bullet.id, bullet);
+        }
+        let maxBullet = 0;
+        let missing = 0;
+        for (const bullet of snapshot.bullets) {
+            const local = localById.get(bullet.id);
+            if (!local) {
+                missing++;
+                continue;
+            }
+            localById.delete(bullet.id);
+            maxBullet = Math.max(maxBullet, Math.abs(local.x - bullet.x), Math.abs(local.y - bullet.y));
+        }
+
+        return `pos=${maxPos.toFixed(2)}px heading=${maxHeading.toFixed(4)}rad`
+            + ` bullet=${maxBullet.toFixed(2)}px`
+            + ` count(local=${this._bullets.bullets.length},snap=${snapshot.bullets.length},missing=${missing},extra=${localById.size})`
+            + flags;
+    }
+
+    /**
      * @method stepCombat
      * @description 按服务器确认帧推进子弹：开火、移动、撞墙反射、命中坦克。
      *              必须在两辆坦克都按本帧输入推进之后调用。
