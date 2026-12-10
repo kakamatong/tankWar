@@ -31,6 +31,9 @@ export interface GameroomreadyRequest {
     roomid: string;
     addr: string;
     gatewayUrl: string;
+    udpHost: string;
+    udpPort: number;
+    frameWsUrl: string;
 }
 
 /** 更新用户财富 - 请求参数 */

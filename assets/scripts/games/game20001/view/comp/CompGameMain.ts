@@ -111,40 +111,22 @@ export class CompGameMain extends FGUICompGameMain {
      * @private
      */
     private buildTransport(): TransportConfig | null {
+        // 端点全部由服务端随房间就绪下发（gameRoomReady / 好友房建房、加入的响应），
+        // 客户端不再维护任何端口映射配置
         const dc = DataCenter.instance;
-        const appConfig: any = dc.appConfig || {};
-        const gatewayPort = this.getGatewayPort();
-
         if (isWeChatMiniGame()) {
-            // 服务端随房间就绪下发的端点优先，其次才用客户端配置里的映射
-            const host = dc.gameUdpHost || appConfig.frameUdpHost || appConfig.udpPublicHost;
-            const portMap = appConfig.frameUdpPortMap || {};
-            const port = Number(dc.gameUdpPort || portMap[gatewayPort] || appConfig.frameUdpPort || appConfig.udpPublicPort || 0);
-            if (!host || !port) {
-                Logger.warn("CompGameMain: 未配置 UDP 帧同步地址", gatewayPort);
+            if (!dc.gameUdpHost || !dc.gameUdpPort) {
+                Logger.warn("CompGameMain: 房间未下发 UDP 帧端点");
                 return null;
             }
-            return { host, port };
+            return { host: dc.gameUdpHost, port: dc.gameUdpPort };
         }
 
-        const urlMap = appConfig.frameWsUrlMap || {};
-        const url = dc.gameFrameWsUrl || urlMap[gatewayPort] || appConfig.frameWsUrl;
-        if (!url) {
-            Logger.warn("CompGameMain: 未配置 frameWsUrl", gatewayPort);
+        if (!dc.gameFrameWsUrl) {
+            Logger.warn("CompGameMain: 房间未下发 WebSocket 帧端点");
             return null;
         }
-        return { url };
-    }
-
-    /**
-     * @method getGatewayPort
-     * @description 取房间所在游戏网关端口
-     * @private
-     */
-    private getGatewayPort(): string {
-        const gatewayUrl = DataCenter.instance.gameGatewayUrl || "";
-        const matched = /:(\d+)\/?$/.exec(gatewayUrl);
-        return matched ? matched[1] : "";
+        return { url: dc.gameFrameWsUrl };
     }
 
     /**

@@ -177,6 +177,9 @@ export interface JoinprivateroomResponse {
     rule: string;
     shortRoomid: number;
     gatewayUrl: string;
+    udpHost: string;
+    udpPort: number;
+    frameWsUrl: string;
 }
 
 /** 创建私有房间 - 请求参数 */
@@ -195,6 +198,9 @@ export interface CreateprivateroomResponse {
     addr: string;
     rule: string;
     gatewayUrl: string;
+    udpHost: string;
+    udpPort: number;
+    frameWsUrl: string;
 }
 
 /** 获取用户游戏记录 - 请求参数 */
