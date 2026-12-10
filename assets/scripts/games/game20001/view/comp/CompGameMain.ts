@@ -17,6 +17,8 @@ import "./CompCtrl";
 import { CompGameMap } from "./CompGameMap";
 import { CompCtrl } from "./CompCtrl";
 import { BTN_FIRE } from "@game20001/battle/BulletSystem";
+import { GameSocketManager } from "@frameworks/GameSocketManager";
+import { SprotoClientReady } from "../../../../../types/protocol/game20001/c2s";
 
 /** 坦克大战游戏 ID */
 const GAME_ID = 20001;
@@ -87,6 +89,26 @@ export class CompGameMain extends FGUICompGameMain {
         this._ctrl = (this.UI_COMP_CTRL as unknown as CompCtrl) || null;
         if (!this._map || !this._ctrl) {
             Logger.error("CompGameMain: 战场或操作组件未注册子类");
+        }
+        this.requestEndpoints();
+    }
+
+    /**
+     * @method requestEndpoints
+     * @description 进游戏区后向房间请求帧同步端点（clientReady 的响应里带 udpUrl / frameWsUrl），
+     *              拿到之后再连帧同步；请求失败也继续走，让 buildTransport 打出明确告警。
+     * @private
+     */
+    private async requestEndpoints(): Promise<void> {
+        try {
+            const resp = await GameSocketManager.instance.callToServer<SprotoClientReady.Response>(
+                SprotoClientReady, { ready: 1 });
+            const dc = DataCenter.instance;
+            dc.gameUdpUrl = resp?.udpUrl || "";
+            dc.gameFrameWsUrl = resp?.frameWsUrl || "";
+            Logger.log("CompGameMain: 房间下发帧端点", dc.gameUdpUrl, dc.gameFrameWsUrl);
+        } catch (error) {
+            Logger.warn("CompGameMain: clientReady 请求失败", error);
         }
         this.connectFrameSync();
     }

@@ -45,9 +45,6 @@ export class ConnectGameSvr extends BaseModule {
             shortRoomid?: number;
             addr: string;
             gatewayUrl: string;
-            /** 房间所在节点的帧同步端点，URL 形式，服务端随房间就绪下发 */
-            udpUrl?: string;
-            frameWsUrl?: string;
         },
         callBack?: (success: boolean, data?: any) => void
     ) {
@@ -56,8 +53,6 @@ export class ConnectGameSvr extends BaseModule {
         DataCenter.instance.gameAddr = data.addr;
         DataCenter.instance.gameGatewayUrl = data.gatewayUrl;
         DataCenter.instance.shortRoomid = data.shortRoomid || 0;
-        DataCenter.instance.gameUdpUrl = data.udpUrl || "";
-        DataCenter.instance.gameFrameWsUrl = data.frameWsUrl || "";
         Logger.log(LogColors.green("游戏房间准备完成"));
         const authCallBack = (success: boolean) => {
             callBack && callBack(success);
