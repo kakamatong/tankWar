@@ -276,7 +276,7 @@ export class CompGameMain extends FGUICompGameMain {
                         if (entry.seat === client.seat) {
                             this._map.stepSelfFromAim(entry.aim, entry.buttons, dt);
                         } else {
-                            this._map.stepOther(entry.aim, entry.buttons, dt);
+                            this._map.stepSeat(entry.seat, entry.aim, entry.buttons, dt);
                         }
                     }
                 } else if (this._confirmed) {
@@ -287,7 +287,7 @@ export class CompGameMain extends FGUICompGameMain {
                             this._map.stepSelfFromAim(entry.aim, entry.buttons, dt);
                             this._confirmed = this._map.getSelfSnapshot();
                         } else {
-                            this._map.stepOther(entry.aim, entry.buttons, dt);
+                            this._map.stepSeat(entry.seat, entry.aim, entry.buttons, dt);
                         }
                     }
                     // 丢掉已被确认的预测输入

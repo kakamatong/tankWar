@@ -39,8 +39,8 @@ const BTN_REVERSE = 0x02;
 /** 坦克默认尺寸（CompTank 当前 44×80，取不到实例时用这个兜底） */
 const TANK_HALF_W = 22;
 const TANK_HALF_H = 40;
-/** 远端坦克相对本地的初始横向偏移（调试时便于区分） */
-const REMOTE_SPAWN_OFFSET = 120;
+/** 客户端最多支持的坦克数（座位数由服务端 SPAWN 下发决定） */
+const MAX_TANKS = 8;
 /** 出生朝向：朝上（-90°，坦克贴图本身朝上，此时 rotation 为 0） */
 const SPAWN_HEADING = -Math.PI / 2;
 
@@ -64,20 +64,16 @@ interface TankState {
 export class CompGameMap extends FGUICompGameMap {
     /** 本地坦克状态（初始朝上） */
     private _self: TankState = { x: 0, y: 0, heading: SPAWN_HEADING, moving: false, hp: 1, alive: true };
-    /** 远端坦克状态（初始朝上） */
-    private _other: TankState = { x: 0, y: 0, heading: SPAWN_HEADING, moving: false, hp: 1, alive: true };
+    /** 其它座位的坦克：seat -> 状态与显示对象，数量完全由服务端 SPAWN 决定（最多 MAX_TANKS） */
+    private _others = new Map<number, { state: TankState; view: CompTank | null }>();
     /** 本地坦克显示对象 */
     private _selfView: CompTank | null = null;
-    /** 远端坦克显示对象 */
-    private _otherView: CompTank | null = null;
     /** 子弹世界（纯逻辑，两端同输入同结果） */
     private _bullets = new BulletSystem();
     /** 子弹显示对象：bulletId -> FGUI 节点 */
     private _bulletViews = new Map<number, fgui.GObject>();
     /** 本地座位号 */
     private _selfSeat = 1;
-    /** 远端座位号（当前 1v1 只建两辆车） */
-    private _otherSeat = 2;
 
     /** 玩法参数：默认值与服务端 config.GAME_PARAMS 一致，收到下发后覆盖 */
     private _moveSpeed = MAX_SPEED;
@@ -128,8 +124,6 @@ export class CompGameMap extends FGUICompGameMap {
 
         this._self.x = Math.round(this.width / 2);
         this._self.y = Math.round(this.height / 2);
-        this._other.x = this._self.x + REMOTE_SPAWN_OFFSET;
-        this._other.y = this._self.y;
 
         this.loadTankPackage();
     }
@@ -156,18 +150,35 @@ export class CompGameMap extends FGUICompGameMap {
      * @private
      */
     private createTankViews(): void {
-        if (this._selfView && this._otherView) {
+        // 包没加载完就先不建，loadTankPackage 回来后会再调一次
+        if (!PackageManager.instance.hasPackage(FGUI_BUNDLE, FGUI_PACKAGE.TANK)) {
             return;
         }
 
-        this._selfView = new CompTank();
-        this._otherView = new CompTank();
-        this.addChild(this._selfView);
-        this.addChild(this._otherView);
-
+        let created = 0;
+        if (!this._selfView) {
+            this._selfView = new CompTank();
+            this.addChild(this._selfView);
+            created++;
+        }
         this._selfView.setPose(this._self.x, this._self.y, this._self.heading);
-        this._otherView.setPose(this._other.x, this._other.y, this._other.heading);
+
+        // 其它座位：座位数由服务端 SPAWN 决定，这里按需求补/复用显示对象
+        for (const [seat, entry] of this._others) {
+            if (!entry.view) {
+                entry.view = new CompTank();
+                this.addChild(entry.view);
+                created++;
+            }
+            entry.view.setPose(entry.state.x, entry.state.y, entry.state.heading);
+            entry.view.setTeam(this.getTeam(seat));
+            entry.view.visible = entry.state.alive;
+        }
         this.syncTankSkins();
+
+        if (created === 0) {
+            return;
+        }
 
         // 出生点在墙里会直接被卡死，先提示（地图数据换掉后可能发生）
         const wallMap = this.cubeMap ? this.cubeMap.map : null;
@@ -176,7 +187,83 @@ export class CompGameMap extends FGUICompGameMap {
             Logger.warn("CompGameMap: 本地坦克出生点与墙重叠", this._self.x, this._self.y);
         }
 
-        Logger.log("CompGameMap: 坦克创建完成", this._self.x, this._self.y, "heading=", this._self.heading);
+        Logger.log("CompGameMap: 坦克创建完成 count=", 1 + this._others.size,
+            "self=", this._self.x, this._self.y, "heading=", this._self.heading);
+    }
+
+    /**
+     * @method tankState
+     * @description 按座位取坦克状态（本地或远端）
+     */
+    private tankState(seat: number): TankState | null {
+        if (seat === this._selfSeat) {
+            return this._self;
+        }
+        const entry = this._others.get(seat);
+        return entry ? entry.state : null;
+    }
+
+    /**
+     * @method tankView
+     * @description 按座位取坦克显示对象
+     */
+    private tankView(seat: number): CompTank | null {
+        if (seat === this._selfSeat) {
+            return this._selfView;
+        }
+        const entry = this._others.get(seat);
+        return entry ? entry.view : null;
+    }
+
+    /**
+     * @method allSeats
+     * @description 全部座位（升序），与服务端 ipairs(self.tanks) 的顺序一致
+     */
+    private allSeats(): number[] {
+        const seats = [this._selfSeat, ...this._others.keys()];
+        return seats.sort((a, b) => a - b);
+    }
+
+    /**
+     * @method firstOther
+     * @description 与服务端 Logic:firstOther 一致：按座位升序取第一个存活的其它坦克
+     */
+    private firstOther(seat: number): TankState | null {
+        for (const other of this.allSeats()) {
+            if (other === seat) {
+                continue;
+            }
+            const state = this.tankState(other);
+            if (state && state.alive) {
+                return state;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * @method ensureTank
+     * @description 确保某座位存在状态与显示对象；超过 MAX_TANKS 时忽略并告警
+     */
+    private ensureTank(seat: number): { state: TankState; view: CompTank | null } | null {
+        if (seat === this._selfSeat) {
+            return { state: this._self, view: this._selfView };
+        }
+        const exist = this._others.get(seat);
+        if (exist) {
+            return exist;
+        }
+        if (this._others.size + 1 > MAX_TANKS) {
+            Logger.warn("CompGameMap: 超过最大坦克数", MAX_TANKS, "忽略 seat", seat);
+            return null;
+        }
+        const entry = {
+            state: { x: 0, y: 0, heading: SPAWN_HEADING, moving: false, hp: this._tankHp, alive: true } as TankState,
+            view: null as CompTank | null,
+        };
+        this._others.set(seat, entry);
+        this.createTankViews();
+        return entry;
     }
 
     /**
@@ -186,21 +273,37 @@ export class CompGameMap extends FGUICompGameMap {
      *              墙角这种非线性场景才能保证两端一致。
      */
     public stepSelfFromAim(aim: number, buttons: number, dt: number): void {
-        if (!this._self.alive) {
-            this._self.moving = false;
+        this.stepSeat(this._selfSeat, aim, buttons, dt);
+    }
+
+    /**
+     * @method stepSeat
+     * @description 任意座位按服务器帧里的输入推进一步（本地与远端共用同一套逻辑）
+     * @param {number} seat - 座位号
+     * @param {number} aim - 摇杆（高 8 位角度，低 8 位力度）
+     * @param {number} buttons - 按键位
+     * @param {number} dt - 帧间隔（秒）
+     */
+    public stepSeat(seat: number, aim: number, buttons: number, dt: number): void {
+        const state = this.tankState(seat);
+        if (!state) {
+            return;
+        }
+        if (!state.alive) {
+            state.moving = false;
             return;
         }
         const angle8 = (aim >> 8) & 0xff;
         const ratio8 = aim & 0xff;
         if (ratio8 === 0) {
-            this._self.moving = false;
+            state.moving = false;
             return;
         }
         const angle = angle8 / 255 * Math.PI * 2 - Math.PI;
         const throttle = ratio8 / 255;
         const gear = (buttons & BTN_REVERSE) !== 0 ? -1 : 1;
-        this.simulate(this._self, angle, throttle, gear, dt);
-        this.syncTank(this._selfView, this._self);
+        this.simulate(state, seat, angle, throttle, gear, dt);
+        this.syncTank(this.tankView(seat), state);
     }
 
     /**
@@ -210,31 +313,48 @@ export class CompGameMap extends FGUICompGameMap {
      */
     public applySpawns(spawns: Array<{ seat: number; row: number; col: number }>, selfSeat: number): void {
         this._selfSeat = selfSeat;
+        // 座位数完全按服务端下发：旧的远端记录先清掉，再按新的出生点重建
+        for (const [seat, entry] of Array.from(this._others)) {
+            if (seat === selfSeat) {
+                if (entry.view) {
+                    entry.view.removeFromParent();
+                }
+                this._others.delete(seat);
+            }
+        }
+        const keep = new Set<number>();
         for (const s of spawns) {
+            keep.add(s.seat);
             const x = (s.col - 0.5) * CELL_SIZE;
             const y = (s.row - 0.5) * CELL_SIZE;
             if (s.seat === selfSeat) {
                 this._self.x = x;
                 this._self.y = y;
                 this._self.heading = SPAWN_HEADING;
-            } else {
-                this._otherSeat = s.seat;
-                this._other.x = x;
-                this._other.y = y;
-                this._other.heading = SPAWN_HEADING;
+                continue;
+            }
+            const entry = this.ensureTank(s.seat);
+            if (!entry) {
+                continue;
+            }
+            entry.state.x = x;
+            entry.state.y = y;
+            entry.state.heading = SPAWN_HEADING;
+        }
+        for (const [seat, entry] of Array.from(this._others)) {
+            if (!keep.has(seat)) {
+                if (entry.view) {
+                    entry.view.removeFromParent();
+                }
+                this._others.delete(seat);
             }
         }
         this._spawned = true;
         this.resetTanksHealth();
         this.resetCombat();
-        if (this._selfView) {
-            this._selfView.setPose(this._self.x, this._self.y, this._self.heading);
-        }
-        if (this._otherView) {
-            this._otherView.setPose(this._other.x, this._other.y, this._other.heading);
-        }
+        this.createTankViews();
         this.syncTankSkins();
-        Logger.log("CompGameMap: 出生点",
+        Logger.log("CompGameMap: 出生点 count=", spawns.length, "selfSeat=", selfSeat,
             spawns.map((s) => `seat${s.seat}=(${s.row},${s.col})`).join(" "));
     }
 
@@ -249,17 +369,34 @@ export class CompGameMap extends FGUICompGameMap {
         this._self.hp = this._tankHp;
         this._self.alive = true;
         this._self.moving = false;
-        this._other.hp = this._tankHp;
-        this._other.alive = true;
-        this._other.moving = false;
-        // 新一局/重新出生时把上一局隐藏的坦克显示回来
         if (this._selfView) {
             this._selfView.visible = true;
         }
-        if (this._otherView) {
-            this._otherView.visible = true;
+        for (const entry of this._others.values()) {
+            entry.state.hp = this._tankHp;
+            entry.state.alive = true;
+            entry.state.moving = false;
+            if (entry.view) {
+                entry.view.visible = true;
+            }
         }
-        Logger.log("CompGameMap: 血量重置 hp=", this._tankHp);
+        Logger.log("CompGameMap: 血量重置 hp=", this._tankHp, "tanks=", 1 + this._others.size);
+    }
+
+    /**
+     * @method allHpEquals
+     * @description 所有坦克血量是否都等于给定值（判断 GAME_CONFIG 晚到时能否直接覆盖）
+     */
+    private allHpEquals(hp: number): boolean {
+        if (this._self.hp !== hp) {
+            return false;
+        }
+        for (const entry of this._others.values()) {
+            if (entry.state.hp !== hp) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**
@@ -273,18 +410,12 @@ export class CompGameMap extends FGUICompGameMap {
             cooldowns.set(tank.seat, tank.fireCooldown);
             this._teamFlags[tank.seat - 1] = tank.team;
 
-            let state: TankState | null = null;
-            let view: CompTank | null = null;
-            if (tank.seat === this._selfSeat) {
-                state = this._self;
-                view = this._selfView;
-            } else if (tank.seat === this._otherSeat) {
-                state = this._other;
-                view = this._otherView;
-            }
-            if (!state) {
+            const entry = this.ensureTank(tank.seat);
+            if (!entry) {
                 continue;
             }
+            const state = entry.state;
+            const view = entry.view;
             state.x = tank.x;
             state.y = tank.y;
             state.heading = tank.heading;
@@ -325,8 +456,7 @@ export class CompGameMap extends FGUICompGameMap {
         let maxHeading = 0;
         let flags = "";
         for (const tank of snapshot.tanks) {
-            const local = tank.seat === this._selfSeat ? this._self
-                : tank.seat === this._otherSeat ? this._other : null;
+            const local = this.tankState(tank.seat);
             if (!local) {
                 continue;
             }
@@ -369,25 +499,19 @@ export class CompGameMap extends FGUICompGameMap {
     public stepCombat(entries: FrameEntry[], dt: number): void {
         const halfW = this._selfView ? this._selfView.halfWidth : TANK_HALF_W;
         const halfH = this._selfView ? this._selfView.halfHeight : TANK_HALF_H;
+        // 座位升序，与服务端 ipairs(self.tanks) 的遍历顺序一致
         const tanks: CombatTank[] = [];
-        if (this._self.alive) {
+        for (const seat of this.allSeats()) {
+            const state = this.tankState(seat);
+            if (!state || !state.alive) {
+                continue;
+            }
             tanks.push({
-                seat: this._selfSeat,
-                team: this.getTeam(this._selfSeat),
-                x: this._self.x,
-                y: this._self.y,
-                heading: this._self.heading,
-                halfWidth: halfW,
-                halfHeight: halfH,
-            });
-        }
-        if (this._other.alive) {
-            tanks.push({
-                seat: this._otherSeat,
-                team: this.getTeam(this._otherSeat),
-                x: this._other.x,
-                y: this._other.y,
-                heading: this._other.heading,
+                seat,
+                team: this.getTeam(seat),
+                x: state.x,
+                y: state.y,
+                heading: state.heading,
                 halfWidth: halfW,
                 halfHeight: halfH,
             });
@@ -420,15 +544,8 @@ export class CompGameMap extends FGUICompGameMap {
      * @private
      */
     private applyDamage(seat: number, damage: number): void {
-        let state: TankState | null = null;
-        let view: CompTank | null = null;
-        if (seat === this._selfSeat) {
-            state = this._self;
-            view = this._selfView;
-        } else if (seat === this._otherSeat) {
-            state = this._other;
-            view = this._otherView;
-        }
+        const state = this.tankState(seat);
+        const view = this.tankView(seat);
         if (!state || !state.alive) {
             return;
         }
@@ -526,28 +643,6 @@ export class CompGameMap extends FGUICompGameMap {
         this.syncTank(this._selfView, this._self);
     }
 
-    /**
-     * @method stepOther
-     * @description 远端坦克按服务器帧里的输入重放一步
-     */
-    public stepOther(aim: number, buttons: number, dt: number): void {
-        if (!this._other.alive) {
-            this._other.moving = false;
-            return;
-        }
-        const angle8 = (aim >> 8) & 0xff;
-        const ratio8 = aim & 0xff;
-        if (ratio8 === 0) {
-            this._other.moving = false;
-            return;
-        }
-        const angle = angle8 / 255 * Math.PI * 2 - Math.PI;
-        const throttle = ratio8 / 255;
-        const gear = (buttons & BTN_REVERSE) !== 0 ? -1 : 1;
-        this.simulate(this._other, angle, throttle, gear, dt);
-        this.syncTank(this._otherView, this._other);
-    }
-
     /** 蹭位方向：八方向单位向量 */
     private static readonly NUDGE_DIRS: Array<[number, number]> = [
         [1, 0], [-1, 0], [0, 1], [0, -1],
@@ -598,7 +693,7 @@ export class CompGameMap extends FGUICompGameMap {
      * @description 同一套确定性推进逻辑（本地与远端共用）
      * @private
      */
-    private simulate(state: TankState, steerAngle: number, throttle: number, gear: number, dt: number): void {
+    private simulate(state: TankState, seat: number, steerAngle: number, throttle: number, gear: number, dt: number): void {
         if (!state.alive) {
             state.moving = false;
             return;
@@ -642,10 +737,10 @@ export class CompGameMap extends FGUICompGameMap {
         // 车身也不能转到别人身上：
         // 先试着往八方向蹭开一点再转，实在不行才退回原朝向。
         // （直接禁止转向会导致两车顶住时彻底转不动）
-        const otherForRotate = state === this._self ? this._other : this._self;
-        const otherRotCx = otherForRotate.x + Math.cos(otherForRotate.heading) * pivotOffset;
-        const otherRotCy = otherForRotate.y + Math.sin(otherForRotate.heading) * pivotOffset;
-        if (otherForRotate.alive && obbOverlap(cx, cy, state.heading, halfW, halfH,
+        const otherForRotate = this.firstOther(seat);
+        const otherRotCx = otherForRotate ? otherForRotate.x + Math.cos(otherForRotate.heading) * pivotOffset : 0;
+        const otherRotCy = otherForRotate ? otherForRotate.y + Math.sin(otherForRotate.heading) * pivotOffset : 0;
+        if (otherForRotate && obbOverlap(cx, cy, state.heading, halfW, halfH,
             otherRotCx, otherRotCy, otherForRotate.heading, halfW, halfH)) {
             const free = this.findPoseClearOfTank(wallMap, cx, cy, state.heading,
                 otherRotCx, otherRotCy, otherForRotate.heading, halfW, halfH);
@@ -678,11 +773,11 @@ export class CompGameMap extends FGUICompGameMap {
             let ny = cy + dy;
 
             // 坦克之间不能穿透：候选位置要同时满足「不碰墙」和「不碰另一辆」
-            const other = state === this._self ? this._other : this._self;
-            const otherCx = other.x + Math.cos(other.heading) * pivotOffset;
-            const otherCy = other.y + Math.sin(other.heading) * pivotOffset;
+            const other = this.firstOther(seat);
+            const otherCx = other ? other.x + Math.cos(other.heading) * pivotOffset : 0;
+            const otherCy = other ? other.y + Math.sin(other.heading) * pivotOffset : 0;
             const hitsTank = (px: number, py: number): boolean =>
-                other.alive && obbOverlap(px, py, state.heading, halfW, halfH,
+                !!other && obbOverlap(px, py, state.heading, halfW, halfH,
                     otherCx, otherCy, other.heading, halfW, halfH);
 
             if (wallMap) {
@@ -737,9 +832,11 @@ export class CompGameMap extends FGUICompGameMap {
         const prevMaxHp = this._tankHp;
         this._tankHp = Math.max(1, params.tankHp || 1);
         // 配置可能晚于出生点：开局还没掉血时补成新上限，已经受伤则只更新上限
-        if (!this._spawned || (this._self.hp === prevMaxHp && this._other.hp === prevMaxHp)) {
+        if (!this._spawned || this.allHpEquals(prevMaxHp)) {
             this._self.hp = this._tankHp;
-            this._other.hp = this._tankHp;
+            for (const entry of this._others.values()) {
+                entry.state.hp = this._tankHp;
+            }
         }
         Logger.log("CompGameMap: 应用玩法参数", JSON.stringify(params));
     }
@@ -766,15 +863,17 @@ export class CompGameMap extends FGUICompGameMap {
 
     /**
      * @method syncTankSkins
-     * @description 按当前座位队伍刷新两辆坦克的皮肤
+     * @description 按当前座位队伍刷新所有坦克的皮肤
      * @private
      */
     private syncTankSkins(): void {
         if (this._selfView) {
             this._selfView.setTeam(this.getTeam(this._selfSeat));
         }
-        if (this._otherView) {
-            this._otherView.setTeam(this.getTeam(this._otherSeat));
+        for (const [seat, entry] of this._others) {
+            if (entry.view) {
+                entry.view.setTeam(this.getTeam(seat));
+            }
         }
     }
 
@@ -787,15 +886,15 @@ export class CompGameMap extends FGUICompGameMap {
     public getStateHashText(frame: number): string {
         const q = (value: number, scale: number): number => Math.round(value * scale);
         const parts: string[] = ["v1", String(frame)];
-        const tanks = [
-            { seat: this._selfSeat, state: this._self },
-            { seat: this._otherSeat, state: this._other },
-        ].sort((a, b) => a.seat - b.seat);
-        for (const item of tanks) {
-            const t = item.state;
+        // 座位升序，与服务端 Logic:hashText 的 ipairs(self.tanks) 顺序一致
+        for (const seat of this.allSeats()) {
+            const t = this.tankState(seat);
+            if (!t) {
+                continue;
+            }
             parts.push([
-                item.seat, q(t.x, 100), q(t.y, 100), q(t.heading, 1000),
-                t.hp, t.alive ? 1 : 0, this.getTeam(item.seat),
+                seat, q(t.x, 100), q(t.y, 100), q(t.heading, 1000),
+                t.hp, t.alive ? 1 : 0, this.getTeam(seat),
             ].join(",") + ";");
         }
         for (const b of this._bullets.bullets) {
