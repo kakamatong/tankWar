@@ -871,6 +871,11 @@ export class CompGameMap extends FGUICompGameMap {
         Logger.log("CompGameMap: 应用玩法参数", JSON.stringify(params));
     }
 
+    /** 当前场上子弹数（调试用） */
+    public get bulletCount(): number {
+        return this._bullets.bullets.length;
+    }
+
     /** 子弹速度（像素/秒） */
     public get bulletSpeed(): number {
         return this._bulletSpeed;
