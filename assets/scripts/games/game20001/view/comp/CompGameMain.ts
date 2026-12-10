@@ -44,8 +44,11 @@ const ROLLBACK_PREDICTION_DEFAULT = true;
  * 客户端保持 1，偏差日志里的 gapFrames 就是真实的两次快照间隔。
  */
 const SNAPSHOT_APPLY_EVERY = 1;
-/** 偏差日志最小间隔（毫秒），避免每 100ms 刷屏 */
+/** 偏差日志最小间隔（毫秒），避免刷屏 */
 const DRIFT_LOG_INTERVAL_MS = 1000;
+/** 偏差日志阈值：位置/子弹超过这么多像素、朝向超过这么多弧度才打印 */
+const DRIFT_LOG_POS_PX = 0.5;
+const DRIFT_LOG_HEADING_RAD = 0.002;
 
 /**
  * @class CompGameMain
@@ -200,11 +203,17 @@ export class CompGameMain extends FGUICompGameMain {
                 }
                 const gapFrames = snapshot.frame - this._lastSnapshotFrame;
 
-                // 偏差统计：应用前先量一下“本地自己跑了 gapFrames 帧后偏了多少”，只读不改状态
-                // 只在降频测试时（间隔 ≥ 10 帧）或者节流开启时打印，10Hz 生产默认不刷日志
+                // 偏差统计：应用前先量一下“本地自己跑了 gapFrames 帧后偏了多少”，只读不改状态。
+                // 只有超出阈值才打日志（每秒最多一行），正常的 1 秒低频快照不会刷屏。
+                const drift = this._map.snapshotDrift(snapshot);
+                const driftBad = drift.pos > DRIFT_LOG_POS_PX
+                    || drift.heading > DRIFT_LOG_HEADING_RAD
+                    || drift.bullet > DRIFT_LOG_POS_PX
+                    || drift.missing > 0
+                    || drift.extra > 0
+                    || drift.flags !== "";
                 const now = Date.now();
-                if ((gapFrames >= 10 || this.snapshotApplyEvery() > 1)
-                    && now - this._lastDriftLogMs >= DRIFT_LOG_INTERVAL_MS) {
+                if (driftBad && now - this._lastDriftLogMs >= DRIFT_LOG_INTERVAL_MS) {
                     this._lastDriftLogMs = now;
                     Logger.warn("FrameSync 快照偏差 gapFrames=", gapFrames, this._map.diffSnapshot(snapshot));
                 }
