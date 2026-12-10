@@ -37,11 +37,13 @@ const ROLLBACK_PREDICTION_DEFAULT = true;
 
 /**
  * 快照应用节流（调试用）
- *   1 —— 收到就应用（生产默认）
- *   6 —— 收到 10Hz 快照，但每 6 个才应用一次，等价于 0.5Hz 下发，
- *        其余快照只用来算偏差日志，判断降频到底差多少
+ *   1 —— 收到就应用（生产默认，10Hz 快照全部用上）
+ *   6 —— 调试用：每 6 个才应用一次，等价于 0.5Hz
+ *
+ * 正常评估降频不要用这个开关，直接把服务端 SNAPSHOT_EVERY_FRAMES 调大，
+ * 客户端保持 1，偏差日志里的 gapFrames 就是真实的两次快照间隔。
  */
-const SNAPSHOT_APPLY_EVERY = 6;
+const SNAPSHOT_APPLY_EVERY = 1;
 /** 偏差日志最小间隔（毫秒），避免每 100ms 刷屏 */
 const DRIFT_LOG_INTERVAL_MS = 1000;
 
@@ -196,17 +198,21 @@ export class CompGameMain extends FGUICompGameMain {
                 if (snapshot.frame < this._lastFrame) {
                     return;
                 }
-                // 调试节流：跳过应用的快照只统计“不校正时本地会偏多少”
+                const gapFrames = snapshot.frame - this._lastSnapshotFrame;
+
+                // 偏差统计：应用前先量一下“本地自己跑了 gapFrames 帧后偏了多少”，只读不改状态
+                // 只在降频测试时（间隔 ≥ 10 帧）或者节流开启时打印，10Hz 生产默认不刷日志
+                const now = Date.now();
+                if ((gapFrames >= 10 || this.snapshotApplyEvery() > 1)
+                    && now - this._lastDriftLogMs >= DRIFT_LOG_INTERVAL_MS) {
+                    this._lastDriftLogMs = now;
+                    Logger.warn("FrameSync 快照偏差 gapFrames=", gapFrames, this._map.diffSnapshot(snapshot));
+                }
+
+                // 调试节流：appConfig.snapshotApplyEvery > 1 时才跳过部分快照（默认 1，收到就应用）
                 this._snapSeen++;
                 const applyEvery = this.snapshotApplyEvery();
                 if (applyEvery > 1 && this._snapSeen % applyEvery !== 0) {
-                    const now = Date.now();
-                    if (now - this._lastDriftLogMs >= DRIFT_LOG_INTERVAL_MS) {
-                        this._lastDriftLogMs = now;
-                        Logger.warn("FrameSync 快照偏差(未校正) frame=", snapshot.frame,
-                            "gapFrames=", snapshot.frame - this._lastSnapshotFrame,
-                            this._map.diffSnapshot(snapshot));
-                    }
                     return;
                 }
                 this._map.applySnapshot(snapshot);
