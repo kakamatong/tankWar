@@ -111,13 +111,15 @@ export class CompGameMain extends FGUICompGameMain {
      * @private
      */
     private buildTransport(): TransportConfig | null {
-        const appConfig: any = DataCenter.instance.appConfig || {};
+        const dc = DataCenter.instance;
+        const appConfig: any = dc.appConfig || {};
         const gatewayPort = this.getGatewayPort();
 
         if (isWeChatMiniGame()) {
-            const host = appConfig.frameUdpHost || appConfig.udpPublicHost;
+            // 服务端随房间就绪下发的端点优先，其次才用客户端配置里的映射
+            const host = dc.gameUdpHost || appConfig.frameUdpHost || appConfig.udpPublicHost;
             const portMap = appConfig.frameUdpPortMap || {};
-            const port = Number(portMap[gatewayPort] || appConfig.frameUdpPort || appConfig.udpPublicPort || 0);
+            const port = Number(dc.gameUdpPort || portMap[gatewayPort] || appConfig.frameUdpPort || appConfig.udpPublicPort || 0);
             if (!host || !port) {
                 Logger.warn("CompGameMain: 未配置 UDP 帧同步地址", gatewayPort);
                 return null;
@@ -126,7 +128,7 @@ export class CompGameMain extends FGUICompGameMain {
         }
 
         const urlMap = appConfig.frameWsUrlMap || {};
-        const url = urlMap[gatewayPort] || appConfig.frameWsUrl;
+        const url = dc.gameFrameWsUrl || urlMap[gatewayPort] || appConfig.frameWsUrl;
         if (!url) {
             Logger.warn("CompGameMain: 未配置 frameWsUrl", gatewayPort);
             return null;

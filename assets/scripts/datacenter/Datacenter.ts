@@ -106,6 +106,17 @@ export class DataCenter {
     private _gameGatewayUrl: string = "";
 
     /**
+     * 房间所在节点的帧同步 UDP 地址（服务端随房间就绪下发）
+     */
+    private _gameUdpHost: string = "";
+
+    /** 房间所在节点的帧同步 UDP 端口 */
+    private _gameUdpPort: number = 0;
+
+    /** 房间所在节点的帧同步 WebSocket 地址 */
+    private _gameFrameWsUrl: string = "";
+
+    /**
      * @property {number} _shortRoomid - 短房间ID
      * @private
      */
@@ -494,6 +505,33 @@ export class DataCenter {
      */
     get gameGatewayUrl() {
         return this._gameGatewayUrl;
+    }
+
+    /** 帧同步 UDP 地址（空则回落到 appConfig 的映射） */
+    set gameUdpHost(host: string) {
+        this._gameUdpHost = host || "";
+    }
+
+    get gameUdpHost(): string {
+        return this._gameUdpHost;
+    }
+
+    /** 帧同步 UDP 端口（0 则回落到 appConfig 的映射） */
+    set gameUdpPort(port: number) {
+        this._gameUdpPort = Number(port) || 0;
+    }
+
+    get gameUdpPort(): number {
+        return this._gameUdpPort;
+    }
+
+    /** 帧同步 WebSocket 地址（空则回落到 appConfig 的映射） */
+    set gameFrameWsUrl(url: string) {
+        this._gameFrameWsUrl = url || "";
+    }
+
+    get gameFrameWsUrl(): string {
+        return this._gameFrameWsUrl;
     }
 
     /**
