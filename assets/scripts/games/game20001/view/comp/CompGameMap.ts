@@ -561,6 +561,12 @@ export class CompGameMap extends FGUICompGameMap {
         };
         const beforeCount = this._bullets.bullets.length;
         const fireSeats = entries.filter((e) => (e.buttons & 0x01) !== 0).map((e) => e.seat);
+        if (fireSeats.length > 0) {
+            Logger.warn("[dbg] seats self=", this._selfSeat,
+                "others=", Array.from(this._others.keys()).join(","),
+                "tanks=", tanks.map((t) => t.seat).join(","),
+                "fire=", fireSeats.join(","));
+        }
         // [dbg] 开火座位在本地是否有可用的坦克（没有的话 step 里根本不会走开火分支）
         if (fireSeats.length > 0) {
             const missing = fireSeats.filter((s) => {
