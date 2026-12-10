@@ -177,8 +177,7 @@ export interface JoinprivateroomResponse {
     rule: string;
     shortRoomid: number;
     gatewayUrl: string;
-    udpHost: string;
-    udpPort: number;
+    udpUrl: string;
     frameWsUrl: string;
 }
 
@@ -198,8 +197,7 @@ export interface CreateprivateroomResponse {
     addr: string;
     rule: string;
     gatewayUrl: string;
-    udpHost: string;
-    udpPort: number;
+    udpUrl: string;
     frameWsUrl: string;
 }
 

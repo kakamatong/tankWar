@@ -31,8 +31,7 @@ export interface GameroomreadyRequest {
     roomid: string;
     addr: string;
     gatewayUrl: string;
-    udpHost: string;
-    udpPort: number;
+    udpUrl: string;
     frameWsUrl: string;
 }
 

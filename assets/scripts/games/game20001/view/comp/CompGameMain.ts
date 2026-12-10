@@ -115,11 +115,12 @@ export class CompGameMain extends FGUICompGameMain {
         // 客户端不再维护任何端口映射配置
         const dc = DataCenter.instance;
         if (isWeChatMiniGame()) {
-            if (!dc.gameUdpHost || !dc.gameUdpPort) {
-                Logger.warn("CompGameMain: 房间未下发 UDP 帧端点");
+            const endpoint = this.parseUdpUrl(dc.gameUdpUrl);
+            if (!endpoint) {
+                Logger.warn("CompGameMain: 房间未下发或无法解析 UDP 帧端点", dc.gameUdpUrl);
                 return null;
             }
-            return { host: dc.gameUdpHost, port: dc.gameUdpPort };
+            return endpoint;
         }
 
         if (!dc.gameFrameWsUrl) {
@@ -127,6 +128,24 @@ export class CompGameMain extends FGUICompGameMain {
             return null;
         }
         return { url: dc.gameFrameWsUrl };
+    }
+
+    /**
+     * @method parseUdpUrl
+     * @description 解析 udp://host:port 形式的端点（兼容 [IPv6]:port）
+     * @private
+     */
+    private parseUdpUrl(url: string): { host: string; port: number } | null {
+        const matched = /^udp:\/\/(\[[^\]]+\]|[^:\/]+):(\d+)\/?$/.exec(url || "");
+        if (!matched) {
+            return null;
+        }
+        const host = matched[1].replace(/^\[|\]$/g, "");
+        const port = Number(matched[2]);
+        if (!host || !port) {
+            return null;
+        }
+        return { host, port };
     }
 
     /**
