@@ -57,6 +57,8 @@ export class CompGameMain extends FGUICompGameMain {
     private _mapReady = false;
     /** 最近帧的本地状态哈希（frame -> CRC16） */
     private _frameHashes = new Map<number, number>();
+    /** 最近应用的服务端快照帧 */
+    private _lastSnapshotFrame = -1;
 
     /**
      * @method onConstruct
@@ -183,6 +185,7 @@ export class CompGameMain extends FGUICompGameMain {
                     return;
                 }
                 this._map.applySnapshot(snapshot);
+                this._lastSnapshotFrame = snapshot.frame;
                 this._frameHashes.set(snapshot.frame, this._map.getStateHash(snapshot.frame));
                 this._lastFrame = Math.max(this._lastFrame, snapshot.frame);
                 this._confirmed = this._map.getSelfSnapshot();
@@ -206,7 +209,8 @@ export class CompGameMain extends FGUICompGameMain {
             onStateHash: (frame, hash) => {
                 const local = this._frameHashes.get(frame);
                 if (local !== undefined && local !== hash) {
-                    Logger.warn("FrameSync 状态哈希不一致 frame=", frame, "server=", hash, "local=", local);
+                    Logger.warn("FrameSync 状态哈希不一致 frame=", frame, "server=", hash, "local=", local,
+                        "snapFrame=", this._lastSnapshotFrame, "text=", this._map.getStateHashText(frame));
                     client.requestSnapshot();
                 }
             },

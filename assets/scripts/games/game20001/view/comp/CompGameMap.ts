@@ -738,7 +738,7 @@ export class CompGameMap extends FGUICompGameMap {
      * @param {number} frame - 逻辑帧号
      * @returns {number} CRC16
      */
-    public getStateHash(frame: number): number {
+    public getStateHashText(frame: number): string {
         const q = (value: number, scale: number): number => Math.round(value * scale);
         const parts: string[] = ["v1", String(frame)];
         const tanks = [
@@ -758,7 +758,11 @@ export class CompGameMap extends FGUICompGameMap {
                 q(b.dx, 10000), q(b.dy, 10000), b.bounces, q(b.lifeMs, 1),
             ].join(",") + ";");
         }
-        const text = parts.join("");
+        return parts.join("");
+    }
+
+    public getStateHash(frame: number): number {
+        const text = this.getStateHashText(frame);
         const bytes = new Uint8Array(text.length);
         for (let i = 0; i < text.length; i++) {
             bytes[i] = text.charCodeAt(i) & 0xff;
