@@ -238,32 +238,32 @@ export class CompGameMain extends FGUICompGameMain {
 
                 const dt = STEP_INTERVAL_MS / 1000;
 
-                // ── 本地坦克：回滚重放 ────────────────────────────────
-                const selfEntry = entries.find((e) => e.seat === client.seat);
+                // 按座位升序推进，与服务端 Logic:step 的顺序保持一致
+                const orderedEntries = entries.slice().sort((a, b) => a.seat - b.seat);
                 if (!this.isRollbackEnabled()) {
-                    // 纯帧驱动：本地坦克也只按确认帧推进
-                    if (selfEntry) {
-                        this._map.stepSelfFromAim(selfEntry.aim, selfEntry.buttons, dt);
+                    for (const entry of orderedEntries) {
+                        if (entry.seat === client.seat) {
+                            this._map.stepSelfFromAim(entry.aim, entry.buttons, dt);
+                        } else {
+                            this._map.stepOther(entry.aim, entry.buttons, dt);
+                        }
                     }
                 } else if (this._confirmed) {
-                    // 1) 回到权威状态，套用这一帧服务器确认的输入
+                    // 回到权威状态，再按座位顺序套用这一帧服务器确认的输入
                     this._map.setSelfSnapshot(this._confirmed);
-                    if (selfEntry) {
-                        this._map.stepSelfFromAim(selfEntry.aim, selfEntry.buttons, dt);
-                        this._confirmed = this._map.getSelfSnapshot();
+                    for (const entry of orderedEntries) {
+                        if (entry.seat === client.seat) {
+                            this._map.stepSelfFromAim(entry.aim, entry.buttons, dt);
+                            this._confirmed = this._map.getSelfSnapshot();
+                        } else {
+                            this._map.stepOther(entry.aim, entry.buttons, dt);
+                        }
                     }
-                    // 2) 丢掉已被确认的预测输入
+                    // 丢掉已被确认的预测输入
                     for (const f of Array.from(this._pending.keys())) {
                         if (f <= frame) {
                             this._pending.delete(f);
                         }
-                    }
-                }
-
-                // ── 远端坦克：直接按服务器帧重放 ──────────────────────
-                for (const entry of entries) {
-                    if (entry.seat !== client.seat) {
-                        this._map.stepOther(entry.aim, entry.buttons, dt);
                     }
                 }
 
