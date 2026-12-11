@@ -5,7 +5,6 @@
  */
 
 import * as fgui from "fairygui-cc";
-import { input, Input, macro } from "cc";
 import FGUICompGameMain from "@fgui/game20001/FGUICompGameMain";
 import { ChangeScene, ViewClass } from "@frameworks/Framework";
 import { TipsView } from "@view/common/TipsView";
@@ -98,11 +97,6 @@ export class CompGameMain extends FGUICompGameMain {
         // 房间结束（只剩一队/超时）由服务端通过 wss 控制通道推送
         GameSocketManager.instance.addServerListen(SprotoRoomEnd, (data: any) => this.onRoomEnd(data));
         this.requestEndpoints();
-
-        // [dbg] 多点触控诊断：确认引擎宏与原始触点是否都到位
-        Logger.warn("[dbg] ENABLE_MULTI_TOUCH=", macro.ENABLE_MULTI_TOUCH);
-        input.on(Input.EventType.TOUCH_START, this.onDbgTouchStart, this);
-        input.on(Input.EventType.TOUCH_END, this.onDbgTouchEnd, this);
     }
 
     /**
@@ -110,24 +104,6 @@ export class CompGameMain extends FGUICompGameMain {
      * @description 服务端房间结束：停帧同步、提示并回大厅
      * @private
      */
-    /**
-     * [dbg] 原始触点开始：打印触点 id、当前触点总数，用于区分引擎丢触点还是 FGUI 没派发
-     * @private
-     */
-    private onDbgTouchStart(evt: any): void {
-        const all = evt && evt.getAllTouches ? evt.getAllTouches() : [];
-        const ids = (all || []).map((t: any) => (t && t.getID ? t.getID() : "?")).join(",");
-        Logger.warn("[dbg] raw touch start id=", evt && evt.touch && evt.touch.getID(), "count=", (all || []).length, "ids=", ids);
-    }
-
-    /**
-     * [dbg] 原始触点结束
-     * @private
-     */
-    private onDbgTouchEnd(evt: any): void {
-        Logger.warn("[dbg] raw touch end id=", evt && evt.touch && evt.touch.getID());
-    }
-
     private onRoomEnd(data: { code?: number }): void {
         if (this._roomEnded) {
             return;
@@ -169,8 +145,6 @@ export class CompGameMain extends FGUICompGameMain {
      */
     protected onDestroy(): void {
         super.onDestroy();
-        input.off(Input.EventType.TOUCH_START, this.onDbgTouchStart, this);
-        input.off(Input.EventType.TOUCH_END, this.onDbgTouchEnd, this);
         GameSocketManager.instance.removeServerListen(SprotoRoomEnd);
         if (this._client) {
             this._client.stop();

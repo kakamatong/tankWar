@@ -101,7 +101,6 @@ export class CompCtrl extends FGUICompCtrl {
      * @private
      */
     private onFireTouchBegin(evt: any): void {
-        Logger.warn("[dbg] fire begin id=", evt && evt.touchId, "held=", this._fireHeld);
         // 已经有一根手指按住开火，忽略其它触点
         if (this._fireHeld) {
             return;
@@ -117,7 +116,6 @@ export class CompCtrl extends FGUICompCtrl {
      * @private
      */
     private onFireTouchEnd(evt: any): void {
-        Logger.warn("[dbg] fire end id=", evt && evt.touchId, "held=", this._fireHeld);
         // 只有按住开火的那根手指抬起才停火，摇杆手指抬起不影响
         const id = evt && typeof evt.touchId === "number" ? evt.touchId : null;
         if (this._fireTouchId !== null && id !== null && id !== this._fireTouchId) {

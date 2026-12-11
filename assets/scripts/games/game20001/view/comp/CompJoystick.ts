@@ -86,7 +86,6 @@ export class CompJoystick extends FGUICompJoystick {
      */
     private onTouchBegin(evt: any): void {
         const id = this.touchIdOf(evt);
-        Logger.warn("[dbg] joy begin id=", id, "active=", this._active, "own=", this._touchId);
         // 已经有一根手指在控制摇杆时，忽略其它手指（开火键会同时按下另一根手指）
         if (this._active && id !== null && id !== this._touchId) {
             return;
@@ -120,7 +119,6 @@ export class CompJoystick extends FGUICompJoystick {
     private onTouchEnd(evt: any): void {
         // 别的手指抬起不能把摇杆归中
         const id = this.touchIdOf(evt);
-        Logger.warn("[dbg] joy end id=", id, "own=", this._touchId);
         if (this._touchId !== null && id !== null && id !== this._touchId) {
             return;
         }
