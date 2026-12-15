@@ -13,8 +13,6 @@
     <image id="lede11" name="09-parabola-axes.png" path="/imgs/"/>
     <image id="lede12" name="10-regular-pentagon.png" path="/imgs/"/>
     <image id="lede13" name="01-pythagorean.png" path="/imgs/"/>
-    <component id="lede14" name="CompLine.xml" path="/comp/"/>
-    <component id="dnm51o" name="CompPage.xml" path="/comp/"/>
   </resources>
   <publish name="" genCode="true"/>
 </packageDescription>

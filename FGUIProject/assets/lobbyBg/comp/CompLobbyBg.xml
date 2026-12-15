@@ -1,9 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <component size="1688,776">
-  <displayList>
-    <graph id="n18_dnm5" name="n18" xy="0,0" size="1688,776" type="rect" lineSize="0" fillColor="#ffff9900">
-      <relation target="" sidePair="width-width,height-height"/>
-    </graph>
-    <component id="n17_dnm5" name="UI_COMP_PAGE" src="dnm51o" fileName="comp/CompPage.xml" xy="-609,623" alpha="0.3" rotation="-59"/>
-  </displayList>
+  <displayList/>
 </component>
