@@ -2,13 +2,14 @@
 
 import { assetManager, AssetManager } from "cc";
 import * as fgui from "fairygui-cc";
+import FGUICompPage from "./FGUICompPage";
 
 import { PackageManager } from "@frameworks/PackageManager";
 import { Logger } from "@frameworks/utils/Utils";
 
 export default class FGUICompLobbyBg extends fgui.GComponent {
 
-	public UI_BG_MAIN:fgui.GComponent;
+	public UI_COMP_PAGE:FGUICompPage;
 	public static URL:string = "ui://m52rjp09d01o0";
 
 	public static packageName:string = "lobbyBg";
@@ -86,7 +87,7 @@ export default class FGUICompLobbyBg extends fgui.GComponent {
 	}
 
 	protected onConstruct():void {
-		this.UI_BG_MAIN = <fgui.GComponent>(this.getChildAt(0));
+		this.UI_COMP_PAGE = <FGUICompPage>(this.getChildAt(1));
 		if (this.enableAnimation) this.enterAnimation();
 	}
 	scheduleOnce(callback: () => void, delay: number):void{};
