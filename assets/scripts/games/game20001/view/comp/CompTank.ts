@@ -24,8 +24,7 @@
 
 import * as fgui from "fairygui-cc";
 import FGUICompTank from "@fgui/tank/FGUICompTank";
-import { Logger, TruncateString } from "@frameworks/utils/Utils";
-import { DEFAULT_HEADURL } from "@datacenter/InterfaceConfig";
+import { Logger } from "@frameworks/utils/Utils";
 
 /** 贴图默认朝上，换算成数学角度（0 = 朝右）的偏移量 */
 const SKIN_ANGLE_OFFSET = 90;
@@ -61,10 +60,6 @@ export class CompTank extends FGUICompTank {
         this.setPivot(0.5, 0.5, true);
         // 坦克不吃点击，避免挡住地图/按钮
         this.touchable = false;
-        // 玩家信息（昵称/头像）等 wss 下发后再显示，避免露出组件里的占位文本
-        if (this.UI_COMP_PLAYER) {
-            this.UI_COMP_PLAYER.visible = false;
-        }
     }
 
     /**
@@ -100,30 +95,6 @@ export class CompTank extends FGUICompTank {
         if (url && this.UI_LOADER_SKIN) {
             this.UI_LOADER_SKIN.url = url;
         }
-    }
-
-    /**
-     * @method setPlayer
-     * @description 设置坦克上的玩家昵称和头像；传 null 隐藏
-     * @param {object|null} info - 玩家信息（seat 由调用方对应）
-     */
-    public setPlayer(info: { nickname?: string; headurl?: string } | null): void {
-        const player = this.UI_COMP_PLAYER;
-        if (!player) {
-            return;
-        }
-        if (!info) {
-            player.visible = false;
-            return;
-        }
-        if (player.UI_TXT_NAME) {
-            player.UI_TXT_NAME.text = TruncateString(info.nickname ?? "", 8);
-        }
-        if (player.UI_LABEL_HEAD) {
-            const headurl = (info.headurl ?? "").trim();
-            player.UI_LABEL_HEAD.icon = headurl || DEFAULT_HEADURL;
-        }
-        player.visible = true;
     }
 
     /** 当前队伍 */

@@ -23,6 +23,7 @@ import { CELL_SIZE, CompCubeMap } from "./CompCubeMap";
 import { WallMap, crc16 } from "@game20001/map/WallMap";
 import { FrameEntry, GameParams, GameSnapshot } from "@game20001/net/FrameProtocol";
 import { CompTank } from "./CompTank";
+import { CompPlayer } from "./CompPlayer";
 import { moveWithCollision, obbOverlap, tankBlocked, tryRotate } from "@game20001/map/WallCollision";
 import { BulletParams, BulletState, BulletSystem, BULLET_MAX_BOUNCES, CombatTank, FrameInput } from "@game20001/battle/BulletSystem";
 import type { PlayerInfo } from "../../../../../types/protocol/game20001/s2c";
@@ -37,6 +38,8 @@ const TURN_SPEED = 3.0;
 const MOVE_THRESHOLD = 0.5;
 /** buttons bit1：后退挡 */
 const BTN_REVERSE = 0x02;
+/** 名牌中心相对坦克中心的垂直偏移（车体高 80、名牌高 30，固定在车体下方且不随转向） */
+const NAME_PLATE_OFFSET_Y = 53;
 /** 坦克默认尺寸（CompTank 当前 44×80，取不到实例时用这个兜底） */
 const TANK_HALF_W = 22;
 const TANK_HALF_H = 40;
@@ -87,6 +90,8 @@ export class CompGameMap extends FGUICompGameMap {
     private _selfSeat = 1;
     /** 本房玩家信息：seat -> PlayerInfo（wss 下发，用来给坦克挂昵称/头像） */
     private _playerInfos = new Map<number, PlayerInfo>();
+    /** 名牌显示对象：seat -> CompPlayer（与坦克平级，不随坦克旋转） */
+    private _playerViews = new Map<number, CompPlayer>();
 
     /** 玩法参数：默认值与服务端 config.GAME_PARAMS 一致，收到下发后覆盖 */
     private _moveSpeed = MAX_SPEED;
@@ -219,17 +224,77 @@ export class CompGameMap extends FGUICompGameMap {
         this.syncPlayerInfos();
     }
 
-    /** 把已收到的玩家信息同步到当前所有坦克显示对象 */
+    /** 按 seat 创建/更新名牌显示对象；坦克转向只转车体，名牌始终水平 */
     private syncPlayerInfos(): void {
-        this.applyPlayerInfoToView(this._selfView, this._selfSeat);
-        this._others.forEach((entry, seat) => this.applyPlayerInfoToView(entry.view, seat));
-    }
-
-    private applyPlayerInfoToView(view: CompTank | null, seat: number): void {
-        if (!view) {
+        if (!PackageManager.instance.hasPackage(FGUI_BUNDLE, FGUI_PACKAGE.TANK)) {
             return;
         }
-        view.setPlayer(this._playerInfos.get(seat) ?? null);
+        // 玩家信息里已经不存在的座位，名牌一并移除
+        for (const [seat, view] of Array.from(this._playerViews)) {
+            if (!this._playerInfos.has(seat)) {
+                view.removeFromParent();
+                this._playerViews.delete(seat);
+            }
+        }
+        this._playerInfos.forEach((info, seat) => {
+            let view = this._playerViews.get(seat);
+            if (!view) {
+                view = new CompPlayer();
+                this._playerViews.set(seat, view);
+                this.addChild(view);
+            }
+            view.setPlayer(info);
+        });
+        // 名牌统一压到最上层，避免被后创建的坦克盖住
+        for (const view of this._playerViews.values()) {
+            view.removeFromParent();
+            this.addChild(view);
+        }
+        this.syncPlayerPositions();
+    }
+
+    /** 所有名牌跟到各自坦克的中心位置（不跟旋转） */
+    private syncPlayerPositions(): void {
+        this._playerViews.forEach((view, seat) => {
+            const state = this.getSeatState(seat);
+            if (!state) {
+                view.visible = false;
+                return;
+            }
+            this.applyPlayerPose(view, seat, state);
+        });
+    }
+
+    private syncPlayerPosition(seat: number, state: TankState): void {
+        const view = this._playerViews.get(seat);
+        if (view) {
+            this.applyPlayerPose(view, seat, state);
+        }
+    }
+
+    private applyPlayerPose(view: CompPlayer, seat: number, state: TankState): void {
+        view.setPosition(state.x, state.y + NAME_PLATE_OFFSET_Y);
+        view.visible = state.alive && (seat !== this._selfSeat || this._spawned);
+    }
+
+    private getSeatState(seat: number): TankState | null {
+        if (seat === this._selfSeat) {
+            return this._self;
+        }
+        const entry = this._others.get(seat);
+        return entry ? entry.state : null;
+    }
+
+    private seatOfView(view: CompTank): number | null {
+        if (view === this._selfView) {
+            return this._selfSeat;
+        }
+        for (const [seat, entry] of this._others) {
+            if (entry.view === view) {
+                return seat;
+            }
+        }
+        return null;
     }
 
     /**
@@ -427,6 +492,7 @@ export class CompGameMap extends FGUICompGameMap {
                 entry.view.visible = true;
             }
         }
+        this.syncPlayerPositions();
         Logger.log("CompGameMap: 血量重置 hp=", this._tankHp, "tanks=", 1 + this._others.size);
     }
 
@@ -753,6 +819,10 @@ export class CompGameMap extends FGUICompGameMap {
             return;
         }
         view.setPose(state.x, state.y, state.heading);
+        const seat = this.seatOfView(view);
+        if (seat !== null) {
+            this.syncPlayerPosition(seat, state);
+        }
     }
 
     /**
