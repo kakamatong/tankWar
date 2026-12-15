@@ -25,6 +25,7 @@
 import * as fgui from "fairygui-cc";
 import FGUICompTank from "@fgui/tank/FGUICompTank";
 import { Logger, TruncateString } from "@frameworks/utils/Utils";
+import { DEFAULT_HEADURL } from "@datacenter/InterfaceConfig";
 
 /** 贴图默认朝上，换算成数学角度（0 = 朝右）的偏移量 */
 const SKIN_ANGLE_OFFSET = 90;
@@ -119,7 +120,8 @@ export class CompTank extends FGUICompTank {
             player.UI_TXT_NAME.text = TruncateString(info.nickname ?? "", 8);
         }
         if (player.UI_LABEL_HEAD) {
-            player.UI_LABEL_HEAD.icon = info.headurl ?? "";
+            const headurl = (info.headurl ?? "").trim();
+            player.UI_LABEL_HEAD.icon = headurl || DEFAULT_HEADURL;
         }
         player.visible = true;
     }
