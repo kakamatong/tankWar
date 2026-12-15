@@ -19,6 +19,9 @@
     <component id="d6hhk" name="CompBullet.xml" path="/comp/" exported="true"/>
     <component id="dnm5k" name="CompPlayer.xml" path="/comp/" exported="true"/>
     <component id="dnm5j" name="CompPlayerHead.xml" path="/comp/"/>
+    <image id="dnm5l" name="换挡.png" path="/imgs/"/>
+    <image id="dnm5m" name="开火.png" path="/imgs/"/>
+    <component id="dnm5n" name="BtnCtrl.xml" path="/comp/"/>
   </resources>
   <publish name="" genCode="true"/>
 </packageDescription>

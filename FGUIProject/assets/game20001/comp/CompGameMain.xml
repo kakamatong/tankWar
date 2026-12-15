@@ -4,9 +4,9 @@
     <component id="n4_qpmg" name="UI_COMP_GAME_MAP" src="qpmg9" fileName="comp/CompGameMap.xml" xy="124,28">
       <relation target="" sidePair="center-center,middle-middle"/>
     </component>
-    <component id="n0_qpmg" name="UI_BTN_CLOSE" src="is91n" fileName="comp/CompBtnCommon.xml" pkg="gj0r6g5i" xy="18,15" size="119,75">
+    <component id="n0_qpmg" name="UI_BTN_CLOSE" src="is91n" fileName="comp/CompBtnCommon.xml" pkg="gj0r6g5i" xy="20,15" size="75,75">
       <relation target="" sidePair="left-left,top-top"/>
-      <Button icon="ui://gj0r6g5ioott1p"/>
+      <Button icon="ui://gj0r6g5idnm52d"/>
     </component>
     <component id="n3_qpmg" name="UI_COMP_CTRL" src="qpmg8" fileName="comp/CompCtrl.xml" xy="0,436">
       <relation target="" sidePair="width-width,bottom-bottom"/>

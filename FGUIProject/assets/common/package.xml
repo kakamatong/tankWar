@@ -29,7 +29,6 @@
     <image id="axf11k" name="popbg2.png" path="/imgs/" scale="9grid" scale9grid="111,163,78,91"/>
     <component id="axf11l" name="CompPopBg.xml" path="/comp/" exported="true"/>
     <image id="axf11n" name="inlinebg.png" path="/imgs/" exported="true" scale="9grid" scale9grid="78,59,120,32"/>
-    <image id="oott1p" name="btnBack.png" path="/imgs/" exported="true"/>
     <image id="vcww8" name="star.png" path="/imgs/" exported="true"/>
     <image id="vcww9" name="starGray.png" path="/imgs/" exported="true"/>
     <image id="ddk11q" name="add.png" path="/imgs/" exported="true"/>
@@ -59,6 +58,7 @@
     <image id="lcf028" name="btnG2.png" path="/imgs/" exported="true"/>
     <image id="lcf029" name="btnY2.png" path="/imgs/" exported="true"/>
     <component id="qpmg2b" name="CompBtnCheckBox.xml" path="/comp/" exported="true"/>
+    <image id="dnm52d" name="退出.png" path="/imgs/" exported="true"/>
   </resources>
   <publish name="" genCode="true"/>
 </packageDescription>

@@ -10,8 +10,8 @@ import { Logger } from "@frameworks/utils/Utils";
 export default class FGUICompCtrl extends fgui.GComponent {
 
 	public UI_COMP_JOYSTICK:FGUICompJoystick;
-	public UI_BTN_GEAR:fgui.GButton;
 	public UI_BTN_FIRE:fgui.GButton;
+	public UI_BTN_GEAR:fgui.GButton;
 	public static URL:string = "ui://umj8nnq4qpmg8";
 
 	public static packageName:string = "game20001";
@@ -90,17 +90,17 @@ export default class FGUICompCtrl extends fgui.GComponent {
 
 	protected onConstruct():void {
 		this.UI_COMP_JOYSTICK = <FGUICompJoystick>(this.getChildAt(0));
-		this.UI_BTN_GEAR = <fgui.GButton>(this.getChildAt(1));
-		this.UI_BTN_GEAR.onClick(this.onBtnGear, this);
-		this.UI_BTN_FIRE = <fgui.GButton>(this.getChildAt(2));
+		this.UI_BTN_FIRE = <fgui.GButton>(this.getChildAt(1));
 		this.UI_BTN_FIRE.onClick(this.onBtnFire, this);
+		this.UI_BTN_GEAR = <fgui.GButton>(this.getChildAt(2));
+		this.UI_BTN_GEAR.onClick(this.onBtnGear, this);
 		if (this.enableAnimation) this.enterAnimation();
 	}
 	scheduleOnce(callback: () => void, delay: number):void{};
 	unscheduleAllCallbacks():void{};
 	unschedule(callback: () => void):void{};
 	schedule(callback: () => void, interval: number):void{};
-	onBtnGear():void{};
 	onBtnFire():void{};
+	onBtnGear():void{};
 }
 fgui.UIObjectFactory.setExtension(FGUICompCtrl.URL, FGUICompCtrl);
