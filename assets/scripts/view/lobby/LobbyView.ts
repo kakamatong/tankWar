@@ -15,7 +15,7 @@ import { FGUI_PACKAGE } from "@datacenter/PackageConfig";
  * @description 大厅视图，游戏主界面
  * @category 大厅视图
  */
-@PackageLoad([FGUI_PACKAGE.COMMON, FGUI_PACKAGE.PROPS, FGUI_PACKAGE.LOBBY_BG])
+@PackageLoad([FGUI_PACKAGE.COMMON, FGUI_PACKAGE.PROPS, FGUI_PACKAGE.LOBBY_BG, FGUI_PACKAGE.TANK])
 @ViewClass()
 export class LobbyView extends FGUILobbyView {}
 // 继承出来的对象，必须重写
