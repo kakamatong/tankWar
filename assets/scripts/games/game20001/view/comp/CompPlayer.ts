@@ -8,7 +8,7 @@
  */
 
 import * as fgui from "fairygui-cc";
-import FGUICompPlayer from "@fgui/tank/FGUICompPlayer";
+import FGUICompPlayer from "@fgui/game20001/FGUICompPlayer";
 import { Logger, TruncateString } from "@frameworks/utils/Utils";
 import { DEFAULT_HEADURL } from "@datacenter/InterfaceConfig";
 
@@ -18,7 +18,7 @@ export class CompPlayer extends FGUICompPlayer {
 
         const item = fgui.UIPackage.getItemByURL(FGUICompPlayer.URL);
         if (!item) {
-            Logger.error("CompPlayer: tank 包未加载，名牌无法显示");
+            Logger.error("CompPlayer: game20001 包未加载，名牌无法显示");
             return;
         }
         this.packageItem = item;
