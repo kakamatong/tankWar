@@ -2,6 +2,5 @@
 <component size="44,80" pivot="0.5,0.56">
   <displayList>
     <loader id="n1_qpmg" name="UI_LOADER_SKIN" xy="0,0" size="44,80" url="ui://ugkqjlz9qpmg9" fill="scaleFree" autoSize="true"/>
-    <component id="n2_dnm5" name="UI_COMP_PLAYER" src="dnm5k" fileName="comp/CompPlayer.xml" xy="-41,83" alpha="0.6"/>
   </displayList>
 </component>
