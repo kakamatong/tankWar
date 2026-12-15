@@ -31,7 +31,7 @@ import type { PlayerInfo } from "../../../../../types/protocol/game20001/s2c";
 /** FGUI 资源所在 bundle */
 const FGUI_BUNDLE = "fgui";
 /** 最大前进速度（像素/秒） */
-const MAX_SPEED = 200;
+const MAX_SPEED = 160;
 /** 转向角速度（弧度/秒），约 172°/s */
 const TURN_SPEED = 3.0;
 /** 推杆比例阈值：低于它只转向不前进 */
