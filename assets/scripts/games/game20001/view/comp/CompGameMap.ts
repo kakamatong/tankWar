@@ -25,6 +25,7 @@ import { FrameEntry, GameParams, GameSnapshot } from "@game20001/net/FrameProtoc
 import { CompTank } from "./CompTank";
 import { moveWithCollision, obbOverlap, tankBlocked, tryRotate } from "@game20001/map/WallCollision";
 import { BulletParams, BulletState, BulletSystem, BULLET_MAX_BOUNCES, CombatTank, FrameInput } from "@game20001/battle/BulletSystem";
+import type { PlayerInfo } from "../../../../../types/protocol/game20001/s2c";
 
 /** FGUI 资源所在 bundle */
 const FGUI_BUNDLE = "fgui";
@@ -84,6 +85,8 @@ export class CompGameMap extends FGUICompGameMap {
     private _bulletViews = new Map<number, fgui.GObject>();
     /** 本地座位号 */
     private _selfSeat = 1;
+    /** 本房玩家信息：seat -> PlayerInfo（wss 下发，用来给坦克挂昵称/头像） */
+    private _playerInfos = new Map<number, PlayerInfo>();
 
     /** 玩法参数：默认值与服务端 config.GAME_PARAMS 一致，收到下发后覆盖 */
     private _moveSpeed = MAX_SPEED;
@@ -185,6 +188,7 @@ export class CompGameMap extends FGUICompGameMap {
             entry.view.visible = entry.state.alive;
         }
         this.syncTankSkins();
+        this.syncPlayerInfos();
 
         if (created === 0) {
             return;
@@ -199,6 +203,33 @@ export class CompGameMap extends FGUICompGameMap {
 
         Logger.log("CompGameMap: 坦克创建完成 count=", 1 + this._others.size,
             "self=", this._self.x, this._self.y, "heading=", this._self.heading);
+    }
+
+    /**
+     * @method applyPlayerInfos
+     * @description 应用服务端下发的玩家信息，按 seat 刷到对应坦克的昵称/头像
+     */
+    public applyPlayerInfos(infos: PlayerInfo[]): void {
+        this._playerInfos.clear();
+        for (const info of infos || []) {
+            if (info && typeof info.seat === "number") {
+                this._playerInfos.set(info.seat, info);
+            }
+        }
+        this.syncPlayerInfos();
+    }
+
+    /** 把已收到的玩家信息同步到当前所有坦克显示对象 */
+    private syncPlayerInfos(): void {
+        this.applyPlayerInfoToView(this._selfView, this._selfSeat);
+        this._others.forEach((entry, seat) => this.applyPlayerInfoToView(entry.view, seat));
+    }
+
+    private applyPlayerInfoToView(view: CompTank | null, seat: number): void {
+        if (!view) {
+            return;
+        }
+        view.setPlayer(this._playerInfos.get(seat) ?? null);
     }
 
     /**

@@ -109,6 +109,7 @@ export class CompGameMain extends FGUICompGameMain {
     private onPlayerInfos(data: { infos?: PlayerInfo[] }): void {
         const infos = (data && data.infos) || [];
         DataCenter.instance.gamePlayerInfos = infos;
+        this._map?.applyPlayerInfos(infos);
         Logger.log("CompGameMain: 收到玩家信息 count=", infos.length,
             infos.map((i) => `seat${i.seat}:${i.nickname}`).join(" "));
     }
