@@ -2,6 +2,6 @@
 <component size="123,30">
   <displayList>
     <component id="n0_dnm5" name="UI_LABEL_HEAD" src="dnm5j" fileName="comp/CompPlayerHead.xml" xy="0,0"/>
-    <text id="n1_dnm5" name="UI_TXT_NAME" xy="31,1" size="92,28" fontSize="19" align="center" vAlign="middle" autoSize="none" text="aaaaaaaa"/>
+    <text id="n1_dnm5" name="UI_TXT_NAME" xy="31,1" size="92,28" fontSize="19" align="center" vAlign="middle" autoSize="none" strokeColor="#ffffff" text="aaaaaaaa"/>
   </displayList>
 </component>
