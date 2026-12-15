@@ -17,6 +17,8 @@
     <image id="d6hhi" name="line2.png" path="/imgs/" scale="9grid" scale9grid="7,1,0,4"/>
     <image id="d6hhj" name="bullet.png" path="/imgs/"/>
     <component id="d6hhk" name="CompBullet.xml" path="/comp/" exported="true"/>
+    <component id="dnm5k" name="CompPlayer.xml" path="/comp/" exported="true"/>
+    <component id="dnm5j" name="CompPlayerHead.xml" path="/comp/"/>
   </resources>
   <publish name="" genCode="true"/>
 </packageDescription>
