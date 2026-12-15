@@ -4,6 +4,7 @@ import { assetManager, AssetManager } from "cc";
 import * as fgui from "fairygui-cc";
 import FGUICompGameMap from "./FGUICompGameMap";
 import FGUICompCtrl from "./FGUICompCtrl";
+import FGUICompRtt from "./FGUICompRtt";
 
 import { PackageManager } from "@frameworks/PackageManager";
 import { Logger } from "@frameworks/utils/Utils";
@@ -13,6 +14,7 @@ export default class FGUICompGameMain extends fgui.GComponent {
 	public UI_COMP_GAME_MAP:FGUICompGameMap;
 	public UI_BTN_CLOSE:fgui.GButton;
 	public UI_COMP_CTRL:FGUICompCtrl;
+	public UI_COMP_RTT:FGUICompRtt;
 	public static URL:string = "ui://umj8nnq4qpmg1";
 
 	public static packageName:string = "game20001";
@@ -94,6 +96,7 @@ export default class FGUICompGameMain extends fgui.GComponent {
 		this.UI_BTN_CLOSE = <fgui.GButton>(this.getChildAt(1));
 		this.UI_BTN_CLOSE.onClick(this.onBtnClose, this);
 		this.UI_COMP_CTRL = <FGUICompCtrl>(this.getChildAt(2));
+		this.UI_COMP_RTT = <FGUICompRtt>(this.getChildAt(3));
 		if (this.enableAnimation) this.enterAnimation();
 	}
 	scheduleOnce(callback: () => void, delay: number):void{};

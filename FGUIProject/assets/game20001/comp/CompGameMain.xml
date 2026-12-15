@@ -11,5 +11,8 @@
     <component id="n3_qpmg" name="UI_COMP_CTRL" src="qpmg8" fileName="comp/CompCtrl.xml" xy="0,436">
       <relation target="" sidePair="width-width,bottom-bottom"/>
     </component>
+    <component id="n5_dnm5" name="UI_COMP_RTT" src="dnm5o" fileName="comp/CompRtt.xml" xy="1625,11">
+      <relation target="" sidePair="right-right,top-top"/>
+    </component>
   </displayList>
 </component>

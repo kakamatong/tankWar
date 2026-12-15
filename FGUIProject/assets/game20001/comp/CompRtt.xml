@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component size="54,24">
+  <displayList>
+    <graph id="n2_dnm5" name="n2" xy="0,0" size="54,24" type="rect" lineSize="0" fillColor="#4c000000">
+      <relation target="" sidePair="width-width,height-height"/>
+    </graph>
+    <text id="n1_dnm5" name="UI_TXT_RTT" xy="0,0" size="54,24" fontSize="16" color="#33cc33" text="000ms"/>
+  </displayList>
+</component>
