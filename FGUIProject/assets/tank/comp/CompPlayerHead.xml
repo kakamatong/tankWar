@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component size="30,30" extention="Label" mask="n0_dnm5">
+  <displayList>
+    <graph id="n0_dnm5" name="n0" xy="0,0" size="30,30" type="eclipse" lineSize="0"/>
+    <loader id="n1_dnm5" name="icon" xy="0,0" size="30,30"/>
+  </displayList>
+</component>

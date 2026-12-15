@@ -2,6 +2,7 @@
 
 import { assetManager, AssetManager } from "cc";
 import * as fgui from "fairygui-cc";
+import FGUICompPlayer from "./FGUICompPlayer";
 
 import { PackageManager } from "@frameworks/PackageManager";
 import { Logger } from "@frameworks/utils/Utils";
@@ -9,6 +10,7 @@ import { Logger } from "@frameworks/utils/Utils";
 export default class FGUICompTank extends fgui.GComponent {
 
 	public UI_LOADER_SKIN:fgui.GLoader;
+	public UI_COMP_PLAYER:FGUICompPlayer;
 	public static URL:string = "ui://ugkqjlz9qpmg8";
 
 	public static packageName:string = "tank";
@@ -87,6 +89,7 @@ export default class FGUICompTank extends fgui.GComponent {
 
 	protected onConstruct():void {
 		this.UI_LOADER_SKIN = <fgui.GLoader>(this.getChildAt(0));
+		this.UI_COMP_PLAYER = <FGUICompPlayer>(this.getChildAt(1));
 		if (this.enableAnimation) this.enterAnimation();
 	}
 	scheduleOnce(callback: () => void, delay: number):void{};

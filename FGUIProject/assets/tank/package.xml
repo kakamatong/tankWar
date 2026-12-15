@@ -12,6 +12,8 @@
     <image id="qpmgg" name="tank_8.png" path="/imgs/" exported="true"/>
     <image id="qpmgh" name="tank_9.png" path="/imgs/" exported="true"/>
     <image id="qpmgi" name="tank_10.png" path="/imgs/" exported="true"/>
+    <component id="dnm5j" name="CompPlayerHead.xml" path="/comp/"/>
+    <component id="dnm5k" name="CompPlayer.xml" path="/comp/"/>
   </resources>
   <publish name="" genCode="true"/>
 </packageDescription>
