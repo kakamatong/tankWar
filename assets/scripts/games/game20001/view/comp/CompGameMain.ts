@@ -98,7 +98,30 @@ export class CompGameMain extends FGUICompGameMain {
         GameSocketManager.instance.addServerListen(SprotoRoomEnd, (data: any) => this.onRoomEnd(data));
         // 本房玩家信息（带 seat）由服务端在 clientReady 后通过 wss 推送
         GameSocketManager.instance.addServerListen(SprotoPlayerInfos, (data: any) => this.onPlayerInfos(data));
+        this.updateRttDisplay(0);
         this.requestEndpoints();
+    }
+
+    /**
+     * @method updateRttDisplay
+     * @description 刷新左上角 RTT 文本：0~100 绿、101~200 黄、>200 红，最大显示 999ms
+     * @private
+     */
+    private updateRttDisplay(rtt: number): void {
+        const txt = this.UI_COMP_RTT && this.UI_COMP_RTT.UI_TXT_RTT;
+        if (!txt) {
+            return;
+        }
+        const raw = Number.isFinite(rtt) ? Math.round(rtt) : 0;
+        const value = Math.min(999, Math.max(0, raw));
+        txt.text = `${String(value).padStart(3, "0")}ms`;
+        if (value <= 100) {
+            txt.color = "#33cc33";
+        } else if (value <= 200) {
+            txt.color = "#ffcc00";
+        } else {
+            txt.color = "#ff3333";
+        }
     }
 
     /**
@@ -397,6 +420,7 @@ export class CompGameMain extends FGUICompGameMain {
             },
             onRtt: (rtt: number) => {
                 Logger.log("CompGameMain RTT", rtt, "ms");
+                this.updateRttDisplay(rtt);
             },
         });
 
