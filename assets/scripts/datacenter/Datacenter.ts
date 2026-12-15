@@ -17,6 +17,7 @@ import {
     AD_REWARD_INFO,
 } from "./InterfaceConfig";
 import { sys } from "cc";
+import type { PlayerInfo } from "../../types/protocol/game20001/s2c";
 
 /**
  * @interface ENERGY_STATE
@@ -112,6 +113,9 @@ export class DataCenter {
 
     /** 房间所在节点的帧同步 WebSocket 地址 */
     private _gameFrameWsUrl: string = "";
+
+    /** 本房玩家信息：seat(1-based) -> PlayerInfo（wss playerInfos 推送后写入） */
+    private _gamePlayerInfos: Map<number, PlayerInfo> = new Map();
 
     /**
      * @property {number} _shortRoomid - 短房间ID
@@ -520,6 +524,22 @@ export class DataCenter {
 
     get gameFrameWsUrl(): string {
         return this._gameFrameWsUrl;
+    }
+
+    /** 设置本房玩家信息列表：按 seat 建索引覆盖旧数据 */
+    set gamePlayerInfos(infos: PlayerInfo[]) {
+        const map = new Map<number, PlayerInfo>();
+        for (const info of infos || []) {
+            if (info && typeof info.seat === "number") {
+                map.set(info.seat, info);
+            }
+        }
+        this._gamePlayerInfos = map;
+    }
+
+    /** 本房玩家信息：seat -> PlayerInfo */
+    get gamePlayerInfos(): Map<number, PlayerInfo> {
+        return this._gamePlayerInfos;
     }
 
     /**

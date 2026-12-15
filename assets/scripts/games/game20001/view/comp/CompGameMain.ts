@@ -20,7 +20,7 @@ import { CompCtrl } from "./CompCtrl";
 import { BTN_FIRE } from "@game20001/battle/BulletSystem";
 import { GameSocketManager } from "@frameworks/GameSocketManager";
 import { SprotoClientReady } from "../../../../../types/protocol/game20001/c2s";
-import { SprotoRoomEnd } from "../../../../../types/protocol/game20001/s2c";
+import { SprotoPlayerInfos, SprotoRoomEnd, PlayerInfo } from "../../../../../types/protocol/game20001/s2c";
 
 /** 坦克大战游戏 ID */
 const GAME_ID = 20001;
@@ -96,7 +96,21 @@ export class CompGameMain extends FGUICompGameMain {
         }
         // 房间结束（只剩一队/超时）由服务端通过 wss 控制通道推送
         GameSocketManager.instance.addServerListen(SprotoRoomEnd, (data: any) => this.onRoomEnd(data));
+        // 本房玩家信息（带 seat）由服务端在 clientReady 后通过 wss 推送
+        GameSocketManager.instance.addServerListen(SprotoPlayerInfos, (data: any) => this.onPlayerInfos(data));
         this.requestEndpoints();
+    }
+
+    /**
+     * @method onPlayerInfos
+     * @description 服务端下发本房玩家信息（带 seat）：按座位存入 DataCenter，供坦克名字/头像等 UI 取用
+     * @private
+     */
+    private onPlayerInfos(data: { infos?: PlayerInfo[] }): void {
+        const infos = (data && data.infos) || [];
+        DataCenter.instance.gamePlayerInfos = infos;
+        Logger.log("CompGameMain: 收到玩家信息 count=", infos.length,
+            infos.map((i) => `seat${i.seat}:${i.nickname}`).join(" "));
     }
 
     /**
@@ -146,6 +160,7 @@ export class CompGameMain extends FGUICompGameMain {
     protected onDestroy(): void {
         super.onDestroy();
         GameSocketManager.instance.removeServerListen(SprotoRoomEnd);
+        GameSocketManager.instance.removeServerListen(SprotoPlayerInfos);
         if (this._client) {
             this._client.stop();
             this._client = null;

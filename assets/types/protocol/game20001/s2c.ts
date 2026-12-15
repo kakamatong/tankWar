@@ -1,9 +1,29 @@
 // Auto-generated from sproto files
 // Do not edit manually
 
+/** 玩家信息结构（seat 为 1-based 座位号，与 SPAWN / 快照中的 seat 对应） */
+export interface PlayerInfo {
+    userid: number;
+    nickname: string;
+    headurl: string;
+    sex: number;
+    province: string;
+    city: string;
+    ip: string;
+    status: number;
+    cp: number;
+    ext: string;
+    seat: number;
+}
+
 /** 房间结束：code 见服务端 ROOM_END_FLAG（1 正常结束，2/3 超时） - 请求参数 */
 export interface RoomendRequest {
     code: number;
+}
+
+/** 玩家信息列表（进游戏区 clientReady 后通过 wss 推送） - 请求参数 */
+export interface PlayerinfosRequest {
+    infos: PlayerInfo[];
 }
 
 export namespace SprotoPong {
@@ -16,4 +36,10 @@ export namespace SprotoRoomEnd {
     export const Name = "roomEnd";
     export type Request = RoomendRequest;
     export type Response = undefined;  // roomEnd 协议没有响应参数
+}
+
+export namespace SprotoPlayerInfos {
+    export const Name = "playerInfos";
+    export type Request = PlayerinfosRequest;
+    export type Response = undefined;  // playerInfos 协议没有响应参数
 }
