@@ -5,6 +5,7 @@
  */
 
 import * as fgui from "fairygui-cc";
+import { Color } from "cc";
 import FGUICompGameMain from "@fgui/game20001/FGUICompGameMain";
 import { ChangeScene, ViewClass } from "@frameworks/Framework";
 import { TipsView } from "@view/common/TipsView";
@@ -116,11 +117,11 @@ export class CompGameMain extends FGUICompGameMain {
         const value = Math.min(999, Math.max(0, raw));
         txt.text = `${String(value).padStart(3, "0")}ms`;
         if (value <= 100) {
-            txt.color = "#33cc33";
+            txt.color = new Color(0x33, 0xcc, 0x33, 0xff);
         } else if (value <= 200) {
-            txt.color = "#ffcc00";
+            txt.color = new Color(0xff, 0xcc, 0x00, 0xff);
         } else {
-            txt.color = "#ff3333";
+            txt.color = new Color(0xff, 0x33, 0x33, 0xff);
         }
     }
 
