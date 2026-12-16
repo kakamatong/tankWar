@@ -8,7 +8,7 @@ import { Logger } from "@frameworks/utils/Utils";
 
 export default class FGUICompHead extends fgui.GComponent {
 
-	public UI_LOADER_HEAD:fgui.GLoader;
+	public UI_COMP_HEAD_MASK:fgui.GLabel;
 	public static URL:string = "ui://gj0r6g5icvev9";
 
 	public static packageName:string = "common";
@@ -86,7 +86,7 @@ export default class FGUICompHead extends fgui.GComponent {
 	}
 
 	protected onConstruct():void {
-		this.UI_LOADER_HEAD = <fgui.GLoader>(this.getChildAt(1));
+		this.UI_COMP_HEAD_MASK = <fgui.GLabel>(this.getChildAt(1));
 		if (this.enableAnimation) this.enterAnimation();
 	}
 	scheduleOnce(callback: () => void, delay: number):void{};

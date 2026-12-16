@@ -1,12 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<component size="160,160">
+<component size="150,150">
   <displayList>
-    <image id="n0_cvev" name="n0" src="gtlg8" fileName="imgs/headBox.png" xy="0,0">
-      <relation target="" sidePair="width-width,height-height"/>
-    </image>
-    <loader id="n1_cvev" name="UI_LOADER_HEAD" xy="10,10" pivot="0.5,0.5" size="140,140" fill="scaleNoBorder">
-      <relation target="" sidePair="width-width,height-height"/>
-    </loader>
+    <graph id="n2_o1ti" name="n2" xy="0,0" size="150,150" type="eclipse" lineSize="0"/>
+    <component id="n3_o1ti" name="UI_COMP_HEAD_MASK" src="o1ti2m" fileName="comp/CompHeadMask.xml" xy="5,5"/>
   </displayList>
   <customProperty target="UI_LOADER_HEAD" propertyId="1"/>
 </component>

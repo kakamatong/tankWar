@@ -2,7 +2,6 @@
 <packageDescription id="gj0r6g5i">
   <resources>
     <component id="cmlt4" name="CompBtnScale.xml" path="/comp/" exported="true"/>
-    <image id="gtlg8" name="headBox.png" path="/imgs/"/>
     <component id="cvev9" name="CompHead.xml" path="/comp/" exported="true"/>
     <image id="jin6a" name="mask.png" path="/imgs/" exported="true" scale="9grid" scale9grid="18,12,36,24"/>
     <component id="muz3g" name="CompPopMessage.xml" path="/comp/"/>
@@ -54,6 +53,7 @@
     <image id="o1ti2h" name="关闭.png" path="/imgs/"/>
     <image id="o1ti2j" name="线条.png" path="/imgs/" exported="true" scale="9grid" scale9grid="10,1,4,2"/>
     <image id="o1ti2l" name="按钮底.png" path="/imgs/"/>
+    <component id="o1ti2m" name="CompHeadMask.xml" path="/comp/" exported="true"/>
   </resources>
   <publish name="" genCode="true"/>
 </packageDescription>

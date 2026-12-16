@@ -3,6 +3,7 @@
 import { assetManager, AssetManager } from "cc";
 import * as fgui from "fairygui-cc";
 import FGUICompLobbyRight from "./FGUICompLobbyRight";
+import FGUICompLobbyLeft from "./FGUICompLobbyLeft";
 import FGUICompLobbyBotton from "./FGUICompLobbyBotton";
 
 import { PackageManager } from "@frameworks/PackageManager";
@@ -11,7 +12,7 @@ import { Logger } from "@frameworks/utils/Utils";
 export default class FGUICompLobbyMain extends fgui.GComponent {
 
 	public UI_COMP_LOBBY_RIGHT:FGUICompLobbyRight;
-	public UI_COMP_LOBBY_LEFT:fgui.GComponent;
+	public UI_COMP_LOBBY_LEFT:FGUICompLobbyLeft;
 	public UI_COMP_LOBBY_BOTTOM:FGUICompLobbyBotton;
 	public UI_TXT_ENV:fgui.GTextField;
 	public static URL:string = "ui://gv22rev3ln74i";
@@ -92,7 +93,7 @@ export default class FGUICompLobbyMain extends fgui.GComponent {
 
 	protected onConstruct():void {
 		this.UI_COMP_LOBBY_RIGHT = <FGUICompLobbyRight>(this.getChildAt(0));
-		this.UI_COMP_LOBBY_LEFT = <fgui.GComponent>(this.getChildAt(1));
+		this.UI_COMP_LOBBY_LEFT = <FGUICompLobbyLeft>(this.getChildAt(1));
 		this.UI_COMP_LOBBY_BOTTOM = <FGUICompLobbyBotton>(this.getChildAt(2));
 		this.UI_TXT_ENV = <fgui.GTextField>(this.getChildAt(3));
 		if (this.enableAnimation) this.enterAnimation();
