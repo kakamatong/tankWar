@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <component size="781,480">
-  <controller name="ctrl_btn_type" pages="0,2个按钮,1,1个确定按钮,2,1个取消按钮,3,没有按钮" selected="1"/>
+  <controller name="ctrl_btn_type" pages="0,2个按钮,1,1个确定按钮,2,1个取消按钮,3,没有按钮" selected="0"/>
   <displayList>
     <component id="n8_axf1" name="n8" src="axf11l" fileName="comp/CompPopBg.xml" xy="0,0" size="781,480">
       <relation target="" sidePair="width-width,height-height"/>
@@ -8,13 +8,13 @@
     <component id="n2_muz3" name="UI_BTN_CLOSE" src="muz3h" fileName="comp/CompBtnClose.xml" xy="695,20">
       <relation target="" sidePair="right-right,top-top"/>
     </component>
-    <component id="n3_muz3" name="UI_BTN_SURE" src="cmlt4" fileName="comp/CompBtnScale.xml" xy="275,359">
+    <component id="n3_muz3" name="UI_BTN_SURE" src="cmlt4" fileName="comp/CompBtnScale.xml" xy="427,360">
       <gearDisplay controller="ctrl_btn_type" pages="0,1"/>
       <gearXY controller="ctrl_btn_type" pages="0,1" values="427,360|275,359" default="388,716"/>
       <relation target="" sidePair="center-center,bottom-bottom"/>
       <Button title="确定" icon="ui://gj0r6g5io1ti2l"/>
     </component>
-    <component id="n4_muz3" name="UI_BTN_CANCEL" src="cmlt4" fileName="comp/CompBtnScale.xml" xy="104,716">
+    <component id="n4_muz3" name="UI_BTN_CANCEL" src="cmlt4" fileName="comp/CompBtnScale.xml" xy="141,360">
       <gearDisplay controller="ctrl_btn_type" pages="0,2"/>
       <gearXY controller="ctrl_btn_type" pages="0,1,2" values="141,360|104,716|275,362" default="104,716"/>
       <relation target="" sidePair="center-center,bottom-bottom"/>

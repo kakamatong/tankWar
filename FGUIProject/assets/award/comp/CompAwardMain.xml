@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<component size="705,504">
+<component size="705,504" opaque="false">
   <displayList>
     <image id="n4_pz9v" name="n4" src="pz9v2" fileName="imgs/award.png" xy="0,0"/>
     <text id="n1_pz9v" name="n1" xy="230,99" size="244,79" fontSize="60" color="#f7fba9" strokeColor="#95580a" text="恭喜获得"/>
