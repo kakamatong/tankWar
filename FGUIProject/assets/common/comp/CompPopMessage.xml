@@ -1,20 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
-<component size="660,790">
-  <controller name="ctrl_btn_type" pages="0,2个按钮,1,1个确定按钮,2,1个取消按钮,3,没有按钮" selected="0"/>
+<component size="781,480">
+  <controller name="ctrl_btn_type" pages="0,2个按钮,1,1个确定按钮,2,1个取消按钮,3,没有按钮" selected="1"/>
   <displayList>
-    <component id="n8_axf1" name="n8" src="axf11l" fileName="comp/CompPopBg.xml" xy="0,0"/>
-    <component id="n2_muz3" name="UI_BTN_CLOSE" src="muz3h" fileName="comp/CompBtnClose.xml" xy="566,12"/>
-    <component id="n3_muz3" name="UI_BTN_SURE" src="cmlt4" fileName="comp/CompBtnScale.xml" xy="356,640" controller="ctrl_color,1">
+    <component id="n8_axf1" name="n8" src="axf11l" fileName="comp/CompPopBg.xml" xy="0,0" size="781,480">
+      <relation target="" sidePair="width-width,height-height"/>
+    </component>
+    <component id="n2_muz3" name="UI_BTN_CLOSE" src="muz3h" fileName="comp/CompBtnClose.xml" xy="695,20">
+      <relation target="" sidePair="right-right,top-top"/>
+    </component>
+    <component id="n3_muz3" name="UI_BTN_SURE" src="cmlt4" fileName="comp/CompBtnScale.xml" xy="275,359">
       <gearDisplay controller="ctrl_btn_type" pages="0,1"/>
-      <gearXY controller="ctrl_btn_type" pages="0,1" values="356,640|213,641" default="356,641"/>
-      <Button title="确定" titleColor="#ffffff" icon="ui://gj0r6g5ijorf1f"/>
+      <gearXY controller="ctrl_btn_type" pages="0,1" values="427,360|275,359" default="388,716"/>
+      <relation target="" sidePair="center-center,bottom-bottom"/>
+      <Button title="确定" icon="ui://gj0r6g5io1ti2l"/>
     </component>
-    <component id="n4_muz3" name="UI_BTN_CANCEL" src="cmlt4" fileName="comp/CompBtnScale.xml" xy="72,641" controller="ctrl_color,2">
+    <component id="n4_muz3" name="UI_BTN_CANCEL" src="cmlt4" fileName="comp/CompBtnScale.xml" xy="104,716">
       <gearDisplay controller="ctrl_btn_type" pages="0,2"/>
-      <gearXY controller="ctrl_btn_type" pages="2" values="213,641" default="72,641"/>
-      <Button title="取消" icon="ui://gj0r6g5ijorf1h"/>
+      <gearXY controller="ctrl_btn_type" pages="0,1,2" values="141,360|104,716|275,362" default="104,716"/>
+      <relation target="" sidePair="center-center,bottom-bottom"/>
+      <Button title="取消" icon="ui://gj0r6g5io1ti2l"/>
     </component>
-    <text id="n5_muz3" name="UI_TXT_TITLE" xy="206,35" pivot="0.5,0.5" size="244,79" fontSize="60" color="#ffffff" align="center" vAlign="middle" strokeColor="#3d4b61" strokeSize="4" singleLine="true" text="温馨提示"/>
-    <text id="n6_muz3" name="UI_TXT_CONTENT" xy="54,187" size="553,384" fontSize="35" color="#7e6547" autoSize="none" text="测试测试测试测试测试测试测试测试测试测试测试测试测试测试测试测试测试测试测试测试测试"/>
+    <text id="n5_muz3" name="UI_TXT_TITLE" xy="31,27" pivot="0.5,0.5" size="192,63" fontSize="47" color="#ffffff" align="center" vAlign="middle" singleLine="true" text="温馨提示">
+      <relation target="" sidePair="left-left,top-top"/>
+    </text>
+    <text id="n6_muz3" name="UI_TXT_CONTENT" xy="40,118" size="703,229" fontSize="35" color="#f1ecd9" autoSize="none" text="测试测试测试测试测试测试测试测试测试测试测试测试测试测试测试测试测试测试测试测试测试">
+      <relation target="" sidePair="width-width,height-height"/>
+    </text>
+    <image id="n11_o1ti" name="n11" src="o1ti2j" fileName="imgs/线条.png" xy="23,100" size="735,5">
+      <relation target="" sidePair="width-width"/>
+    </image>
   </displayList>
 </component>

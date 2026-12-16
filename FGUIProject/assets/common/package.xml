@@ -22,13 +22,7 @@
     <image id="bbyt1c" name="ad.png" path="/imgs/" exported="true"/>
     <component id="pz9v1d" name="CompBtnAdScale.xml" path="/comp/" exported="true"/>
     <image id="pz9v1e" name="矩形 1.png" path="/imgs/" exported="true" scale="9grid" scale9grid="32,35,27,16"/>
-    <image id="jorf1f" name="btnBule.png" path="/imgs/" exported="true" scale="9grid" scale9grid="53,25,29,50"/>
-    <image id="jorf1g" name="btnGreen.png" path="/imgs/" exported="true" scale="9grid" scale9grid="50,24,39,48"/>
-    <image id="jorf1h" name="btnYellow.png" path="/imgs/" exported="true" scale="9grid" scale9grid="49,24,35,48"/>
-    <image id="axf11i" name="buttonClose.png" path="/imgs/"/>
-    <image id="axf11k" name="popbg2.png" path="/imgs/" scale="9grid" scale9grid="111,163,78,91"/>
     <component id="axf11l" name="CompPopBg.xml" path="/comp/" exported="true"/>
-    <image id="axf11n" name="inlinebg.png" path="/imgs/" exported="true" scale="9grid" scale9grid="78,59,120,32"/>
     <image id="vcww8" name="star.png" path="/imgs/" exported="true"/>
     <image id="vcww9" name="starGray.png" path="/imgs/" exported="true"/>
     <image id="ddk11q" name="add.png" path="/imgs/" exported="true"/>
@@ -54,11 +48,12 @@
     <image id="gt9r26" name="char_miao.png" path="/font/"/>
     <image id="gt9r24" name="char_shi.png" path="/font/"/>
     <image id="gt9r25" name="char_yong.png" path="/font/"/>
-    <image id="lcf027" name="btnB2.png" path="/imgs/" exported="true"/>
-    <image id="lcf028" name="btnG2.png" path="/imgs/" exported="true"/>
-    <image id="lcf029" name="btnY2.png" path="/imgs/" exported="true"/>
     <component id="qpmg2b" name="CompBtnCheckBox.xml" path="/comp/" exported="true"/>
     <image id="dnm52d" name="退出.png" path="/imgs/" exported="true"/>
+    <image id="o1ti2f" name="弹窗背景.png" path="/imgs/" scale="9grid" scale9grid="47,43,14,26"/>
+    <image id="o1ti2h" name="关闭.png" path="/imgs/"/>
+    <image id="o1ti2j" name="线条.png" path="/imgs/" scale="9grid" scale9grid="10,1,4,2"/>
+    <image id="o1ti2l" name="按钮底.png" path="/imgs/"/>
   </resources>
   <publish name="" genCode="true"/>
 </packageDescription>
