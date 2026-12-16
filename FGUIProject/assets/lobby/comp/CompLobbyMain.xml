@@ -5,7 +5,7 @@
       <relation target="" sidePair="center-center,middle-middle"/>
     </component>
     <component id="n29_o1ti" name="UI_COMP_LOBBY_LEFT" src="o1ti14" fileName="comp/CompLobbyLeft.xml" xy="101,106"/>
-    <component id="n30_o1ti" name="UI_COMP_LOBBY_BOTTOM" src="o1ti19" fileName="comp/CompLobbyBotton.xml" xy="1338,697">
+    <component id="n30_o1ti" name="UI_COMP_LOBBY_BOTTOM" src="o1ti19" fileName="comp/CompLobbyBotton.xml" xy="1309,692">
       <relation target="" sidePair="right-right,bottom-bottom"/>
     </component>
     <text id="n16_qj8g" name="UI_TXT_ENV" xy="29,717" size="124,42" visible="false" alpha="0.7" fontSize="30" color="#ffffff" strokeColor="#000000" strokeSize="2" text="开发环境">
