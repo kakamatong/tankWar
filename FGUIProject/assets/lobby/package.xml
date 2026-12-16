@@ -11,6 +11,8 @@
     <component id="o1ti14" name="CompLobbyLeft.xml" path="/comp/"/>
     <component id="o1ti15" name="CompLobbyRight.xml" path="/comp/"/>
     <image id="o1ti16" name="坦克大战logo.png" path="/imgs/"/>
+    <image id="o1ti17" name="大厅分享按钮.png" path="/imgs/"/>
+    <image id="o1ti18" name="大厅邮件按钮.png" path="/imgs/"/>
   </resources>
   <publish name="" genCode="true"/>
 </packageDescription>

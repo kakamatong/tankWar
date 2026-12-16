@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <component size="1688,776">
   <displayList>
-    <component id="n13_is91" name="UI_BTN_MAILS" src="is91n" fileName="comp/CompBtnCommon.xml" pkg="gj0r6g5i" xy="1498,697" size="180,67">
+    <component id="n13_is91" name="UI_BTN_MAILS" src="is91n" fileName="comp/CompBtnCommon.xml" pkg="gj0r6g5i" xy="1528,699" size="150,65">
       <relation target="" sidePair="right-right,bottom-bottom"/>
-      <Button icon="ui://gv22rev3ootts"/>
+      <Button icon="ui://gv22rev3o1ti18"/>
     </component>
-    <component id="n17_9rp1" name="UI_BTN_SHARE" src="is91n" fileName="comp/CompBtnCommon.xml" pkg="gj0r6g5i" xy="1303,697" size="180,67">
+    <component id="n17_9rp1" name="UI_BTN_SHARE" src="is91n" fileName="comp/CompBtnCommon.xml" pkg="gj0r6g5i" xy="1329,699" size="165,65">
       <relation target="" sidePair="right-right,bottom-bottom"/>
-      <Button icon="ui://gv22rev3oottr"/>
+      <Button icon="ui://gv22rev3o1ti17"/>
     </component>
     <component id="n27_o1ti" name="UI_COMP_LOBBY_RIGHT" src="o1ti15" fileName="comp/CompLobbyRight.xml" xy="1073,224">
       <relation target="" sidePair="center-center,middle-middle"/>
