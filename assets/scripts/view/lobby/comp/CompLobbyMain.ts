@@ -53,7 +53,6 @@ export class CompLobbyMain extends FGUICompLobbyMain {
      * 初始化监听
      */
     initListeners() {
-        AddEventListener(EVENT_NAMES.USER_DATA, this.onUserInfo, this);
         AddEventListener(EVENT_NAMES.USER_STATUS, this.onUserStatus, this);
         AddEventListener(EVENT_NAMES.USER_RICHES, this.onUserRiches, this);
         AddEventListener(FW_EVENT_NAMES.SOCKET_DISCONNECT, this.onSocketDisconnect, this);
@@ -72,7 +71,6 @@ export class CompLobbyMain extends FGUICompLobbyMain {
      */
     onDestroy() {
         super.onDestroy();
-        RemoveEventListener(EVENT_NAMES.USER_DATA, this.onUserInfo);
         RemoveEventListener(EVENT_NAMES.USER_STATUS, this.onUserStatus);
         RemoveEventListener(EVENT_NAMES.USER_RICHES, this.onUserRiches);
         RemoveEventListener(FW_EVENT_NAMES.SOCKET_DISCONNECT, this.onSocketDisconnect);
@@ -193,14 +191,6 @@ export class CompLobbyMain extends FGUICompLobbyMain {
                 }
             }
         }
-    }
-
-    /**
-     * 事件: 用户信息
-     * @param data
-     */
-    onUserInfo(data: any): void {
-        Logger.log("userData", data);
     }
 
     /**

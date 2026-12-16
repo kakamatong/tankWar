@@ -113,7 +113,7 @@ export class UserCenterView extends FGUIUserCenterView {
         this.UI_TXT_NICKNAME.text = TruncateString(DataCenter.instance.userData?.nickname ?? "", 8);
         this.UI_TXT_USERID.text = `${DataCenter.instance.userid ?? 0}`;
         // 显示用户头像
-        (this.UI_COMP_HEAD as FGUICompHead).UI_LOADER_HEAD.url = DataCenter.instance.headurl;
+        (this.UI_COMP_HEAD as FGUICompHead).UI_COMP_HEAD_MASK.icon = DataCenter.instance.headurl;
         // 显示战力值
         const cp = DataCenter.instance.getRichByType(RICH_TYPE.COMBAT_POWER) ?? { richType: RICH_TYPE.COMBAT_POWER, richNums: 0 };
         this.UI_TXT_CP.text = `${cp.richNums}`;
