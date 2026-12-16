@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component size="338,65">
+  <displayList>
+    <component id="n0_o1ti" name="UI_BTN_MAILS" src="is91n" fileName="comp/CompBtnCommon.xml" pkg="gj0r6g5i" xy="188,0" size="150,65">
+      <Button icon="ui://gv22rev3o1ti18"/>
+    </component>
+    <component id="n1_o1ti" name="UI_BTN_SHARE" src="is91n" fileName="comp/CompBtnCommon.xml" pkg="gj0r6g5i" xy="0,0" size="165,65">
+      <Button icon="ui://gv22rev3o1ti17"/>
+    </component>
+  </displayList>
+</component>

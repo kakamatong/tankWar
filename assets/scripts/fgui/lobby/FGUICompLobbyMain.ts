@@ -3,16 +3,16 @@
 import { assetManager, AssetManager } from "cc";
 import * as fgui from "fairygui-cc";
 import FGUICompLobbyRight from "./FGUICompLobbyRight";
+import FGUICompLobbyBotton from "./FGUICompLobbyBotton";
 
 import { PackageManager } from "@frameworks/PackageManager";
 import { Logger } from "@frameworks/utils/Utils";
 
 export default class FGUICompLobbyMain extends fgui.GComponent {
 
-	public UI_BTN_MAILS:fgui.GButton;
-	public UI_BTN_SHARE:fgui.GButton;
 	public UI_COMP_LOBBY_RIGHT:FGUICompLobbyRight;
 	public UI_COMP_LOBBY_LEFT:fgui.GComponent;
+	public UI_COMP_LOBBY_BOTTOM:FGUICompLobbyBotton;
 	public UI_TXT_ENV:fgui.GTextField;
 	public static URL:string = "ui://gv22rev3ln74i";
 
@@ -91,20 +91,15 @@ export default class FGUICompLobbyMain extends fgui.GComponent {
 	}
 
 	protected onConstruct():void {
-		this.UI_BTN_MAILS = <fgui.GButton>(this.getChildAt(0));
-		this.UI_BTN_MAILS.onClick(this.onBtnMails, this);
-		this.UI_BTN_SHARE = <fgui.GButton>(this.getChildAt(1));
-		this.UI_BTN_SHARE.onClick(this.onBtnShare, this);
-		this.UI_COMP_LOBBY_RIGHT = <FGUICompLobbyRight>(this.getChildAt(2));
-		this.UI_COMP_LOBBY_LEFT = <fgui.GComponent>(this.getChildAt(3));
-		this.UI_TXT_ENV = <fgui.GTextField>(this.getChildAt(4));
+		this.UI_COMP_LOBBY_RIGHT = <FGUICompLobbyRight>(this.getChildAt(0));
+		this.UI_COMP_LOBBY_LEFT = <fgui.GComponent>(this.getChildAt(1));
+		this.UI_COMP_LOBBY_BOTTOM = <FGUICompLobbyBotton>(this.getChildAt(2));
+		this.UI_TXT_ENV = <fgui.GTextField>(this.getChildAt(3));
 		if (this.enableAnimation) this.enterAnimation();
 	}
 	scheduleOnce(callback: () => void, delay: number):void{};
 	unscheduleAllCallbacks():void{};
 	unschedule(callback: () => void):void{};
 	schedule(callback: () => void, interval: number):void{};
-	onBtnMails():void{};
-	onBtnShare():void{};
 }
 fgui.UIObjectFactory.setExtension(FGUICompLobbyMain.URL, FGUICompLobbyMain);
