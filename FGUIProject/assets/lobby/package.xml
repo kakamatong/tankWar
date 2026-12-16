@@ -14,6 +14,7 @@
     <image id="o1ti17" name="大厅分享按钮.png" path="/imgs/"/>
     <image id="o1ti18" name="大厅邮件按钮.png" path="/imgs/"/>
     <component id="o1ti19" name="CompLobbyBotton.xml" path="/comp/"/>
+    <image id="o1ti1a" name="底2.png" path="/imgs/" scale="9grid" scale9grid="54,52,12,17"/>
   </resources>
   <publish name="" genCode="true"/>
 </packageDescription>

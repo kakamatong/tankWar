@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<component size="460,381">
+<component size="478,387">
   <displayList>
     <component id="n0_o1ti" name="UI_BTN_MATCH_ROOM" src="gtlg9" fileName="comp/CompLobbyBtn.xml" xy="0,0">
       <Button icon="ui://gv22rev3o1ti13"/>
     </component>
-    <component id="n1_o1ti" name="UI_BTN_PRIVATE_ROOM" src="gtlg9" fileName="comp/CompLobbyBtn.xml" xy="0,216" size="460,165">
+    <component id="n1_o1ti" name="UI_BTN_PRIVATE_ROOM" src="gtlg9" fileName="comp/CompLobbyBtn.xml" xy="0,210" size="474,177">
       <Button icon="ui://gv22rev3o1ti12"/>
     </component>
   </displayList>

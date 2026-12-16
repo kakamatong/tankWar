@@ -4,7 +4,7 @@
     <component id="n27_o1ti" name="UI_COMP_LOBBY_RIGHT" src="o1ti15" fileName="comp/CompLobbyRight.xml" xy="1073,224">
       <relation target="" sidePair="center-center,middle-middle"/>
     </component>
-    <component id="n29_o1ti" name="UI_COMP_LOBBY_LEFT" src="o1ti14" fileName="comp/CompLobbyLeft.xml" xy="101,108"/>
+    <component id="n29_o1ti" name="UI_COMP_LOBBY_LEFT" src="o1ti14" fileName="comp/CompLobbyLeft.xml" xy="101,106"/>
     <component id="n30_o1ti" name="UI_COMP_LOBBY_BOTTOM" src="o1ti19" fileName="comp/CompLobbyBotton.xml" xy="1338,697">
       <relation target="" sidePair="right-right,bottom-bottom"/>
     </component>

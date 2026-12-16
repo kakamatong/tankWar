@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<component size="600,640">
+<component size="610,660">
   <displayList>
-    <image id="n0_o1ti" name="n0" src="o1ti2f" fileName="imgs/弹窗背景.png" pkg="gj0r6g5i" xy="0,0" size="600,640"/>
-    <image id="n1_o1ti" name="n1" src="o1ti2j" fileName="imgs/线条.png" pkg="gj0r6g5i" xy="20,207" size="560,5"/>
-    <component id="n2_o1ti" name="UI_COMP_HEAD" src="cvev9" fileName="comp/CompHead.xml" pkg="gj0r6g5i" xy="38,33"/>
-    <text id="n3_o1ti" name="UI_TXT_NICKNAME" xy="197,52" size="10,62" fontSize="46" color="#f1ecd9" vAlign="middle" text=""/>
-    <text id="n4_o1ti" name="UI_TXT_ID" xy="197,125" size="10,44" fontSize="32" color="#f1ecd9" vAlign="middle" text=""/>
+    <image id="n6_o1ti" name="n6" src="o1ti1a" fileName="imgs/底2.png" xy="0,0" size="610,660"/>
+    <image id="n1_o1ti" name="n1" src="o1ti2j" fileName="imgs/线条.png" pkg="gj0r6g5i" xy="25,207" size="560,5"/>
+    <component id="n2_o1ti" name="UI_COMP_HEAD" src="cvev9" fileName="comp/CompHead.xml" pkg="gj0r6g5i" xy="44,33" group="n5_o1ti"/>
+    <text id="n3_o1ti" name="UI_TXT_NICKNAME" xy="203,52" size="10,62" group="n5_o1ti" fontSize="46" color="#f1ecd9" vAlign="middle" text=""/>
+    <text id="n4_o1ti" name="UI_TXT_ID" xy="203,125" size="10,44" group="n5_o1ti" fontSize="32" color="#f1ecd9" vAlign="middle" text=""/>
+    <group id="n5_o1ti" name="n5" xy="44,33" size="169,150"/>
   </displayList>
 </component>
