@@ -4,6 +4,8 @@
  * @category 大厅视图
  */
 
+import "@view/lobby/comp/CompLobbyMain";
+import "@view/lobby/comp/CompLobbyLeft";
 import FGUILobbyView from "@fgui/lobby/FGUILobbyView";
 import * as fgui from "fairygui-cc";
 import { PackageLoad, ViewClass } from "@frameworks/Framework";

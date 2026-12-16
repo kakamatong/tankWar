@@ -1,41 +1,38 @@
+/**
+ * @file CompLobbyMain.ts
+ * @description 大厅主界面组件：负责登录、用户数据、匹配/私人房、邮件、分享等
+ * @category 大厅组件
+ */
+
 import FGUICompLobbyMain from "@fgui/lobby/FGUICompLobbyMain";
 import { ViewClass, AddEventListener, ChangeScene, LogColors, RemoveEventListener } from "@frameworks/Framework";
 import * as fgui from "fairygui-cc";
 import { DataCenter } from "@datacenter/Datacenter";
 import { ConnectSvr } from "@modules/ConnectSvr";
 import { PopMessageView } from "../../common/PopMessageView";
-import { ENUM_POP_MESSAGE_TYPE, ENUM_USER_STATUS, LOBBY_SHARE_PIC_URL, LOCAL_KEY, MAIN_GAME_ID } from "@datacenter/InterfaceConfig";
+import { ENUM_POP_MESSAGE_TYPE, ENUM_USER_STATUS, LOBBY_SHARE_PIC_URL } from "@datacenter/InterfaceConfig";
 import { EVENT_NAMES } from "@datacenter/CommonConfig";
 import { FW_EVENT_NAMES } from "@frameworks/config/Config";
 import { TipsView } from "../../common/TipsView";
 import { LobbySocketManager } from "@frameworks/LobbySocketManager";
-import { Rank } from "@modules/Rank";
-import { RankView } from "../../rank/RankView";
 import { LoadingView } from "../../common/LoadingView";
 import { Match } from "@modules/Match";
 import { MatchView } from "../../match/MatchView";
-import FGUICompHead from "@fgui/common/FGUICompHead";
 import { MailView } from "../../mail/MailView";
 import { Mail } from "@modules/Mail";
 import { PrivateRoomView } from "../../privateRoom/PrivateRoomView";
-import { UserCenterView } from "../../userCenter/UserCenterView";
 import { MiniGameUtils } from "@frameworks/utils/sdk/MiniGameUtils";
 import { ConnectGameSvr } from "@modules/ConnectGameSvr";
 import { SprotoGameRoomReady } from "../../../../types/protocol/lobby/s2c";
-import { SignInView } from "../../signIn/SignInView";
-import { sys } from "cc";
 import { AdReward } from "@modules/AdReward";
-import { AwardView } from "../../award/AwardView";
-import { UserRiches } from "@modules/UserRiches";
-import { REWORD_VIDEOAD_CODE } from "@frameworks/config/Config";
-import { Logger, TruncateString } from "@frameworks/utils/Utils";
-import { SoundManager } from "@frameworks/SoundManager";
-import { BagView } from "@view/bag/BagView";
-import { Prop } from "@modules/Prop";
+import { Logger } from "@frameworks/utils/Utils";
+import "@view/lobby/comp/CompLobbyLeft";
+
 /**
  * 大厅主界面组件
- * 负责大厅界面的初始化、用户登录管理、用户信息展示、功能入口处理等
- * 包括：登录流程、用户信息/财富显示、房间匹配、排行榜、邮件、签到、广告奖励等功能
+ * 负责大厅界面的初始化、用户登录管理、功能入口处理等
+ * 左侧 UI_COMP_LOBBY_LEFT 由 CompLobbyLeft 单独处理；
+ * 右侧 UI_COMP_LOBBY_RIGHT（匹配/私人房）与底部 UI_COMP_LOBBY_BOTTOM（邮件/分享）入口在组件内监听
  */
 @ViewClass({ curveScreenAdapt: true })
 export class CompLobbyMain extends FGUICompLobbyMain {
@@ -62,8 +59,12 @@ export class CompLobbyMain extends FGUICompLobbyMain {
         AddEventListener(FW_EVENT_NAMES.SOCKET_DISCONNECT, this.onSocketDisconnect, this);
         AddEventListener(FW_EVENT_NAMES.ON_SHOW, this.onAppShow, this);
         LobbySocketManager.instance.addServerListen(SprotoGameRoomReady, this.onSvrGameRoomReady.bind(this));
-        this.UI_COMP_TOP.UI_COMP_HEAD.onClick(this.onBtnHead, this);
-        //this.UI_COMP_TOP.UI_COMP_SILVER.onClick(this.onBtnSignIn, this);
+        // 右侧：大厅游戏按钮
+        this.UI_COMP_LOBBY_RIGHT.UI_BTN_MATCH_ROOM.onClick(this.onBtnMatchRoom, this);
+        this.UI_COMP_LOBBY_RIGHT.UI_BTN_PRIVATE_ROOM.onClick(this.onBtnPrivateRoom, this);
+        // 底部：菜单按钮
+        this.UI_COMP_LOBBY_BOTTOM.UI_BTN_MAILS.onClick(this.onBtnMails, this);
+        this.UI_COMP_LOBBY_BOTTOM.UI_BTN_SHARE.onClick(this.onBtnShare, this);
     }
 
     /**
@@ -77,13 +78,6 @@ export class CompLobbyMain extends FGUICompLobbyMain {
         RemoveEventListener(FW_EVENT_NAMES.SOCKET_DISCONNECT, this.onSocketDisconnect);
         RemoveEventListener(FW_EVENT_NAMES.ON_SHOW, this.onAppShow);
         LobbySocketManager.instance.removeServerListen(SprotoGameRoomReady);
-    }
-
-    /**
-     * 头像点击
-     */
-    onBtnHead() {
-        UserCenterView.showView();
     }
 
     /**
@@ -107,8 +101,7 @@ export class CompLobbyMain extends FGUICompLobbyMain {
      * 初始化财富
      */
     initRichs(): void {
-        //const rich = DataCenter.instance.getRichByType(RICH_TYPE.SILVER_COIN); // 银子
-        //this.UI_COMP_TOP.UI_COMP_SILVER.UI_TXT_NUM.text = `${rich?.richNums ?? 0}`;
+        // 财富展示待左侧 CompLobbyLeft 逻辑实现后接入
     }
 
     /**
@@ -126,7 +119,6 @@ export class CompLobbyMain extends FGUICompLobbyMain {
      * 已经登入
      */
     allreadyLogin(): void {
-        this.updateUserInfo();
         this.initRichs();
     }
 
@@ -165,8 +157,6 @@ export class CompLobbyMain extends FGUICompLobbyMain {
         Logger.log("onLoginSuccess");
         const options = MiniGameUtils.instance.getLaunchOptionsSync();
         void this.checkPrivateRoomid(options);
-        // 当前版本暂不开放签到，后续版本启用时恢复此自动弹窗调用。
-        // this.autoShowSignIn();
         void this.reqAdInfo();
     }
 
@@ -182,21 +172,6 @@ export class CompLobbyMain extends FGUICompLobbyMain {
             }
         } catch (err) {
             Logger.warn(LogColors.red("获取广告奖励信息失败"), err);
-        }
-    }
-
-    /**
-     * 每天自动显示签到
-     */
-    autoShowSignIn() {
-        const day = sys.localStorage.getItem(LOCAL_KEY.AUTO_SHOW_SIGNIN);
-
-        // 格式：'20250120'
-        const nowDay = new Date();
-        const nowDayStr = `${nowDay.getFullYear()}${nowDay.getMonth() + 1}${nowDay.getDate()}`;
-        if (day !== nowDayStr) {
-            sys.localStorage.setItem(LOCAL_KEY.AUTO_SHOW_SIGNIN, nowDayStr);
-            SignInView.showView();
         }
     }
 
@@ -221,22 +196,11 @@ export class CompLobbyMain extends FGUICompLobbyMain {
     }
 
     /**
-     * 更新用户信息
-     */
-    updateUserInfo(): void {
-        this.UI_COMP_TOP.UI_TXT_NICKNAME.text = TruncateString(DataCenter.instance.userData?.nickname ?? "", 8);
-        this.UI_COMP_TOP.UI_TXT_USERID.text = `${DataCenter.instance.userid ?? 0}`;
-        //(this.UI_COMP_TOP.UI_COMP_HEAD as FGUICompHead).UI_LOADER_HEAD.url = DataCenter.instance.headurl
-        (this.UI_COMP_TOP.UI_COMP_HEAD as FGUICompHead).UI_LOADER_HEAD.url = DataCenter.instance.headurl;
-    }
-
-    /**
      * 事件: 用户信息
      * @param data
      */
     onUserInfo(data: any): void {
         Logger.log("userData", data);
-        this.updateUserInfo();
     }
 
     /**
@@ -312,16 +276,6 @@ export class CompLobbyMain extends FGUICompLobbyMain {
         }
     }
 
-    onBtnLocalgame(): void {
-        ConnectGameSvr.instance.connectLocalGame({ gameid: MAIN_GAME_ID }, (b: boolean) => {
-            if (b) {
-                this.changeToGameScene();
-            } else {
-                TipsView.showView({ content: "单机模式暂未接入" });
-            }
-        });
-    }
-
     /**
      * 点击私人房间
      */
@@ -343,43 +297,6 @@ export class CompLobbyMain extends FGUICompLobbyMain {
             }
         });
         LoadingView.showView({ content: "拉取数据中...", time: 12 });
-    }
-
-    /**
-     * 点击签到
-     */
-    onBtnSignIn(): void {
-        SignInView.showView();
-    }
-
-    /**
-     * @method onBtnRank
-     * @description 点击排行榜
-     */
-    onBtnRank(): void {
-        LoadingView.showView({ content: "拉取数据中...", time: 12 });
-        void this.reqRank();
-    }
-
-    /**
-     * @method reqRank
-     * @description 请求排行榜数据并展示
-     * @private
-     */
-    private async reqRank(): Promise<void> {
-        try {
-            const data = await Rank.instance.req();
-            LoadingView.hideView();
-            if (data) {
-                RankView.showView(data);
-            } else {
-                TipsView.showView({ content: `拉取排行榜数据失败` });
-            }
-        } catch (err) {
-            Logger.warn("拉取排行榜数据失败:", err);
-            LoadingView.hideView();
-            TipsView.showView({ content: `拉取排行榜数据失败` });
-        }
     }
 
     /**
@@ -408,99 +325,6 @@ export class CompLobbyMain extends FGUICompLobbyMain {
      */
     onBtnShare(): void {
         MiniGameUtils.instance.shareAppMessage({ title: "约上好友来一局坦克大战吧", imageUrl: LOBBY_SHARE_PIC_URL, query: "" });
-    }
-
-    /**
-     * 点击背包
-     */
-    onBtnBag(): void {
-        BagView.showView();
-    }
-
-    /**
-     * 点击广告奖励
-     */
-    onBtnAd(): void {
-        const adRewardInfo = DataCenter.instance.getAdRewardInfo(2);
-        if (!adRewardInfo) {
-            TipsView.showView({ content: "广告奖励信息未加载" });
-            return;
-        }
-
-        if (!adRewardInfo.canReward) {
-            TipsView.showView({ content: "今日已经领取完，明日再来" });
-            return;
-        }
-
-        const noticeDate = sys.localStorage.getItem(LOCAL_KEY.AD_NOTICE_DATE);
-        const nowDay = new Date();
-        const nowDayStr = `${nowDay.getFullYear()}${nowDay.getMonth() + 1}${nowDay.getDate()}`;
-
-        if (noticeDate !== nowDayStr) {
-            const reward = adRewardInfo.rewards[0];
-            const rewardAmount = reward?.richNums[0] ?? 0;
-            const propid = reward?.richTypes[0] ?? 0;
-            const propInfo = Prop.create(propid);
-            const content = `看完视频每天可以领取${adRewardInfo.maxDailyRewardCount}次，每次${rewardAmount}${propInfo?.name ?? ""}道具奖励`;
-            const func = () => {
-                sys.localStorage.setItem(LOCAL_KEY.AD_NOTICE_DATE, nowDayStr);
-                this.playAdAndReceiveReward();
-            };
-            PopMessageView.showView({
-                title: "温馨提示",
-                content: content,
-                type: ENUM_POP_MESSAGE_TYPE.NUM1SURE,
-                sureBack: func,
-            });
-        } else {
-            this.playAdAndReceiveReward();
-        }
-    }
-
-    /**
-     * @method playAdAndReceiveReward
-     * @description 播放广告并领取奖励
-     */
-    playAdAndReceiveReward() {
-        LoadingView.showView({ content: "载入中...", time: 12 });
-        MiniGameUtils.instance.showRewardedVideoAd("adunit-51ac86a12a85009b", (code: number) => {
-            LoadingView.hideView();
-            // 广告关闭时恢复播放背景音乐
-            SoundManager.instance.adCloseMusicPlay();
-            Logger.log(code);
-            if (code == REWORD_VIDEOAD_CODE.SUCCESS) {
-                void this.receiveAdReward();
-            } else if (code == REWORD_VIDEOAD_CODE.NOT_OVER) {
-                TipsView.showView({ content: "看完视频才能获取奖励哦" });
-            } else {
-                TipsView.showView({ content: "视频广告播放失败" });
-            }
-        });
-    }
-
-    /**
-     * @method receiveAdReward
-     * @description 领取看广告奖励并展示奖励弹窗
-     * @private
-     */
-    private async receiveAdReward(): Promise<void> {
-        try {
-            const data = await AdReward.instance.reqReceiveAdReward();
-            if (!data) {
-                TipsView.showView({ content: "领取奖励失败" });
-                return;
-            }
-            UserRiches.instance.req().catch((err) => Logger.warn("刷新用户财富失败:", err));
-            const newData = {
-                ids: data.reward.richTypes,
-                nums: data.reward.richNums,
-                noticeid: data.noticeid,
-            };
-            AwardView.showView(newData);
-        } catch (err) {
-            Logger.warn("领取广告奖励失败:", err);
-            TipsView.showView({ content: "领取奖励失败" });
-        }
     }
 }
 
