@@ -87,7 +87,7 @@ export default class FGUILobbyView extends fgui.GComponent {
 	}
 
 	protected onConstruct():void {
-		this.UI_COMP_MAIN = <FGUICompLobbyMain>(this.getChildAt(1));
+		this.UI_COMP_MAIN = <FGUICompLobbyMain>(this.getChildAt(2));
 		if (this.enableAnimation) this.enterAnimation();
 	}
 	scheduleOnce(callback: () => void, delay: number):void{};

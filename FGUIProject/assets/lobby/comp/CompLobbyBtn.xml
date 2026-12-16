@@ -1,9 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<component size="600,150" pivot="0.5,0.5" extention="Button">
-  <controller name="button" pages="0,up,1,down,2,over,3,selectedOver" selected="0"/>
+<component size="460,164" pivot="0.5,0.5" extention="Button">
   <displayList>
-    <loader id="n3_gtlg" name="icon" xy="0,0" size="600,150" url="ui://gv22rev3gtlg8" autoSize="true"/>
+    <loader id="n3_gtlg" name="icon" xy="0,0" size="460,164" url="ui://gv22rev3o1ti13" autoSize="true"/>
   </displayList>
   <Button sound="ui://gj0r6g5ifugr15" downEffect="scale" downEffectValue="0.9"/>
-  <customProperty target="icon" propertyId="1"/>
+  <relation target="n3_gtlg" sidePair="width-width,height-height"/>
 </component>

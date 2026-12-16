@@ -6,12 +6,11 @@ import * as fgui from "fairygui-cc";
 import { PackageManager } from "@frameworks/PackageManager";
 import { Logger } from "@frameworks/utils/Utils";
 
-export default class FGUICompTop extends fgui.GComponent {
+export default class FGUICompLobbyRight extends fgui.GComponent {
 
-	public UI_COMP_HEAD:fgui.GComponent;
-	public UI_TXT_NICKNAME:fgui.GTextField;
-	public UI_TXT_USERID:fgui.GTextField;
-	public static URL:string = "ui://gv22rev3cveva";
+	public UI_BTN_MATCH_ROOM:fgui.GButton;
+	public UI_BTN_PRIVATE_ROOM:fgui.GButton;
+	public static URL:string = "ui://gv22rev3o1ti15";
 
 	public static packageName:string = "lobby";
 
@@ -20,16 +19,16 @@ export default class FGUICompTop extends fgui.GComponent {
 	public enableAnimation: boolean = false;
 
 	public static showView(params?: any, callBack?: (b: boolean) => void): void {
-		if (FGUICompTop.instance) {
+		if (FGUICompLobbyRight.instance) {
 			console.log("allready show");
 			callBack && callBack(false);
 			return;
 		}
 		const createView = () => {
-			const view = fgui.UIPackage.createObject("lobby", "CompTop") as FGUICompTop;
+			const view = fgui.UIPackage.createObject("lobby", "CompLobbyRight") as FGUICompLobbyRight;
 
 			view.makeFullScreen();
-			FGUICompTop.instance = view;
+			FGUICompLobbyRight.instance = view;
 			fgui.GRoot.inst.addChild(view);
 			view.show && view.show(params);
 			callBack && callBack(true);
@@ -54,10 +53,10 @@ export default class FGUICompTop extends fgui.GComponent {
 
 	protected onDestroy():void {
 		super.onDestroy();
-		FGUICompTop.instance = null;
+		FGUICompLobbyRight.instance = null;
 	}
 	public static hideView():void {
-		FGUICompTop.instance && FGUICompTop.instance.dispose();
+		FGUICompLobbyRight.instance && FGUICompLobbyRight.instance.dispose();
 	}
 
 	show(data?:any):void{};
@@ -83,19 +82,22 @@ export default class FGUICompTop extends fgui.GComponent {
 		    });
 	}
 
-	public static createInstance():FGUICompTop {
-		return <FGUICompTop>(fgui.UIPackage.createObject("lobby", "CompTop"));
+	public static createInstance():FGUICompLobbyRight {
+		return <FGUICompLobbyRight>(fgui.UIPackage.createObject("lobby", "CompLobbyRight"));
 	}
 
 	protected onConstruct():void {
-		this.UI_COMP_HEAD = <fgui.GComponent>(this.getChildAt(1));
-		this.UI_TXT_NICKNAME = <fgui.GTextField>(this.getChildAt(2));
-		this.UI_TXT_USERID = <fgui.GTextField>(this.getChildAt(3));
+		this.UI_BTN_MATCH_ROOM = <fgui.GButton>(this.getChildAt(0));
+		this.UI_BTN_MATCH_ROOM.onClick(this.onBtnMatchRoom, this);
+		this.UI_BTN_PRIVATE_ROOM = <fgui.GButton>(this.getChildAt(1));
+		this.UI_BTN_PRIVATE_ROOM.onClick(this.onBtnPrivateRoom, this);
 		if (this.enableAnimation) this.enterAnimation();
 	}
 	scheduleOnce(callback: () => void, delay: number):void{};
 	unscheduleAllCallbacks():void{};
 	unschedule(callback: () => void):void{};
 	schedule(callback: () => void, interval: number):void{};
+	onBtnMatchRoom():void{};
+	onBtnPrivateRoom():void{};
 }
-fgui.UIObjectFactory.setExtension(FGUICompTop.URL, FGUICompTop);
+fgui.UIObjectFactory.setExtension(FGUICompLobbyRight.URL, FGUICompLobbyRight);

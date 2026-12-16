@@ -50,7 +50,7 @@
     <image id="gt9r25" name="char_yong.png" path="/font/"/>
     <component id="qpmg2b" name="CompBtnCheckBox.xml" path="/comp/" exported="true"/>
     <image id="dnm52d" name="退出.png" path="/imgs/" exported="true"/>
-    <image id="o1ti2f" name="弹窗背景.png" path="/imgs/" scale="9grid" scale9grid="47,43,14,26"/>
+    <image id="o1ti2f" name="弹窗背景.png" path="/imgs/" exported="true" scale="9grid" scale9grid="47,43,14,26"/>
     <image id="o1ti2h" name="关闭.png" path="/imgs/"/>
     <image id="o1ti2j" name="线条.png" path="/imgs/" exported="true" scale="9grid" scale9grid="10,1,4,2"/>
     <image id="o1ti2l" name="按钮底.png" path="/imgs/"/>

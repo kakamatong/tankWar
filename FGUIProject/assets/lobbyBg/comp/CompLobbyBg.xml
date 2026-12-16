@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <component size="1688,776">
-  <displayList/>
+  <displayList>
+    <image id="n0_o1ti" name="n0" src="o1ti1o" fileName="imgs/大厅背景.jpg" xy="0,0">
+      <relation target="" sidePair="width-width,height-height"/>
+    </image>
+  </displayList>
 </component>
