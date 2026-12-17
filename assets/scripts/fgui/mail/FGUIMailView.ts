@@ -2,6 +2,7 @@
 
 import { assetManager, AssetManager } from "cc";
 import * as fgui from "fairygui-cc";
+import FGUICompMailMain from "./FGUICompMailMain";
 
 import { PackageManager } from "@frameworks/PackageManager";
 import { Logger } from "@frameworks/utils/Utils";
@@ -9,6 +10,7 @@ import { Logger } from "@frameworks/utils/Utils";
 export default class FGUIMailView extends fgui.GComponent {
 
 	public ctrl_have:fgui.Controller;
+	public UI_COMP_MAIN:FGUICompMailMain;
 	public static URL:string = "ui://8lqwicsugd4t0";
 
 	public static packageName:string = "mail";
@@ -87,6 +89,7 @@ export default class FGUIMailView extends fgui.GComponent {
 
 	protected onConstruct():void {
 		this.ctrl_have = this.getControllerAt(0);
+		this.UI_COMP_MAIN = <FGUICompMailMain>(this.getChildAt(1));
 		if (this.enableAnimation) this.enterAnimation();
 	}
 	scheduleOnce(callback: () => void, delay: number):void{};

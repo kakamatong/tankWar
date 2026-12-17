@@ -5,7 +5,7 @@
     <graph id="n7_gd4t" name="n7" xy="0,0" size="1688,776" type="rect" lineSize="0" lineColor="#00000000" fillColor="#b2000000">
       <relation target="" sidePair="width-width,height-height"/>
     </graph>
-    <component id="n13_icr1" name="n13" src="icr13" fileName="comp/CompMailMain.xml" xy="294,88">
+    <component id="n13_icr1" name="UI_COMP_MAIN" src="icr13" fileName="comp/CompMailMain.xml" xy="294,88">
       <relation target="" sidePair="center-center,middle-middle"/>
     </component>
   </displayList>
