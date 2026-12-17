@@ -178,7 +178,7 @@ export interface GameParams {
     bulletLifeMs: number;
     /** 坦克最大血量 */
     tankHp: number;
-    /** 每个座位的队伍，下标 = seat-1，队伍 0~15；未下发时为空数组 */
+    /** 每个座位的队伍，下标 = seat-1，队伍 0~15（按最大座位号展开，空位为兜底值）；未下发时为空数组 */
     teamFlags: number[];
     /** 是否开启友方伤害；true 时自己的子弹可命中自己/友方 */
     friendlyFire: boolean;
@@ -237,11 +237,31 @@ export interface SpawnCell {
 
 /**
  * @function unpackSpawn
- * @description 解析 SPAWN payload：count(1) + count*(row(1)+col(1))
+ * @description 解析 SPAWN payload
+ *              ver 2：ver(1)+2 + count(1) + count*(seat(1)+row(1)+col(1))，显式携带真实座位号
+ *              旧格式：count(1) + count*(row(1)+col(1))，按顺序分配 seat=i+1
  */
 export function unpackSpawn(payload: DataView): SpawnCell[] | null {
     if (payload.byteLength < 1) {
         return null;
+    }
+    // ver 2：好友房可能只坐 1、3 号位，必须用显式 seat 还原对应关系
+    if (payload.getUint8(0) === 2 && payload.byteLength >= 2) {
+        const count = payload.getUint8(1);
+        if (payload.byteLength < 2 + count * 3) {
+            return null;
+        }
+        const list: SpawnCell[] = [];
+        let offset = 2;
+        for (let i = 0; i < count; i++) {
+            list.push({
+                seat: payload.getUint8(offset),
+                row: payload.getUint8(offset + 1),
+                col: payload.getUint8(offset + 2),
+            });
+            offset += 3;
+        }
+        return list;
     }
     const count = payload.getUint8(0);
     if (payload.byteLength < 1 + count * 2) {

@@ -323,7 +323,7 @@ export class CompGameMap extends FGUICompGameMap {
 
     /**
      * @method allSeats
-     * @description 全部座位（升序），与服务端 ipairs(self.tanks) 的顺序一致
+     * @description 全部座位（升序），与服务端 Logic.seats（活跃座位升序）一致
      */
     private allSeats(): number[] {
         // 注意：不要写成 [self, ...map.keys()]。
