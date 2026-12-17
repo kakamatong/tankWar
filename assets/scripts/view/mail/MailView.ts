@@ -1,10 +1,10 @@
 /**
  * @file MailView.ts
- * @description 邮件视图：显示系统邮件列表
+ * @description 邮件视图：显示系统邮件列表与邮件正文
  * @category 邮件视图
  */
 
-import FGUIMatchView from "@fgui/mail/FGUIMailView";
+import FGUIMailView from "@fgui/mail/FGUIMailView";
 import * as fgui from "fairygui-cc";
 import { Mail } from "@modules/Mail";
 import { LoadingView } from "../common/LoadingView";
@@ -13,30 +13,44 @@ import { Logger } from "@frameworks/utils/Utils";
 
 /**
  * @class MailView
- * @description 邮件视图，显示系统邮件列表
+ * @description 邮件视图，显示系统邮件列表及选中邮件正文
  * @category 邮件视图
  */
 @ViewClass()
-export class MailView extends FGUIMatchView {
+export class MailView extends FGUIMailView {
     /** 邮件列表数据 */
     private _list: any[] = [];
 
     /**
+     * @method onConstruct
+     * @description 组件构造时绑定关闭按钮
+     */
+    protected onConstruct(): void {
+        super.onConstruct();
+        this.UI_COMP_MAIN.UI_BTN_CLOSE.onClick(this.onBtnClose, this);
+    }
+
+    /**
+     * @method show
      * @description 显示邮件视图
      * @param data 邮件列表数据
      */
     show(data?: any): void {
         if (data && data.length > 0) {
             this._list = data;
-            this.UI_LV_LIST.itemRenderer = this.itemRenderer.bind(this);
-            this.UI_LV_LIST.numItems = data.length;
+            this.UI_COMP_MAIN.UI_LV_LIST.itemRenderer = this.itemRenderer.bind(this);
+            this.UI_COMP_MAIN.UI_LV_LIST.numItems = data.length;
+            this.UI_COMP_MAIN.ctrl_have.selectedIndex = 1;
             this.ctrl_have.selectedIndex = 1;
         } else {
+            this._list = [];
+            this.UI_COMP_MAIN.ctrl_have.selectedIndex = 0;
             this.ctrl_have.selectedIndex = 0;
         }
     }
 
     /**
+     * @method itemRenderer
      * @description 列表项渲染函数
      * @param index 列表索引
      * @param item 列表项对象
@@ -54,7 +68,8 @@ export class MailView extends FGUIMatchView {
     }
 
     /**
-     * @description 邮件标题点击事件
+     * @method onBtnTitle
+     * @description 邮件标题点击事件：拉取详情并展示正文
      * @param item 邮件项对象
      * @param index 邮件索引
      */
@@ -65,8 +80,7 @@ export class MailView extends FGUIMatchView {
             LoadingView.hideView();
             if (success) {
                 Logger.log("detail success", data);
-                this.UI_COMP_CONTENT.visible = true;
-                this.UI_COMP_CONTENT.title.text = data.content;
+                this.UI_COMP_MAIN.UI_TXT_CONTENT.text = data.content;
             }
         });
 
@@ -82,6 +96,7 @@ export class MailView extends FGUIMatchView {
     }
 
     /**
+     * @method onBtnClose
      * @description 关闭按钮点击事件
      */
     onBtnClose(): void {
