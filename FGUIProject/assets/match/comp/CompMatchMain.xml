@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component size="816,493">
+  <controller name="ctrl_btn_join" pages="0,,1," selected="1">
+    <remark page="0" value="灰色不可点击"/>
+    <remark page="1" value="可以点击"/>
+  </controller>
+  <controller name="ctrl_enter" pages="0,,1,,2," selected="0">
+    <remark page="0" value="正在匹配"/>
+    <remark page="1" value="等待加入"/>
+    <remark page="2" value="匹配成功"/>
+  </controller>
+  <displayList>
+    <component id="n0_icr1" name="n0" src="axf11l" fileName="comp/CompPopBg.xml" pkg="gj0r6g5i" xy="0,0" size="816,493"/>
+    <text id="n1_icr1" name="n1" xy="226,25" pivot="0.5,0.5" size="364,79" fontSize="60" color="#f1ecd9" align="center" vAlign="middle" text="正在匹配玩家"/>
+    <component id="n2_icr1" name="UI_BTN_JOIN" src="is91n" fileName="comp/CompBtnCommon.xml" pkg="gj0r6g5i" xy="477,302" size="230,99">
+      <gearDisplay controller="ctrl_enter" pages="0,2"/>
+      <gearLook controller="ctrl_btn_join" pages="0" values="1,0,1,0" default="1,0,0,1"/>
+      <Button title="加入" icon="ui://gj0r6g5io1ti2l"/>
+    </component>
+    <component id="n3_icr1" name="UI_BTN_CANCEL" src="is91n" fileName="comp/CompBtnCommon.xml" pkg="gj0r6g5i" xy="102,303" size="230,98">
+      <gearDisplay controller="ctrl_enter" pages="0,2"/>
+      <Button title="取消" icon="ui://gj0r6g5io1ti2l"/>
+    </component>
+    <component id="n5_icr1" name="UI_BTN_AUTO_CHECK" src="fnugx" fileName="comp/CompBtnCheck.xml" pkg="gj0r6g5i" xy="303,417" group="n7_icr1">
+      <Button checked="true"/>
+    </component>
+    <text id="n6_icr1" name="n6" xy="364,419" size="148,49" group="n7_icr1" fontSize="36" color="#f1ecd9" align="center" vAlign="middle" text="自动加入"/>
+    <group id="n7_icr1" name="UI_GROUP_AUTO" xy="303,417" size="209,56" advanced="true"/>
+    <component id="n8_icr1" name="UI_BTN_CLOSE" src="muz3h" fileName="comp/CompBtnClose.xml" pkg="gj0r6g5i" xy="712,28"/>
+  </displayList>
+</component>

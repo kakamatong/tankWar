@@ -3,6 +3,7 @@
   <resources>
     <component id="wfqx0" name="MatchView.xml" path="/" exported="true"/>
     <component id="wfqx1" name="CompMatchAct.xml" path="/comp/"/>
+    <component id="icr12" name="CompMatchMain.xml" path="/comp/"/>
   </resources>
   <publish name="" genCode="true"/>
 </packageDescription>
