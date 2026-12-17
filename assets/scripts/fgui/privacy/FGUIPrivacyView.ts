@@ -2,6 +2,7 @@
 
 import { assetManager, AssetManager } from "cc";
 import * as fgui from "fairygui-cc";
+import FGUICompPrivacyMain from "./FGUICompPrivacyMain";
 
 import { PackageManager } from "@frameworks/PackageManager";
 import { Logger } from "@frameworks/utils/Utils";
@@ -9,10 +10,7 @@ import { Logger } from "@frameworks/utils/Utils";
 export default class FGUIPrivacyView extends fgui.GComponent {
 
 	public ctrl_privacy:fgui.Controller;
-	public UI_BTN_REFUSE:fgui.GButton;
-	public UI_BTN_AGREE:fgui.GButton;
-	public UI_BTN_PRIVACY:fgui.GButton;
-	public UI_TXT_TITLE:fgui.GTextField;
+	public UI_COMP_MAIN:FGUICompPrivacyMain;
 	public static URL:string = "ui://0b8bc4vt7ivz0";
 
 	public static packageName:string = "privacy";
@@ -91,21 +89,12 @@ export default class FGUIPrivacyView extends fgui.GComponent {
 
 	protected onConstruct():void {
 		this.ctrl_privacy = this.getControllerAt(0);
-		this.UI_BTN_REFUSE = <fgui.GButton>(this.getChildAt(2));
-		this.UI_BTN_REFUSE.onClick(this.onBtnRefuse, this);
-		this.UI_BTN_AGREE = <fgui.GButton>(this.getChildAt(3));
-		this.UI_BTN_AGREE.onClick(this.onBtnAgree, this);
-		this.UI_BTN_PRIVACY = <fgui.GButton>(this.getChildAt(6));
-		this.UI_BTN_PRIVACY.onClick(this.onBtnPrivacy, this);
-		this.UI_TXT_TITLE = <fgui.GTextField>(this.getChildAt(7));
+		this.UI_COMP_MAIN = <FGUICompPrivacyMain>(this.getChildAt(1));
 		if (this.enableAnimation) this.enterAnimation();
 	}
 	scheduleOnce(callback: () => void, delay: number):void{};
 	unscheduleAllCallbacks():void{};
 	unschedule(callback: () => void):void{};
 	schedule(callback: () => void, interval: number):void{};
-	onBtnRefuse():void{};
-	onBtnAgree():void{};
-	onBtnPrivacy():void{};
 }
 fgui.UIObjectFactory.setExtension(FGUIPrivacyView.URL, FGUIPrivacyView);

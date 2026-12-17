@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component size="750,461">
+  <displayList>
+    <component id="n0_icr1" name="n0" src="axf11l" fileName="comp/CompPopBg.xml" pkg="gj0r6g5i" xy="0,2" size="750,459"/>
+    <component id="n1_icr1" name="UI_BTN_REFUSE" src="is91n" fileName="comp/CompBtnCommon.xml" pkg="gj0r6g5i" xy="129,332" size="230,98">
+      <Button title="拒绝" icon="ui://gj0r6g5io1ti2l"/>
+    </component>
+    <component id="n2_icr1" name="UI_BTN_AGREE" src="is91n" fileName="comp/CompBtnCommon.xml" pkg="gj0r6g5i" xy="409,329" size="230,99">
+      <Button title="同意" icon="ui://gj0r6g5io1ti2l"/>
+    </component>
+    <text id="n3_icr1" name="n3" xy="21,121" size="710,46" fontSize="34" color="#f1ecd9" vAlign="middle" text="在您使用 《坦克大战》 服务之前，请仔细阅读:"/>
+    <text id="n4_icr1" name="n4" xy="21,246" size="684,46" fontSize="34" color="#f1ecd9" vAlign="middle" text="如您同意该指引，请点击“同意”开始使用。"/>
+    <component id="n5_icr1" name="UI_BTN_PRIVACY" src="is91n" fileName="comp/CompBtnCommon.xml" pkg="gj0r6g5i" xy="252,162" size="245,95">
+      <Button title="《隐私政策指引》" titleColor="#ff0000" titleFontSize="35"/>
+    </component>
+    <text id="n6_icr1" name="UI_TXT_TITLE" xy="29,16" pivot="0.5,0.5" size="244,79" fontSize="60" color="#ffffff" align="center" vAlign="middle" singleLine="true" text="温馨提示"/>
+    <image id="n8_icr1" name="n8" src="o1ti2j" fileName="imgs/线条.png" pkg="gj0r6g5i" xy="15,101" size="720,5"/>
+  </displayList>
+</component>
