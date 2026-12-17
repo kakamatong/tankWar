@@ -36,6 +36,7 @@ export class CompMatchMain extends FGUICompMatchMain {
      */
     protected onConstruct(): void {
         super.onConstruct();
+        this.ctrl_btn_join.selectedIndex = 0;
         LobbySocketManager.instance.addServerListen(SprotoMatchOnSure, this.onSvrMatchOnSure.bind(this));
         LobbySocketManager.instance.addServerListen(SprotoMatchOnSureFail, this.onSvrMatchOnSureFail.bind(this));
         const bauto = sys.localStorage.getItem(LOCAL_KEY.MATCH_AUTO_JOIN);
@@ -55,15 +56,6 @@ export class CompMatchMain extends FGUICompMatchMain {
         LobbySocketManager.instance.removeServerListen(SprotoMatchOnSure);
         LobbySocketManager.instance.removeServerListen(SprotoMatchOnSureFail);
         this.unscheduleAllCallbacks();
-    }
-
-    /**
-     * @method show
-     * @description 显示匹配界面
-     * @param data 视图数据
-     */
-    show(data?: any): void {
-        this.ctrl_btn_join.selectedIndex = 0;
     }
 
     /**

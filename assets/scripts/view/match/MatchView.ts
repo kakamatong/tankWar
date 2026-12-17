@@ -14,14 +14,5 @@ import { ViewClass } from "@frameworks/Framework";
  * @category 匹配视图
  */
 @ViewClass()
-export class MatchView extends FGUIMatchView {
-    /**
-     * @method show
-     * @description 显示匹配视图
-     * @param data 视图数据
-     */
-    show(data?: any): void {
-        this.UI_COMP_MAIN.show(data);
-    }
-}
+export class MatchView extends FGUIMatchView {}
 fgui.UIObjectFactory.setExtension(MatchView.URL, MatchView);
