@@ -2,7 +2,6 @@
 
 import { assetManager, AssetManager } from "cc";
 import * as fgui from "fairygui-cc";
-import FGUICompMailContent from "./FGUICompMailContent";
 
 import { PackageManager } from "@frameworks/PackageManager";
 import { Logger } from "@frameworks/utils/Utils";
@@ -10,10 +9,6 @@ import { Logger } from "@frameworks/utils/Utils";
 export default class FGUIMailView extends fgui.GComponent {
 
 	public ctrl_have:fgui.Controller;
-	public UI_BTN_CLOSE:fgui.GButton;
-	public UI_TXT_TITLE:fgui.GTextField;
-	public UI_LV_LIST:fgui.GList;
-	public UI_COMP_CONTENT:FGUICompMailContent;
 	public static URL:string = "ui://8lqwicsugd4t0";
 
 	public static packageName:string = "mail";
@@ -92,17 +87,11 @@ export default class FGUIMailView extends fgui.GComponent {
 
 	protected onConstruct():void {
 		this.ctrl_have = this.getControllerAt(0);
-		this.UI_BTN_CLOSE = <fgui.GButton>(this.getChildAt(3));
-		this.UI_BTN_CLOSE.onClick(this.onBtnClose, this);
-		this.UI_TXT_TITLE = <fgui.GTextField>(this.getChildAt(4));
-		this.UI_LV_LIST = <fgui.GList>(this.getChildAt(5));
-		this.UI_COMP_CONTENT = <FGUICompMailContent>(this.getChildAt(8));
 		if (this.enableAnimation) this.enterAnimation();
 	}
 	scheduleOnce(callback: () => void, delay: number):void{};
 	unscheduleAllCallbacks():void{};
 	unschedule(callback: () => void):void{};
 	schedule(callback: () => void, interval: number):void{};
-	onBtnClose():void{};
 }
 fgui.UIObjectFactory.setExtension(FGUIMailView.URL, FGUIMailView);

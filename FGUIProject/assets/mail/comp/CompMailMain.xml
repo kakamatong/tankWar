@@ -1,2 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
-<component size="800,600"/>
+<component size="1100,600">
+  <controller name="ctrl_have" pages="0,,1," selected="1">
+    <remark page="0" value="没有邮件"/>
+    <remark page="1" value="有邮件"/>
+  </controller>
+  <displayList>
+    <component id="n0_icr1" name="n0" src="axf11l" fileName="comp/CompPopBg.xml" pkg="gj0r6g5i" xy="0,0" size="1100,600"/>
+    <component id="n2_icr1" name="UI_BTN_CLOSE" src="muz3h" fileName="comp/CompBtnClose.xml" pkg="gj0r6g5i" xy="1010,17"/>
+    <text id="n3_icr1" name="UI_TXT_TITLE" xy="37,22" pivot="0.5,0.5" size="124,79" fontSize="60" color="#ffffff" align="center" vAlign="middle" singleLine="true" text="邮件"/>
+    <list id="n4_icr1" name="UI_LV_LIST" xy="24,125" size="358,446" overflow="scroll" margin="7,7,7,0" lineGap="10" defaultItem="ui://8lqwicsugd4t1" align="center" autoClearItems="true">
+      <gearDisplay controller="ctrl_have" pages="1"/>
+      <item/>
+      <item/>
+      <item/>
+      <item/>
+    </list>
+    <text id="n5_icr1" name="n5" xy="473,263" size="154,66" fontSize="50" color="#7e6547" text="无邮件">
+      <gearDisplay controller="ctrl_have" pages="0"/>
+    </text>
+    <image id="n7_icr1" name="n7" src="o1ti2j" fileName="imgs/线条.png" pkg="gj0r6g5i" xy="25,105" size="1050,5"/>
+    <image id="n8_icr1" name="n8" src="jin6a" fileName="imgs/mask.png" pkg="gj0r6g5i" xy="393,122" size="680,452">
+      <gearDisplay controller="ctrl_have" pages="1"/>
+    </image>
+    <text id="n9_icr1" name="UI_TXT_CONTENT" xy="391,122" size="681,446" fontSize="36" color="#ffffff" autoSize="none" text="">
+      <gearDisplay controller="ctrl_have" pages="1"/>
+    </text>
+  </displayList>
+</component>

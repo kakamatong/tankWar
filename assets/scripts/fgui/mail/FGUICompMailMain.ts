@@ -6,11 +6,14 @@ import * as fgui from "fairygui-cc";
 import { PackageManager } from "@frameworks/PackageManager";
 import { Logger } from "@frameworks/utils/Utils";
 
-export default class FGUICompMailContent extends fgui.GComponent {
+export default class FGUICompMailMain extends fgui.GComponent {
 
+	public ctrl_have:fgui.Controller;
 	public UI_BTN_CLOSE:fgui.GButton;
-	public title:fgui.GTextField;
-	public static URL:string = "ui://8lqwicsugd4t2";
+	public UI_TXT_TITLE:fgui.GTextField;
+	public UI_LV_LIST:fgui.GList;
+	public UI_TXT_CONTENT:fgui.GTextField;
+	public static URL:string = "ui://8lqwicsuicr13";
 
 	public static packageName:string = "mail";
 
@@ -19,16 +22,16 @@ export default class FGUICompMailContent extends fgui.GComponent {
 	public enableAnimation: boolean = false;
 
 	public static showView(params?: any, callBack?: (b: boolean) => void): void {
-		if (FGUICompMailContent.instance) {
+		if (FGUICompMailMain.instance) {
 			console.log("allready show");
 			callBack && callBack(false);
 			return;
 		}
 		const createView = () => {
-			const view = fgui.UIPackage.createObject("mail", "CompMailContent") as FGUICompMailContent;
+			const view = fgui.UIPackage.createObject("mail", "CompMailMain") as FGUICompMailMain;
 
 			view.makeFullScreen();
-			FGUICompMailContent.instance = view;
+			FGUICompMailMain.instance = view;
 			fgui.GRoot.inst.addChild(view);
 			view.show && view.show(params);
 			callBack && callBack(true);
@@ -53,10 +56,10 @@ export default class FGUICompMailContent extends fgui.GComponent {
 
 	protected onDestroy():void {
 		super.onDestroy();
-		FGUICompMailContent.instance = null;
+		FGUICompMailMain.instance = null;
 	}
 	public static hideView():void {
-		FGUICompMailContent.instance && FGUICompMailContent.instance.dispose();
+		FGUICompMailMain.instance && FGUICompMailMain.instance.dispose();
 	}
 
 	show(data?:any):void{};
@@ -82,14 +85,17 @@ export default class FGUICompMailContent extends fgui.GComponent {
 		    });
 	}
 
-	public static createInstance():FGUICompMailContent {
-		return <FGUICompMailContent>(fgui.UIPackage.createObject("mail", "CompMailContent"));
+	public static createInstance():FGUICompMailMain {
+		return <FGUICompMailMain>(fgui.UIPackage.createObject("mail", "CompMailMain"));
 	}
 
 	protected onConstruct():void {
+		this.ctrl_have = this.getControllerAt(0);
 		this.UI_BTN_CLOSE = <fgui.GButton>(this.getChildAt(1));
 		this.UI_BTN_CLOSE.onClick(this.onBtnClose, this);
-		this.title = <fgui.GTextField>(this.getChildAt(3));
+		this.UI_TXT_TITLE = <fgui.GTextField>(this.getChildAt(2));
+		this.UI_LV_LIST = <fgui.GList>(this.getChildAt(3));
+		this.UI_TXT_CONTENT = <fgui.GTextField>(this.getChildAt(7));
 		if (this.enableAnimation) this.enterAnimation();
 	}
 	scheduleOnce(callback: () => void, delay: number):void{};
@@ -98,4 +104,4 @@ export default class FGUICompMailContent extends fgui.GComponent {
 	schedule(callback: () => void, interval: number):void{};
 	onBtnClose():void{};
 }
-fgui.UIObjectFactory.setExtension(FGUICompMailContent.URL, FGUICompMailContent);
+fgui.UIObjectFactory.setExtension(FGUICompMailMain.URL, FGUICompMailMain);
