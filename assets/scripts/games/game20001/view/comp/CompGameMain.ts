@@ -21,7 +21,7 @@ import { CompCtrl } from "./CompCtrl";
 import { BTN_FIRE } from "@game20001/battle/BulletSystem";
 import { GameSocketManager } from "@frameworks/GameSocketManager";
 import { SprotoClientReady } from "../../../../../types/protocol/game20001/c2s";
-import { SprotoPlayerInfos, SprotoRoomEnd, PlayerInfo } from "../../../../../types/protocol/game20001/s2c";
+import { SprotoPlayerInfos, SprotoRoomEnd, SprotoReadyStatus, ReadystatusRequest, PlayerInfo } from "../../../../../types/protocol/game20001/s2c";
 
 /** 坦克大战游戏 ID */
 const GAME_ID = 20001;
@@ -99,6 +99,8 @@ export class CompGameMain extends FGUICompGameMain {
         GameSocketManager.instance.addServerListen(SprotoRoomEnd, (data: any) => this.onRoomEnd(data));
         // 本房玩家信息（带 seat）由服务端在 clientReady 后通过 wss 推送
         GameSocketManager.instance.addServerListen(SprotoPlayerInfos, (data: any) => this.onPlayerInfos(data));
+        // 等待阶段各座位 ready 状态广播
+        GameSocketManager.instance.addServerListen(SprotoReadyStatus, (data: any) => this.onReadyStatus(data));
         this.updateRttDisplay(0);
         this.requestEndpoints();
     }
@@ -136,6 +138,18 @@ export class CompGameMain extends FGUICompGameMain {
         this._map?.applyPlayerInfos(infos);
         Logger.log("CompGameMain: 收到玩家信息 count=", infos.length,
             infos.map((i) => `seat${i.seat}:${i.nickname}`).join(" "));
+    }
+
+    /**
+     * @method onReadyStatus
+     * @description 服务端广播等待阶段准备状态：当前已 ready 座位数与剩余等待时间
+     * @param data 准备状态数据
+     * @private
+     */
+    private onReadyStatus(data: ReadystatusRequest): void {
+        const seats = (data && data.readySeats) || [];
+        Logger.log("CompGameMain: 等待准备状态", data && data.readyCount, "/", data && data.totalCount,
+            "seats=", seats.join(","), "remain=", data && data.remainTime);
     }
 
     /**
@@ -186,6 +200,7 @@ export class CompGameMain extends FGUICompGameMain {
         super.onDestroy();
         GameSocketManager.instance.removeServerListen(SprotoRoomEnd);
         GameSocketManager.instance.removeServerListen(SprotoPlayerInfos);
+        GameSocketManager.instance.removeServerListen(SprotoReadyStatus);
         if (this._client) {
             this._client.stop();
             this._client = null;

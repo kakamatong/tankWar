@@ -16,7 +16,7 @@ export interface PlayerInfo {
     seat: number;
 }
 
-/** 房间结束：code 见服务端 ROOM_END_FLAG（1 正常结束，2/3 超时） - 请求参数 */
+/** 房间结束：code 见服务端 ROOM_END_FLAG（1 正常结束，2/3 超时，4 等待阶段超时） - 请求参数 */
 export interface RoomendRequest {
     code: number;
 }
@@ -42,4 +42,18 @@ export namespace SprotoPlayerInfos {
     export const Name = "playerInfos";
     export type Request = PlayerinfosRequest;
     export type Response = undefined;  // playerInfos 协议没有响应参数
+}
+
+/** 等待阶段准备状态：readyCount 已就绪座位数，totalCount 总座位数，readySeats 已就绪座位号，remainTime 剩余等待秒数 - 请求参数 */
+export interface ReadystatusRequest {
+    readyCount: number;
+    totalCount: number;
+    readySeats: number[];
+    remainTime: number;
+}
+
+export namespace SprotoReadyStatus {
+    export const Name = "readyStatus";
+    export type Request = ReadystatusRequest;
+    export type Response = undefined;  // readyStatus 协议没有响应参数
 }
