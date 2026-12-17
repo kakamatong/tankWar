@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component size="1117,625">
+  <displayList>
+    <component id="n0_icr1" name="n0" src="axf11l" fileName="comp/CompPopBg.xml" pkg="gj0r6g5i" xy="0,0" size="1117,625"/>
+    <component id="n2_icr1" name="UI_COMP_HEAD" src="cvev9" fileName="comp/CompHead.xml" pkg="gj0r6g5i" xy="108,162"/>
+    <text id="n3_icr1" name="UI_TXT_NICKNAME" xy="147,324" size="64,42" fontSize="30" color="#f1ecd9" align="center" vAlign="middle" singleLine="true" text="昵称"/>
+    <text id="n4_icr1" name="UI_TXT_USERID" xy="163,372" size="34,42" fontSize="30" color="#f1ecd9" singleLine="true" text="ID"/>
+    <component id="n5_icr1" name="UI_BTN_WECHAT" src="cmlt4" fileName="comp/CompBtnScale.xml" pkg="gj0r6g5i" xy="443,499">
+      <Button title="同步微信" icon="ui://gj0r6g5io1ti2l"/>
+    </component>
+    <text id="n6_icr1" name="n6" xy="423,159" size="76,49" fontSize="36" color="#f1ecd9" align="right" text="赢："/>
+    <text id="n7_icr1" name="n7" xy="423,224" size="76,49" fontSize="36" color="#f1ecd9" align="right" text="平："/>
+    <text id="n8_icr1" name="n8" xy="781,159" size="76,49" fontSize="36" color="#f1ecd9" align="right" text="输："/>
+    <text id="n9_icr1" name="n9" xy="745,224" size="112,49" fontSize="36" color="#f1ecd9" align="right" text="胜率："/>
+    <text id="n10_icr1" name="UI_TXT_WIN" xy="511,159" size="140,49" fontSize="36" color="#f1ecd9" autoSize="none" text="0"/>
+    <text id="n11_icr1" name="UI_TXT_LOSE" xy="869,159" size="140,49" fontSize="36" color="#f1ecd9" autoSize="none" text="0"/>
+    <text id="n12_icr1" name="UI_TXT_DRAW" xy="511,224" size="140,49" fontSize="36" color="#f1ecd9" autoSize="none" text="0"/>
+    <text id="n13_icr1" name="UI_TXT_RATE" xy="869,224" size="140,49" fontSize="36" color="#f1ecd9" autoSize="none" text="0"/>
+    <component id="n14_icr1" name="UI_BTN_CLOSE" src="muz3h" fileName="comp/CompBtnClose.xml" pkg="gj0r6g5i" xy="1020,23"/>
+    <text id="n15_icr1" name="n15" xy="423,323" size="184,49" fontSize="36" color="#f1ecd9" align="right" text="背景音乐："/>
+    <text id="n16_icr1" name="n16" xy="496,392" size="112,49" fontSize="36" color="#f1ecd9" align="right" text="音效："/>
+    <component id="n17_icr1" name="UI_BTN_BGMUSIC" src="pr8n1" fileName="comp/CompBtnSound.xml" xy="594,319" aspect="true" scale="0.6,0.6" controller="ctrl_status,0">
+      <Button icon="ui://gj0r6g5io1ti2l"/>
+    </component>
+    <component id="n18_icr1" name="UI_BTN_EFFECT" src="pr8n1" fileName="comp/CompBtnSound.xml" xy="593,387" aspect="true" scale="0.6,0.6" controller="ctrl_status,0">
+      <Button icon="ui://gj0r6g5io1ti2l"/>
+    </component>
+    <text id="n19_icr1" name="UI_TXT_CP" xy="872,325" size="140,49" fontSize="36" color="#ff0000" align="center" vAlign="middle" autoSize="none" text="999"/>
+    <component id="n20_icr1" name="UI_BTN_DEL_ACC" src="lvao2" fileName="comp/BtnRevoke.xml" xy="1003,564"/>
+    <text id="n21_icr1" name="UI_TXT_TITLE" xy="36,23" pivot="0.5,0.5" size="244,79" fontSize="60" color="#ffffff" align="center" vAlign="middle" singleLine="true" text="个人信息"/>
+    <text id="n22_icr1" name="n22" xy="782,326" size="112,49" fontSize="36" color="#f1ecd9" text="积分："/>
+    <image id="n24_icr1" name="n24" src="o1ti2j" fileName="imgs/线条.png" pkg="gj0r6g5i" xy="18,115" size="1080,5"/>
+  </displayList>
+</component>
