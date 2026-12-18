@@ -6,7 +6,7 @@
 
 import { _decorator, Component } from "cc";
 import * as fgui from "fairygui-cc";
-import { GameView } from "@game20001/view/GameView";
+import { GameView } from "@game20001/view/gameMain/GameView";
 
 const { ccclass } = _decorator;
 

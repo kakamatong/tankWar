@@ -8,7 +8,7 @@
  *   CompGameMain  —— 全部界面业务逻辑
  */
 
-import "@game20001/view/comp/CompGameMain";
+import "@game20001/view/gameMain/comp/CompGameMain";
 import FGUIGameView from "@fgui/game20001/FGUIGameView";
 import { PackageLoad, ViewClass } from "@frameworks/Framework";
 import * as fgui from "fairygui-cc";

@@ -10,7 +10,7 @@ import FGUICompGameMain from "@fgui/game20001/FGUICompGameMain";
 import { ChangeScene, ViewClass } from "@frameworks/Framework";
 import { TipsView } from "@view/common/TipsView";
 import { DataCenter } from "@datacenter/Datacenter";
-import { ResultView } from "@view/game20001Result/ResultView";
+import { ResultView } from "@game20001/view/gameResult/ResultView";
 import { Logger } from "@frameworks/utils/Utils";
 import { FrameSyncClient } from "@game20001/net/FrameSyncClient";
 import { createTransport, isWeChatMiniGame } from "@frameworks/net/TransportFactory";

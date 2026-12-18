@@ -12,7 +12,7 @@ import * as fgui from "fairygui-cc";
 import { ChangeScene, ViewClass } from "@frameworks/Framework";
 import { DataCenter } from "@datacenter/Datacenter";
 import { Logger, TruncateString } from "@frameworks/utils/Utils";
-import { BattleresultRequest, TeamResult, SeatResult } from "../../../../types/protocol/game20001/s2c";
+import { BattleresultRequest, TeamResult, SeatResult } from "../../../../../../types/protocol/game20001/s2c";
 import { ResultView } from "../ResultView";
 
 /**
