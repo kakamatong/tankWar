@@ -459,9 +459,6 @@ export class CompGameMain extends FGUICompGameMain {
             onReady: (seat: number, frame: number) => {
                 Logger.log("CompGameMain: 帧同步就绪 seat=", seat, "frame=", frame);
             },
-            onGameStart: (startFrame: number) => {
-                Logger.log("CompGameMain: 收到开局通知 frame=", startFrame);
-            },
             onError: (error: unknown) => {
                 Logger.error("CompGameMain: 帧同步错误", error);
             },

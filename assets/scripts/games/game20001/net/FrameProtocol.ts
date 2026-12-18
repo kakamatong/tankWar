@@ -49,8 +49,6 @@ export const CMD = {
     STATE_HASH: 12,
     /** 客户端请求立即补发最新快照 */
     SNAPSHOT_REQ: 13,
-    /** 等待阶段结束、正式开局通知 */
-    GAME_START: 14,
 } as const;
 
 export type Cmd = (typeof CMD)[keyof typeof CMD];
@@ -516,15 +514,4 @@ export function unpackStateHash(payload: DataView): { frame: number; hash: numbe
         frame: payload.getUint32(0, false),
         hash: payload.getUint16(4, false),
     };
-}
-
-/**
- * @function unpackGameStart
- * @description 解析 GAME_START payload：startFrame(u32)
- */
-export function unpackGameStart(payload: DataView): number | null {
-    if (payload.byteLength < 4) {
-        return null;
-    }
-    return payload.getUint32(0, false);
 }
