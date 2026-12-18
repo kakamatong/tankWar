@@ -7,7 +7,7 @@
 import { Logger } from "@frameworks/utils/Utils";
 import { ITransport, TransportConfig } from "@frameworks/net/ITransport";
 import { isWeChatMiniGame } from "@frameworks/net/TransportFactory";
-import { CMD, FrameEntry, GameParams, GameSnapshot, Sid, SpawnCell, ZERO_SID, concat, packHeader, packHello, packInput, packPing, unpackFrame, unpackGameConfig, unpackHeader, unpackHelloAck, unpackMapPayload, unpackSnapshot, unpackSpawn } from "./FrameProtocol";
+import { CMD, FrameEntry, GameParams, GameSnapshot, Sid, SpawnCell, ZERO_SID, concat, packHeader, packHello, packInput, packPing, unpackFrame, unpackGameConfig, unpackGameStart, unpackHeader, unpackHelloAck, unpackMapPayload, unpackSnapshot, unpackSpawn } from "./FrameProtocol";
 
 /** 一局游戏的连接参数 */
 export interface FrameSyncOptions {
@@ -33,6 +33,8 @@ export interface FrameSyncOptions {
     onInputSample?: (frame: number, buttons: number, aim: number) => void;
     /** 握手完成 */
     onReady: (seat: number, frame: number) => void;
+    /** 等待阶段结束、正式开局（收到 GAME_START 后才开始输入采样与通信） */
+    onGameStart?: (startFrame: number) => void;
     /** 连接错误 */
     onError: (error: unknown) => void;
     /** RTT 更新（毫秒，已平滑） */
@@ -70,6 +72,8 @@ export class FrameSyncClient {
     private _inputFrame = 0;
     private _seq = 1;
     private _ready = false;
+    /** 是否已收到服务端 GAME_START */
+    private _gameStarted = false;
     /** 是否已收到地图 */
     private _hasMap = false;
 
@@ -102,6 +106,8 @@ export class FrameSyncClient {
      * @description 建立连接并发送 HELLO
      */
     connect(): void {
+        this._ready = false;
+        this._gameStarted = false;
         this._transport.connect(this._options.transport, {
             onOpen: () => this.startHello(),
             onClose: () => this.stop(),
@@ -187,7 +193,26 @@ export class FrameSyncClient {
             this._ready = true;
             Logger.log("FrameSync ready", ack.seat, ack.frame);
             this._options.onReady(ack.seat, ack.frame);
-            this.startLoops();
+            if (this._gameStarted) {
+                this.startLoops();
+            }
+            return;
+        }
+
+        if (header.cmd === CMD.GAME_START) {
+            const startFrame = unpackGameStart(header.payload);
+            if (startFrame === null) {
+                return;
+            }
+            this._inputFrame = Math.max(this._inputFrame, startFrame + INPUT_LEAD_FRAMES);
+            if (!this._gameStarted) {
+                this._gameStarted = true;
+                Logger.log("FrameSync GAME_START", startFrame);
+                this._options.onGameStart && this._options.onGameStart(startFrame);
+            }
+            if (this._ready) {
+                this.startLoops();
+            }
             return;
         }
 
@@ -336,6 +361,7 @@ export class FrameSyncClient {
      */
     stop(): void {
         this._ready = false;
+        this._gameStarted = false;
         this.stopHello();
         this.stopLoops();
         this._pendingPings.clear();
