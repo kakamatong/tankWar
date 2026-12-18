@@ -569,6 +569,11 @@ export class CompGameMain extends FGUICompGameMain {
     /** 关闭按钮 */
     onBtnClose(): void {
         Logger.log("CompGameMain onBtnClose");
+        if (!this._roomEnded) {
+            TipsView.showView({ content: "游戏中无法退出" });
+            return;
+        }
+        ChangeScene("LobbyScene");
     }
 }
 
