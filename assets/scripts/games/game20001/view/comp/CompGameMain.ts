@@ -10,6 +10,7 @@ import FGUICompGameMain from "@fgui/game20001/FGUICompGameMain";
 import { ChangeScene, ViewClass } from "@frameworks/Framework";
 import { TipsView } from "@view/common/TipsView";
 import { DataCenter } from "@datacenter/Datacenter";
+import { ResultView } from "@view/game20001Result/ResultView";
 import { Logger } from "@frameworks/utils/Utils";
 import { FrameSyncClient } from "@game20001/net/FrameSyncClient";
 import { createTransport, isWeChatMiniGame } from "@frameworks/net/TransportFactory";
@@ -83,6 +84,8 @@ export class CompGameMain extends FGUICompGameMain {
     private _lastDriftLogMs = 0;
     /** 房间结束回调是否已处理（防止重复触发） */
     private _roomEnded = false;
+    /** 是否已收到并展示结算数据（此时 roomEnd 不再强制切回大厅） */
+    private _battleResultShown = false;
 
     /**
      * @method onConstruct
@@ -163,6 +166,13 @@ export class CompGameMain extends FGUICompGameMain {
     private onBattleResult(data: BattleresultRequest): void {
         Logger.log("CompGameMain: 对局结算 winTeam=", data && data.winTeam, "gameTime=", data && data.gameTime,
             "teams=", JSON.stringify((data && data.teams) || []));
+        this._battleResultShown = true;
+        // 对局已结束，停掉帧同步，展示结算页（roomEnd 紧随其后到达，不再切场景）
+        if (this._client) {
+            this._client.stop();
+            this._client = null;
+        }
+        ResultView.showView(data);
     }
 
     /**
@@ -179,6 +189,10 @@ export class CompGameMain extends FGUICompGameMain {
         if (this._client) {
             this._client.stop();
             this._client = null;
+        }
+        if (this._battleResultShown) {
+            // 正常结算：保留结算页，等玩家点击返回大厅/再来一局
+            return;
         }
         TipsView.showView({ content: "房间已结束" });
         ChangeScene("LobbyScene");
