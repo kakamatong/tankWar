@@ -1,6 +1,6 @@
 /**
  * @file CompResultMain.ts
- * @description 结算主组件：渲染胜负标题、对局时长与按队伍分组的座位战绩/积分/名次
+ * @description 结算主组件：渲染胜负标题、对局时间与胜利/败北两组座位战绩
  * @category 游戏 20001 / 结算
  */
 
@@ -17,16 +17,11 @@ import { ResultView } from "../ResultView";
 
 /**
  * @class CompResultMain
- * @description 结算主组件：按 battleResult 数据渲染胜利/失败面板
+ * @description 结算主组件：UI_COMP_WIN 放胜方座位，UI_COMP_LOSE 放败方座位
  * @category 游戏 20001 / 结算
  */
 @ViewClass()
 export class CompResultMain extends FGUICompResultMain {
-    /** 动态创建的额外队伍面板 */
-    private _extraPanels: FGUICompInfo[] = [];
-    /** 当前结算数据 */
-    private _result: BattleresultRequest | null = null;
-
     /**
      * @method show
      * @description 应用结算数据并渲染界面
@@ -34,21 +29,29 @@ export class CompResultMain extends FGUICompResultMain {
      */
     show(data?: any): void {
         const result = (data || {}) as BattleresultRequest;
-        this._result = result;
-        const teams = Array.isArray(result.teams) ? result.teams.slice() : [];
-        // 胜利队伍排第一位，其余按队伍 flag 升序
-        teams.sort((a, b) => {
-            if (a.team === result.winTeam) return -1;
-            if (b.team === result.winTeam) return 1;
-            return (a.team || 0) - (b.team || 0);
-        });
+        const teams = Array.isArray(result.teams) ? result.teams : [];
 
         const myTeam = this.findMyTeam(teams);
         const isWin = myTeam != null && myTeam === result.winTeam;
         this.ctrl_result.selectedIndex = isWin ? 0 : 1;
         this.UI_TXT_GAME_TIME.text = `对局时间：${this.formatTime(result.gameTime || 0)}`;
 
-        this.renderTeams(teams, result.winTeam);
+        // 胜方全部座位放 UI_COMP_WIN（红色胜利 sign），败方全部座位放 UI_COMP_LOSE（蓝色败北 sign）
+        const winSeats: SeatResult[] = [];
+        const loseSeats: SeatResult[] = [];
+        for (const team of teams) {
+            const isWinTeam = team.team === result.winTeam;
+            for (const seat of team.seats || []) {
+                (isWinTeam ? winSeats : loseSeats).push(seat);
+            }
+        }
+        winSeats.sort((a, b) => (a.seat || 0) - (b.seat || 0));
+        loseSeats.sort((a, b) => (a.rank || 0) - (b.rank || 0) || (a.seat || 0) - (b.seat || 0));
+
+        this.renderList(this.UI_COMP_WIN, winSeats, 0);
+        this.renderList(this.UI_COMP_LOSE, loseSeats, 1);
+        this.UI_COMP_WIN.visible = true;
+        this.UI_COMP_LOSE.visible = loseSeats.length > 0;
     }
 
     /**
@@ -83,88 +86,20 @@ export class CompResultMain extends FGUICompResultMain {
     }
 
     /**
-     * @method renderTeams
-     * @description 按队伍数量复用/动态创建 CompInfo 面板并布局
-     * @param teams 队伍列表
-     * @param winTeam 胜利队伍 flag
+     * @method renderList
+     * @description 渲染一个 CompInfo 面板的座位列表
+     * @param panel 目标面板
+     * @param seats 座位结算数据
+     * @param signPage 面板 sign 页：0=胜利红，1=败北蓝
      * @private
      */
-    private renderTeams(teams: TeamResult[], winTeam: number): void {
-        // 清理上次动态创建的面板
-        for (const panel of this._extraPanels) {
-            panel.removeFromParent();
-            panel.dispose();
-        }
-        this._extraPanels = [];
-
-        const builtin = [this.UI_COMP_WIN, this.UI_COMP_LOSE];
-        const panels: FGUICompInfo[] = [];
-        for (let i = 0; i < teams.length; i++) {
-            let panel: FGUICompInfo;
-            if (i < builtin.length) {
-                panel = builtin[i];
-            } else {
-                panel = fgui.UIPackage.createObject("game20001Result", "CompInfo") as FGUICompInfo;
-                this.addChild(panel);
-                this._extraPanels.push(panel);
-            }
-            panels.push(panel);
-        }
-        // 隐藏未使用的内置面板
-        for (let i = teams.length; i < builtin.length; i++) {
-            builtin[i].visible = false;
-        }
-
-        this.layoutPanels(panels);
-        for (let i = 0; i < panels.length; i++) {
-            const team = teams[i];
-            const panel = panels[i];
-            panel.visible = true;
-            // 红色 sign = 胜利，蓝色 sign = 败北
-            panel.ctrl_result.selectedIndex = team.team === winTeam ? 0 : 1;
-            const seats = (team.seats || []).slice().sort((a, b) => (a.seat || 0) - (b.seat || 0));
-            panel.UI_LIST_INFO.numItems = 0;
-            panel.UI_LIST_INFO.itemRenderer = (index: number, item: fgui.GObject) => {
-                this.renderSeatItem(item, seats[index]);
-            };
-            panel.UI_LIST_INFO.numItems = seats.length;
-        }
-    }
-
-    /**
-     * @method layoutPanels
-     * @description 根据队伍数量计算面板缩放与网格位置，避免 >2 队时重叠
-     * @param panels 队伍面板
-     * @private
-     */
-    private layoutPanels(panels: FGUICompInfo[]): void {
-        const count = panels.length;
-        if (count === 0) {
-            return;
-        }
-        let cols = count;
-        let rows = 1;
-        if (count > 4) {
-            cols = Math.ceil(count / 2);
-            rows = 2;
-        }
-        const gap = 16;
-        const baseW = 520;
-        const baseH = 300;
-        const availW = 1120;
-        const availH = 315;
-        const scale = Math.min(1, (availW - gap * (cols - 1)) / (baseW * cols), (availH - gap * (rows - 1)) / (baseH * rows));
-        const totalW = cols * baseW * scale + (cols - 1) * gap;
-        const totalH = rows * baseH * scale + (rows - 1) * gap;
-        const startX = (1200 - totalW) / 2;
-        const startY = 175 + (320 - totalH) / 2;
-        for (let i = 0; i < count; i++) {
-            const col = i % cols;
-            const row = Math.floor(i / cols);
-            const panel = panels[i];
-            panel.setScale(scale, scale);
-            panel.setPosition(startX + col * (baseW * scale + gap), startY + row * (baseH * scale + gap));
-        }
+    private renderList(panel: FGUICompInfo, seats: SeatResult[], signPage: number): void {
+        panel.ctrl_result.selectedIndex = signPage;
+        panel.UI_LIST_INFO.numItems = 0;
+        panel.UI_LIST_INFO.itemRenderer = (index: number, item: fgui.GObject) => {
+            this.renderSeatItem(item, seats[index]);
+        };
+        panel.UI_LIST_INFO.numItems = seats.length;
     }
 
     /**
@@ -213,18 +148,6 @@ export class CompResultMain extends FGUICompResultMain {
         Logger.log("CompResultMain: 再来一局暂未接入，返回大厅");
         ResultView.hideView();
         ChangeScene("LobbyScene");
-    }
-
-    /**
-     * @method onDestroy
-     * @description 清理动态创建的面板
-     */
-    protected onDestroy(): void {
-        super.onDestroy();
-        for (const panel of this._extraPanels) {
-            panel.dispose();
-        }
-        this._extraPanels = [];
     }
 }
 fgui.UIObjectFactory.setExtension(CompResultMain.URL, CompResultMain);
