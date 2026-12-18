@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component size="50,50" extention="Button">
+  <displayList>
+    <loader id="n4_icr1" name="icon" xy="0,0" size="50,50" autoSize="true"/>
+    <text id="n5_icr1" name="title" xy="20,4" pivot="0.5,0.5" size="10,42" fontSize="30" color="#f4d592" align="center" vAlign="middle" shadowColor="#000000" shadowOffset="1,1" text="">
+      <relation target="" sidePair="center-center,middle-middle"/>
+    </text>
+  </displayList>
+  <Button/>
+  <relation target="n4_icr1" sidePair="width-width,height-height"/>
+</component>

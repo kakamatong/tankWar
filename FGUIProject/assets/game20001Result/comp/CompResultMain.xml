@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component size="1200,550">
+  <controller name="ctrl_result" pages="0,,1," selected="0">
+    <remark page="0" value="胜利"/>
+    <remark page="1" value="失败"/>
+  </controller>
+  <displayList>
+    <image id="n0_icr1" name="n0" src="icr11" fileName="imgs/结算底.png" xy="0,0" size="1200,550"/>
+    <image id="n1_icr1" name="n1" src="icr12" fileName="imgs/胜利.png" xy="300,-131">
+      <gearDisplay controller="ctrl_result" pages="0"/>
+    </image>
+    <component id="n2_icr1" name="UI_COMP_WIN" src="icr16" fileName="comp/CompInfo.xml" xy="58,183"/>
+    <component id="n3_icr1" name="UI_COMP_LOSE" src="icr16" fileName="comp/CompInfo.xml" xy="628,183" controller="ctrl_result,1"/>
+    <component id="n4_icr1" name="n4" src="is91n" fileName="comp/CompBtnCommon.xml" pkg="gj0r6g5i" xy="651,510" size="219,95"/>
+    <component id="n5_icr1" name="UI_BTN_BACK" src="icr1g" fileName="comp/BtnResult.xml" xy="345,510" size="220,63" group="n7_icr1">
+      <Button title="返回大厅" icon="ui://wdzhu6rnicr1f"/>
+    </component>
+    <component id="n6_icr1" name="UI_BTN_AGAIN" src="icr1g" fileName="comp/BtnResult.xml" xy="635,509" size="220,65" group="n7_icr1">
+      <Button title="再来一局" icon="ui://wdzhu6rnicr1e"/>
+    </component>
+    <group id="n7_icr1" name="n7" xy="345,509" size="510,65"/>
+    <image id="n8_icr1" name="n8" src="icr1h" fileName="imgs/sign2.png" xy="455,114" size="290,47" group="n10_icr1"/>
+    <text id="n9_icr1" name="UI_TXT_GAME_TIME" xy="513,121" pivot="0.5,0.5" size="173,32" group="n10_icr1" fontSize="22" color="#d2c4a0" align="center" vAlign="middle" shadowColor="#000000" shadowOffset="1,1" text="对局时间：00:00"/>
+    <group id="n10_icr1" name="n10" xy="455,114" size="290,47"/>
+    <image id="n11_icr1" name="n11" src="icr13" fileName="imgs/失败.png" xy="300,-130">
+      <gearDisplay controller="ctrl_result" pages="1"/>
+    </image>
+  </displayList>
+</component>

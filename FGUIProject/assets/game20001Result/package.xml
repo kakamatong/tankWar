@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<packageDescription id="wdzhu6rn">
+  <resources>
+    <component id="icr10" name="CompResultMain.xml" path="/comp/"/>
+    <image id="icr11" name="结算底.png" path="/imgs/" scale="9grid" scale9grid="40,36,2,5"/>
+    <image id="icr12" name="胜利.png" path="/imgs/"/>
+    <image id="icr13" name="失败.png" path="/imgs/"/>
+    <image id="icr14" name="信息框底.png" path="/imgs/" scale="9grid" scale9grid="21,23,7,6"/>
+    <component id="icr15" name="ResultView.xml" path="/" exported="true"/>
+    <component id="icr16" name="CompInfo.xml" path="/comp/"/>
+    <image id="icr17" name="红色sign.png" path="/imgs/"/>
+    <image id="icr18" name="蓝色sign.png" path="/imgs/"/>
+    <image id="icr19" name="rect1.png" path="/imgs/" scale="9grid" scale9grid="13,11,8,4"/>
+    <component id="icr1a" name="CompInfoItem.xml" path="/comp/" exported="true"/>
+    <image id="icr1b" name="y.png" path="/imgs/" scale="9grid" scale9grid="22,18,32,11"/>
+    <image id="icr1e" name="继续按钮.png" path="/imgs/"/>
+    <image id="icr1f" name="返回大厅.png" path="/imgs/"/>
+    <component id="icr1g" name="BtnResult.xml" path="/comp/"/>
+    <image id="icr1h" name="sign2.png" path="/imgs/" scale="9grid" scale9grid="18,14,3,5"/>
+  </resources>
+  <publish name=""/>
+</packageDescription>

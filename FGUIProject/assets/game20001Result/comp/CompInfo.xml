@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component size="520,300">
+  <controller name="ctrl_result" exported="true" pages="0,,1," selected="1">
+    <remark page="0" value="胜利"/>
+    <remark page="1" value="失败"/>
+  </controller>
+  <displayList>
+    <image id="n0_icr1" name="n0" src="icr14" fileName="imgs/信息框底.png" xy="0,0" size="520,300"/>
+    <image id="n1_icr1" name="n1" src="icr17" fileName="imgs/红色sign.png" xy="10,7">
+      <gearDisplay controller="ctrl_result" pages="0"/>
+    </image>
+    <image id="n2_icr1" name="n2" src="icr18" fileName="imgs/蓝色sign.png" xy="10,7">
+      <gearDisplay controller="ctrl_result" pages="1"/>
+    </image>
+    <image id="n3_icr1" name="n3" src="icr19" fileName="imgs/rect1.png" xy="9,84" size="504,40" group="n9_icr1"/>
+    <text id="n4_icr1" name="n4" xy="71,87" size="48,32" group="n9_icr1" fontSize="22" color="#d2c4a0" vAlign="middle" shadowColor="#000000" shadowOffset="1,1" text="玩家"/>
+    <text id="n5_icr1" name="n5" xy="218,87" size="48,32" group="n9_icr1" fontSize="22" color="#d2c4a0" vAlign="middle" shadowColor="#000000" shadowOffset="1,1" text="击毁"/>
+    <text id="n6_icr1" name="n6" xy="299,87" size="48,32" group="n9_icr1" fontSize="22" color="#d2c4a0" vAlign="middle" shadowColor="#000000" shadowOffset="1,1" text="误伤"/>
+    <text id="n7_icr1" name="n7" xy="376,87" size="48,32" group="n9_icr1" fontSize="22" color="#d2c4a0" vAlign="middle" shadowColor="#000000" shadowOffset="1,1" text="积分"/>
+    <text id="n8_icr1" name="n8" xy="450,87" size="48,32" group="n9_icr1" fontSize="22" color="#d2c4a0" vAlign="middle" shadowColor="#000000" shadowOffset="1,1" text="排名"/>
+    <group id="n9_icr1" name="n9" xy="9,84" size="504,40"/>
+    <list id="n10_icr1" name="UI_LIST_INFO" xy="8,131" size="504,157" overflow="scroll" lineGap="4" defaultItem="ui://wdzhu6rnicr1a" autoClearItems="true">
+      <item/>
+      <item/>
+      <item/>
+      <item/>
+    </list>
+  </displayList>
+</component>

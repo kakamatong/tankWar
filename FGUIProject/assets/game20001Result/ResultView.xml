@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component size="1688,776">
+  <displayList>
+    <graph id="n0_icr1" name="n0" xy="0,0" size="1688,776" type="rect" lineSize="0" fillColor="#99000000">
+      <relation target="" sidePair="width-width,height-height"/>
+    </graph>
+    <component id="n1_icr1" name="UI_COMP_MAIN" src="icr10" fileName="comp/CompResultMain.xml" xy="244,141">
+      <relation target="" sidePair="center-center,middle-middle"/>
+    </component>
+  </displayList>
+</component>
