@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <component size="520,300">
-  <controller name="ctrl_result" exported="true" pages="0,,1," selected="1">
+  <controller name="ctrl_result" exported="true" pages="0,,1," selected="0">
     <remark page="0" value="胜利"/>
     <remark page="1" value="失败"/>
   </controller>

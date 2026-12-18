@@ -18,5 +18,5 @@
     <component id="icr1g" name="BtnResult.xml" path="/comp/"/>
     <image id="icr1h" name="sign2.png" path="/imgs/" scale="9grid" scale9grid="18,14,3,5"/>
   </resources>
-  <publish name=""/>
+  <publish name="" genCode="true"/>
 </packageDescription>
