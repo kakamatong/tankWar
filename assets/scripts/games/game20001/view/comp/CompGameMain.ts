@@ -22,7 +22,17 @@ import { CompCtrl } from "./CompCtrl";
 import { BTN_FIRE } from "@game20001/battle/BulletSystem";
 import { GameSocketManager } from "@frameworks/GameSocketManager";
 import { SprotoClientReady } from "../../../../../types/protocol/game20001/c2s";
-import { SprotoPlayerInfos, SprotoRoomEnd, SprotoReadyStatus, SprotoBattleResult, SprotoGameStart, ReadystatusRequest, BattleresultRequest, GamestartRequest, PlayerInfo } from "../../../../../types/protocol/game20001/s2c";
+import {
+    SprotoPlayerInfos,
+    SprotoRoomEnd,
+    SprotoReadyStatus,
+    SprotoBattleResult,
+    SprotoGameStart,
+    ReadystatusRequest,
+    BattleresultRequest,
+    GamestartRequest,
+    PlayerInfo,
+} from "../../../../../types/protocol/game20001/s2c";
 
 /** 坦克大战游戏 ID */
 const GAME_ID = 20001;
@@ -147,8 +157,7 @@ export class CompGameMain extends FGUICompGameMain {
         const infos = (data && data.infos) || [];
         DataCenter.instance.gamePlayerInfos = infos;
         this._map?.applyPlayerInfos(infos);
-        Logger.log("CompGameMain: 收到玩家信息 count=", infos.length,
-            infos.map((i) => `seat${i.seat}:${i.nickname}`).join(" "));
+        Logger.log("CompGameMain: 收到玩家信息 count=", infos.length, infos.map((i) => `seat${i.seat}:${i.nickname}`).join(" "));
     }
 
     /**
@@ -159,8 +168,16 @@ export class CompGameMain extends FGUICompGameMain {
      */
     private onReadyStatus(data: ReadystatusRequest): void {
         const seats = (data && data.readySeats) || [];
-        Logger.log("CompGameMain: 等待准备状态", data && data.readyCount, "/", data && data.totalCount,
-            "seats=", seats.join(","), "remain=", data && data.remainTime);
+        Logger.log(
+            "CompGameMain: 等待准备状态",
+            data && data.readyCount,
+            "/",
+            data && data.totalCount,
+            "seats=",
+            seats.join(","),
+            "remain=",
+            data && data.remainTime
+        );
     }
 
     /**
@@ -174,8 +191,7 @@ export class CompGameMain extends FGUICompGameMain {
             return;
         }
         this._gameStartReceived = true;
-        Logger.log("CompGameMain: 收到游戏开始 startFrame=", data && data.startFrame,
-            "startTime=", data && data.startTime);
+        Logger.log("CompGameMain: 收到游戏开始 startFrame=", data && data.startFrame, "startTime=", data && data.startTime);
         this.tryConnectFrameSync();
     }
 
@@ -186,8 +202,14 @@ export class CompGameMain extends FGUICompGameMain {
      * @private
      */
     private onBattleResult(data: BattleresultRequest): void {
-        Logger.log("CompGameMain: 对局结算 winTeam=", data && data.winTeam, "gameTime=", data && data.gameTime,
-            "teams=", JSON.stringify((data && data.teams) || []));
+        Logger.log(
+            "CompGameMain: 对局结算 winTeam=",
+            data && data.winTeam,
+            "gameTime=",
+            data && data.gameTime,
+            "teams=",
+            JSON.stringify((data && data.teams) || [])
+        );
         this._battleResultShown = true;
         // 对局已结束，停掉帧同步，展示结算页（roomEnd 紧随其后到达，不再切场景）
         if (this._client) {
@@ -217,7 +239,7 @@ export class CompGameMain extends FGUICompGameMain {
             return;
         }
         TipsView.showView({ content: "房间已结束" });
-        ChangeScene("LobbyScene");
+        //ChangeScene("LobbyScene");
     }
 
     /**
@@ -229,8 +251,7 @@ export class CompGameMain extends FGUICompGameMain {
     private async requestEndpoints(): Promise<void> {
         try {
             Logger.log("CompGameMain: 请求帧端点 clientReady");
-            const resp = await GameSocketManager.instance.callToServer<SprotoClientReady.Response>(
-                SprotoClientReady, { ready: 1 });
+            const resp = await GameSocketManager.instance.callToServer<SprotoClientReady.Response>(SprotoClientReady, { ready: 1 });
             const dc = DataCenter.instance;
             dc.gameUdpUrl = resp?.udpUrl || "";
             dc.gameFrameWsUrl = resp?.frameWsUrl || "";
@@ -377,12 +398,13 @@ export class CompGameMain extends FGUICompGameMain {
                 // 偏差统计：应用前先量一下“本地自己跑了 gapFrames 帧后偏了多少”，只读不改状态。
                 // 只有超出阈值才打日志（每秒最多一行），正常的 1 秒低频快照不会刷屏。
                 const drift = this._map.snapshotDrift(snapshot);
-                const driftBad = drift.pos > DRIFT_LOG_POS_PX
-                    || drift.heading > DRIFT_LOG_HEADING_RAD
-                    || drift.bullet > DRIFT_LOG_POS_PX
-                    || drift.missing > 0
-                    || drift.extra > 0
-                    || drift.flags !== "";
+                const driftBad =
+                    drift.pos > DRIFT_LOG_POS_PX ||
+                    drift.heading > DRIFT_LOG_HEADING_RAD ||
+                    drift.bullet > DRIFT_LOG_POS_PX ||
+                    drift.missing > 0 ||
+                    drift.extra > 0 ||
+                    drift.flags !== "";
                 const now = Date.now();
                 if (driftBad && now - this._lastDriftLogMs >= DRIFT_LOG_INTERVAL_MS) {
                     this._lastDriftLogMs = now;
@@ -399,8 +421,7 @@ export class CompGameMain extends FGUICompGameMain {
                 this._lastSnapshotFrame = snapshot.frame;
                 const localHash = this._map.getStateHash(snapshot.frame);
                 if (snapshot.stateHash && localHash !== snapshot.stateHash) {
-                    Logger.warn("FrameSync 快照哈希不一致 frame=", snapshot.frame,
-                        "server=", snapshot.stateHash, "local=", localHash);
+                    Logger.warn("FrameSync 快照哈希不一致 frame=", snapshot.frame, "server=", snapshot.stateHash, "local=", localHash);
                 }
                 this._lastFrame = Math.max(this._lastFrame, snapshot.frame);
                 this._confirmed = this._map.getSelfSnapshot();
