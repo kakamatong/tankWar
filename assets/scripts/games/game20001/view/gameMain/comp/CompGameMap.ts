@@ -26,7 +26,7 @@ import { CompTank } from "./CompTank";
 import { CompPlayer } from "./CompPlayer";
 import { moveWithCollision, obbOverlap, tankBlocked, tryRotate } from "@game20001/map/WallCollision";
 import { BulletParams, BulletState, BulletSystem, BULLET_MAX_BOUNCES, CombatTank, FrameInput } from "@game20001/battle/BulletSystem";
-import type { PlayerInfo } from "../../../../../types/protocol/game20001/s2c";
+import type { PlayerInfo } from "../../../../../../types/protocol/game20001/s2c";
 
 /** FGUI 资源所在 bundle */
 const FGUI_BUNDLE = "fgui";

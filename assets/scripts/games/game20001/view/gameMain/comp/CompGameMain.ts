@@ -21,7 +21,7 @@ import { CompGameMap } from "./CompGameMap";
 import { CompCtrl } from "./CompCtrl";
 import { BTN_FIRE } from "@game20001/battle/BulletSystem";
 import { GameSocketManager } from "@frameworks/GameSocketManager";
-import { SprotoClientReady } from "../../../../../types/protocol/game20001/c2s";
+import { SprotoClientReady } from "../../../../../../types/protocol/game20001/c2s";
 import {
     SprotoPlayerInfos,
     SprotoRoomEnd,
@@ -32,7 +32,7 @@ import {
     BattleresultRequest,
     GamestartRequest,
     PlayerInfo,
-} from "../../../../../types/protocol/game20001/s2c";
+} from "../../../../../../types/protocol/game20001/s2c";
 
 /** 坦克大战游戏 ID */
 const GAME_ID = 20001;
