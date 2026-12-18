@@ -57,3 +57,32 @@ export namespace SprotoReadyStatus {
     export type Request = ReadystatusRequest;
     export type Response = undefined;  // readyStatus 协议没有响应参数
 }
+
+/** 对局结算：单个座位战绩与名次 */
+export interface SeatResult {
+    seat: number;
+    userid: number;
+    enemyKills: number;
+    friendlyHits: number;
+    score: number;
+    rank: number;
+}
+
+/** 对局结算：队伍分组 */
+export interface TeamResult {
+    team: number;
+    seats: SeatResult[];
+}
+
+/** 对局结算：只剩最后一队时通过 wss 推送 - 请求参数 */
+export interface BattleresultRequest {
+    gameTime: number;
+    winTeam: number;
+    teams: TeamResult[];
+}
+
+export namespace SprotoBattleResult {
+    export const Name = "battleResult";
+    export type Request = BattleresultRequest;
+    export type Response = undefined;  // battleResult 协议没有响应参数
+}

@@ -21,7 +21,7 @@ import { CompCtrl } from "./CompCtrl";
 import { BTN_FIRE } from "@game20001/battle/BulletSystem";
 import { GameSocketManager } from "@frameworks/GameSocketManager";
 import { SprotoClientReady } from "../../../../../types/protocol/game20001/c2s";
-import { SprotoPlayerInfos, SprotoRoomEnd, SprotoReadyStatus, ReadystatusRequest, PlayerInfo } from "../../../../../types/protocol/game20001/s2c";
+import { SprotoPlayerInfos, SprotoRoomEnd, SprotoReadyStatus, SprotoBattleResult, ReadystatusRequest, BattleresultRequest, PlayerInfo } from "../../../../../types/protocol/game20001/s2c";
 
 /** 坦克大战游戏 ID */
 const GAME_ID = 20001;
@@ -101,6 +101,8 @@ export class CompGameMain extends FGUICompGameMain {
         GameSocketManager.instance.addServerListen(SprotoPlayerInfos, (data: any) => this.onPlayerInfos(data));
         // 等待阶段各座位 ready 状态广播
         GameSocketManager.instance.addServerListen(SprotoReadyStatus, (data: any) => this.onReadyStatus(data));
+        // 对局结算（只剩一队存活时下发）
+        GameSocketManager.instance.addServerListen(SprotoBattleResult, (data: any) => this.onBattleResult(data));
         this.updateRttDisplay(0);
         this.requestEndpoints();
     }
@@ -153,6 +155,17 @@ export class CompGameMain extends FGUICompGameMain {
     }
 
     /**
+     * @method onBattleResult
+     * @description 服务端结算数据：对局时长、胜利队伍及按队伍分组的座位战绩/积分/名次
+     * @param data 结算数据
+     * @private
+     */
+    private onBattleResult(data: BattleresultRequest): void {
+        Logger.log("CompGameMain: 对局结算 winTeam=", data && data.winTeam, "gameTime=", data && data.gameTime,
+            "teams=", JSON.stringify((data && data.teams) || []));
+    }
+
+    /**
      * @method onRoomEnd
      * @description 服务端房间结束：停帧同步、提示并回大厅
      * @private
@@ -201,6 +214,7 @@ export class CompGameMain extends FGUICompGameMain {
         GameSocketManager.instance.removeServerListen(SprotoRoomEnd);
         GameSocketManager.instance.removeServerListen(SprotoPlayerInfos);
         GameSocketManager.instance.removeServerListen(SprotoReadyStatus);
+        GameSocketManager.instance.removeServerListen(SprotoBattleResult);
         if (this._client) {
             this._client.stop();
             this._client = null;
