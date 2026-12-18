@@ -22,7 +22,7 @@ import { CompCtrl } from "./CompCtrl";
 import { BTN_FIRE } from "@game20001/battle/BulletSystem";
 import { GameSocketManager } from "@frameworks/GameSocketManager";
 import { SprotoClientReady } from "../../../../../types/protocol/game20001/c2s";
-import { SprotoPlayerInfos, SprotoRoomEnd, SprotoReadyStatus, SprotoBattleResult, ReadystatusRequest, BattleresultRequest, PlayerInfo } from "../../../../../types/protocol/game20001/s2c";
+import { SprotoPlayerInfos, SprotoRoomEnd, SprotoReadyStatus, SprotoBattleResult, SprotoGameStart, ReadystatusRequest, BattleresultRequest, GamestartRequest, PlayerInfo } from "../../../../../types/protocol/game20001/s2c";
 
 /** 坦克大战游戏 ID */
 const GAME_ID = 20001;
@@ -86,6 +86,10 @@ export class CompGameMain extends FGUICompGameMain {
     private _roomEnded = false;
     /** 是否已收到并展示结算数据（此时 roomEnd 不再强制切回大厅） */
     private _battleResultShown = false;
+    /** 是否已收到 wss 下发的 gameStart */
+    private _gameStartReceived = false;
+    /** clientReady 响应是否已返回（帧同步端点已就绪） */
+    private _endpointsReceived = false;
 
     /**
      * @method onConstruct
@@ -106,6 +110,8 @@ export class CompGameMain extends FGUICompGameMain {
         GameSocketManager.instance.addServerListen(SprotoReadyStatus, (data: any) => this.onReadyStatus(data));
         // 对局结算（只剩一队存活时下发）
         GameSocketManager.instance.addServerListen(SprotoBattleResult, (data: any) => this.onBattleResult(data));
+        // 等待阶段结束、正式开局（wss 推送；收到后才连接 UDP / 帧 WebSocket）
+        GameSocketManager.instance.addServerListen(SprotoGameStart, (data: any) => this.onGameStart(data));
         this.updateRttDisplay(0);
         this.requestEndpoints();
     }
@@ -155,6 +161,22 @@ export class CompGameMain extends FGUICompGameMain {
         const seats = (data && data.readySeats) || [];
         Logger.log("CompGameMain: 等待准备状态", data && data.readyCount, "/", data && data.totalCount,
             "seats=", seats.join(","), "remain=", data && data.remainTime);
+    }
+
+    /**
+     * @method onGameStart
+     * @description 服务端通过 wss 下发游戏开始：此时才允许连接帧同步（UDP / 帧 WebSocket）
+     * @param data 开局数据
+     * @private
+     */
+    private onGameStart(data: GamestartRequest): void {
+        if (this._gameStartReceived) {
+            return;
+        }
+        this._gameStartReceived = true;
+        Logger.log("CompGameMain: 收到游戏开始 startFrame=", data && data.startFrame,
+            "startTime=", data && data.startTime);
+        this.tryConnectFrameSync();
     }
 
     /**
@@ -216,6 +238,19 @@ export class CompGameMain extends FGUICompGameMain {
         } catch (error: any) {
             Logger.warn("CompGameMain: clientReady 请求失败", error && error.message ? error.message : error);
         }
+        this._endpointsReceived = true;
+        this.tryConnectFrameSync();
+    }
+
+    /**
+     * @method tryConnectFrameSync
+     * @description 帧同步端点与 gameStart 都就绪后才连接；保证开局前不建立 UDP / 帧 WebSocket
+     * @private
+     */
+    private tryConnectFrameSync(): void {
+        if (this._client || !this._endpointsReceived || !this._gameStartReceived || this._roomEnded) {
+            return;
+        }
         this.connectFrameSync();
     }
 
@@ -229,6 +264,7 @@ export class CompGameMain extends FGUICompGameMain {
         GameSocketManager.instance.removeServerListen(SprotoPlayerInfos);
         GameSocketManager.instance.removeServerListen(SprotoReadyStatus);
         GameSocketManager.instance.removeServerListen(SprotoBattleResult);
+        GameSocketManager.instance.removeServerListen(SprotoGameStart);
         if (this._client) {
             this._client.stop();
             this._client = null;
