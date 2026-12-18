@@ -11,6 +11,8 @@ import { ChangeScene, ViewClass } from "@frameworks/Framework";
 import { TipsView } from "@view/common/TipsView";
 import { DataCenter } from "@datacenter/Datacenter";
 import { ResultView } from "@game20001/view/gameResult/ResultView";
+import { PopMessageView } from "@view/common/PopMessageView";
+import { ENUM_POP_MESSAGE_TYPE } from "@datacenter/InterfaceConfig";
 import { Logger } from "@frameworks/utils/Utils";
 import { FrameSyncClient } from "@game20001/net/FrameSyncClient";
 import { createTransport, isWeChatMiniGame } from "@frameworks/net/TransportFactory";
@@ -60,6 +62,8 @@ const ROLLBACK_PREDICTION_DEFAULT = true;
  * 客户端保持 1，偏差日志里的 gapFrames 就是真实的两次快照间隔。
  */
 const SNAPSHOT_APPLY_EVERY = 1;
+/** 服务端 ROOM_END_FLAG.GAME_END：正常结束（结算页已展示，不额外处理） */
+const ROOM_END_FLAG_GAME_END = 1;
 /** 偏差日志最小间隔（毫秒），避免刷屏 */
 const DRIFT_LOG_INTERVAL_MS = 1000;
 /** 偏差日志阈值：位置/子弹超过这么多像素、朝向超过这么多弧度才打印 */
@@ -234,12 +238,19 @@ export class CompGameMain extends FGUICompGameMain {
             this._client.stop();
             this._client = null;
         }
-        if (this._battleResultShown) {
-            // 正常结算：保留结算页，等玩家点击返回大厅/再来一局
+        if (data && data.code === ROOM_END_FLAG_GAME_END) {
+            // 正常结束：保留结算页，不额外弹窗
             return;
         }
-        TipsView.showView({ content: "房间已结束" });
-        //ChangeScene("LobbyScene");
+        // 异常结束（等待超时/对局超时等）：弹窗告知并确认后回大厅
+        PopMessageView.showView({
+            title: "温馨提示",
+            content: "房间已经解散",
+            type: ENUM_POP_MESSAGE_TYPE.NUM1SURE,
+            sureBack: () => {
+                ChangeScene("LobbyScene");
+            },
+        });
     }
 
     /**
