@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component size="1106,700">
+  <controller name="ctrl_private" pages="0,创建房间,1,加入房间" selected="1"/>
+  <displayList>
+    <component id="n0_sz0w" name="n0" src="axf11l" fileName="comp/CompPopBg.xml" pkg="gj0r6g5i" xy="0,0" size="1106,700"/>
+    <component id="n3_sz0w" name="UI_COMP_CREATE" src="nomu1" fileName="comp/CompPrivateCreate.xml" xy="281,131">
+      <gearDisplay controller="ctrl_private" pages="0"/>
+    </component>
+    <component id="n4_sz0w" name="UI_COMP_JOIN" src="nomu2" fileName="comp/CompPrivateJoin.xml" xy="281,131">
+      <gearDisplay controller="ctrl_private" pages="1"/>
+    </component>
+    <component id="n5_sz0w" name="UI_BTN_CLOSE" src="muz3h" fileName="comp/CompBtnClose.xml" pkg="gj0r6g5i" xy="1006,27"/>
+    <text id="n6_sz0w" name="n6" xy="46,25" size="244,79" fontSize="60" color="#ffffff" text="好友对战"/>
+    <image id="n8_sz0w" name="n8" src="o1ti2j" fileName="imgs/线条.png" pkg="gj0r6g5i" xy="28,117" size="1050,5"/>
+    <component id="n1_sz0w" name="n1" src="nomuz" fileName="comp/CompBtnSingleCheck.xml" pkg="gj0r6g5i" xy="33,134" size="230,98" group="n9_sz0w">
+      <Button title="创建房间" icon="ui://gj0r6g5io1ti2l" selectedIcon="ui://gj0r6g5io1ti2l" controller="ctrl_private" page="0"/>
+    </component>
+    <component id="n2_sz0w" name="n2" src="nomuz" fileName="comp/CompBtnSingleCheck.xml" pkg="gj0r6g5i" xy="33,260" size="230,100" group="n9_sz0w">
+      <Button checked="true" title="加入房间" icon="ui://gj0r6g5io1ti2l" selectedIcon="ui://gj0r6g5io1ti2l" controller="ctrl_private" page="1"/>
+    </component>
+    <group id="n9_sz0w" name="n9" xy="33,134" size="230,226"/>
+  </displayList>
+</component>

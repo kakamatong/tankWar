@@ -8,6 +8,7 @@ import { Logger } from "@frameworks/utils/Utils";
 
 export default class FGUICompPrivateJoin extends fgui.GComponent {
 
+	public UI_TXT_ROOMID:fgui.GTextField;
 	public UI_BTN_JOIN_1:fgui.GButton;
 	public UI_BTN_JOIN_2:fgui.GButton;
 	public UI_BTN_JOIN_3:fgui.GButton;
@@ -20,7 +21,6 @@ export default class FGUICompPrivateJoin extends fgui.GComponent {
 	public UI_BTN_JOIN_CLEAR:fgui.GButton;
 	public UI_BTN_JOIN_0:fgui.GButton;
 	public UI_BTN_JOIN:fgui.GButton;
-	public UI_TXT_ROOMID:fgui.GTextField;
 	public static URL:string = "ui://s0qy2rl1nomu2";
 
 	public static packageName:string = "privateRoom";
@@ -98,6 +98,7 @@ export default class FGUICompPrivateJoin extends fgui.GComponent {
 	}
 
 	protected onConstruct():void {
+		this.UI_TXT_ROOMID = <fgui.GTextField>(this.getChildAt(1));
 		this.UI_BTN_JOIN_1 = <fgui.GButton>(this.getChildAt(2));
 		this.UI_BTN_JOIN_1.onClick(this.onBtnJoin1, this);
 		this.UI_BTN_JOIN_2 = <fgui.GButton>(this.getChildAt(3));
@@ -122,7 +123,6 @@ export default class FGUICompPrivateJoin extends fgui.GComponent {
 		this.UI_BTN_JOIN_0.onClick(this.onBtnJoin0, this);
 		this.UI_BTN_JOIN = <fgui.GButton>(this.getChildAt(13));
 		this.UI_BTN_JOIN.onClick(this.onBtnJoin, this);
-		this.UI_TXT_ROOMID = <fgui.GTextField>(this.getChildAt(14));
 		if (this.enableAnimation) this.enterAnimation();
 	}
 	scheduleOnce(callback: () => void, delay: number):void{};

@@ -9,9 +9,9 @@ import { Logger } from "@frameworks/utils/Utils";
 export default class FGUICompPrivateCreate extends fgui.GComponent {
 
 	public ctrl_nums:fgui.Controller;
-	public ctrl_difficulty:fgui.Controller;
+	public ctrl_playercnt:fgui.Controller;
 	public ctrl_playMode:fgui.Controller;
-	public ctrl_raceQuestionCount:fgui.Controller;
+	public ctrl_friendhit:fgui.Controller;
 	public UI_BTN_CREATE:fgui.GButton;
 	public UI_BTN_JU3:fgui.GButton;
 	public UI_BTN_JU5:fgui.GButton;
@@ -23,6 +23,7 @@ export default class FGUICompPrivateCreate extends fgui.GComponent {
 	public UI_BTN_DIFFICULTY3:fgui.GButton;
 	public UI_BTN_MODE0:fgui.GButton;
 	public UI_BTN_MODE1:fgui.GButton;
+	public UI_BTN_MODE2:fgui.GButton;
 	public UI_BTN_QUESTIONS0:fgui.GButton;
 	public UI_BTN_QUESTIONS1:fgui.GButton;
 	public static URL:string = "ui://s0qy2rl1nomu1";
@@ -103,9 +104,9 @@ export default class FGUICompPrivateCreate extends fgui.GComponent {
 
 	protected onConstruct():void {
 		this.ctrl_nums = this.getControllerAt(0);
-		this.ctrl_difficulty = this.getControllerAt(1);
+		this.ctrl_playercnt = this.getControllerAt(1);
 		this.ctrl_playMode = this.getControllerAt(2);
-		this.ctrl_raceQuestionCount = this.getControllerAt(3);
+		this.ctrl_friendhit = this.getControllerAt(3);
 		this.UI_BTN_CREATE = <fgui.GButton>(this.getChildAt(1));
 		this.UI_BTN_CREATE.onClick(this.onBtnCreate, this);
 		this.UI_BTN_JU3 = <fgui.GButton>(this.getChildAt(4));
@@ -124,13 +125,15 @@ export default class FGUICompPrivateCreate extends fgui.GComponent {
 		this.UI_BTN_DIFFICULTY2.onClick(this.onBtnDifficulty2, this);
 		this.UI_BTN_DIFFICULTY3 = <fgui.GButton>(this.getChildAt(13));
 		this.UI_BTN_DIFFICULTY3.onClick(this.onBtnDifficulty3, this);
-		this.UI_BTN_MODE0 = <fgui.GButton>(this.getChildAt(15));
+		this.UI_BTN_MODE0 = <fgui.GButton>(this.getChildAt(16));
 		this.UI_BTN_MODE0.onClick(this.onBtnMode0, this);
-		this.UI_BTN_MODE1 = <fgui.GButton>(this.getChildAt(16));
+		this.UI_BTN_MODE1 = <fgui.GButton>(this.getChildAt(17));
 		this.UI_BTN_MODE1.onClick(this.onBtnMode1, this);
-		this.UI_BTN_QUESTIONS0 = <fgui.GButton>(this.getChildAt(18));
+		this.UI_BTN_MODE2 = <fgui.GButton>(this.getChildAt(18));
+		this.UI_BTN_MODE2.onClick(this.onBtnMode2, this);
+		this.UI_BTN_QUESTIONS0 = <fgui.GButton>(this.getChildAt(20));
 		this.UI_BTN_QUESTIONS0.onClick(this.onBtnQuestions0, this);
-		this.UI_BTN_QUESTIONS1 = <fgui.GButton>(this.getChildAt(19));
+		this.UI_BTN_QUESTIONS1 = <fgui.GButton>(this.getChildAt(21));
 		this.UI_BTN_QUESTIONS1.onClick(this.onBtnQuestions1, this);
 		if (this.enableAnimation) this.enterAnimation();
 	}
@@ -149,6 +152,7 @@ export default class FGUICompPrivateCreate extends fgui.GComponent {
 	onBtnDifficulty3():void{};
 	onBtnMode0():void{};
 	onBtnMode1():void{};
+	onBtnMode2():void{};
 	onBtnQuestions0():void{};
 	onBtnQuestions1():void{};
 }

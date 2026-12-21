@@ -2,8 +2,7 @@
 
 import { assetManager, AssetManager } from "cc";
 import * as fgui from "fairygui-cc";
-import FGUICompPrivateCreate from "./FGUICompPrivateCreate";
-import FGUICompPrivateJoin from "./FGUICompPrivateJoin";
+import FGUICompPrivateRoomMain from "./FGUICompPrivateRoomMain";
 
 import { PackageManager } from "@frameworks/PackageManager";
 import { Logger } from "@frameworks/utils/Utils";
@@ -11,9 +10,7 @@ import { Logger } from "@frameworks/utils/Utils";
 export default class FGUIPrivateRoomView extends fgui.GComponent {
 
 	public ctrl_private:fgui.Controller;
-	public UI_COMP_CREATE:FGUICompPrivateCreate;
-	public UI_COMP_JOIN:FGUICompPrivateJoin;
-	public UI_BTN_CLOSE:fgui.GButton;
+	public UI_COMP_MAIN:FGUICompPrivateRoomMain;
 	public static URL:string = "ui://s0qy2rl1nomu0";
 
 	public static packageName:string = "privateRoom";
@@ -92,16 +89,12 @@ export default class FGUIPrivateRoomView extends fgui.GComponent {
 
 	protected onConstruct():void {
 		this.ctrl_private = this.getControllerAt(0);
-		this.UI_COMP_CREATE = <FGUICompPrivateCreate>(this.getChildAt(4));
-		this.UI_COMP_JOIN = <FGUICompPrivateJoin>(this.getChildAt(5));
-		this.UI_BTN_CLOSE = <fgui.GButton>(this.getChildAt(6));
-		this.UI_BTN_CLOSE.onClick(this.onBtnClose, this);
+		this.UI_COMP_MAIN = <FGUICompPrivateRoomMain>(this.getChildAt(1));
 		if (this.enableAnimation) this.enterAnimation();
 	}
 	scheduleOnce(callback: () => void, delay: number):void{};
 	unscheduleAllCallbacks():void{};
 	unschedule(callback: () => void):void{};
 	schedule(callback: () => void, interval: number):void{};
-	onBtnClose():void{};
 }
 fgui.UIObjectFactory.setExtension(FGUIPrivateRoomView.URL, FGUIPrivateRoomView);
