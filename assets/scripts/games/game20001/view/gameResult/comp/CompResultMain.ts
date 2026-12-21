@@ -122,7 +122,9 @@ export class CompResultMain extends FGUICompResultMain {
         row.UI_TXT_NICKNAME.text = TruncateString(nickname, 8);
         row.UI_TXT_ENEMYKILLS.text = `${seatData.enemyKills ?? 0}`;
         row.UI_TXT_FRIENDLYHITS.text = `${seatData.friendlyHits ?? 0}`;
-        row.UI_TXT_SCORE.text = `${seatData.score ?? 0}`;
+        // 结算面板只展示本局加减分（正数带 + 号）
+        const scoreDelta = Number(seatData.scoreDelta ?? 0);
+        row.UI_TXT_SCORE.text = scoreDelta > 0 ? `+${scoreDelta}` : `${scoreDelta}`;
         row.UI_TXT_RANK.text = `${seatData.rank ?? 0}`;
 
         const headUrl = info?.headurl || (isSelf ? DataCenter.instance.headurl : "");
