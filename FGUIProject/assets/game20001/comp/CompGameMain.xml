@@ -6,7 +6,7 @@
     <action type="change_page" fromPage="" toPage="0" objectId="n6_sz0w" controller="ctrl_roommode" targetPage="0"/>
     <action type="change_page" fromPage="" toPage="1" objectId="n6_sz0w" controller="ctrl_roommode" targetPage="1"/>
   </controller>
-  <controller name="ctrl_gamestep" pages="0,,1," selected="0">
+  <controller name="ctrl_gamestep" pages="0,,1," selected="1">
     <remark page="0" value="等待"/>
     <remark page="1" value="对局中"/>
   </controller>
@@ -28,6 +28,7 @@
       <relation target="" sidePair="right-right,top-top"/>
     </component>
     <component id="n6_sz0w" name="UI_COMP_WAITTING" src="sz0wp" fileName="comp/CompStepWaitting.xml" xy="244,7">
+      <gearDisplay controller="ctrl_gamestep" pages="0"/>
       <relation target="" sidePair="width-width,height-height,center-center,middle-middle"/>
     </component>
     <component id="n7_sz0w" name="UI_BTN_READY" src="is91n" fileName="comp/CompBtnCommon.xml" pkg="gj0r6g5i" xy="1465,638" size="200,88" group="n9_sz0w">
