@@ -54,6 +54,12 @@ const PING_PENDING_TTL = 10000;
 const HELLO_RETRY_INTERVAL_MS = 400;
 /** HELLO 最大重试次数（约 4 秒） */
 const HELLO_MAX_ATTEMPTS = 10;
+/** 心跳/收包看门狗检查间隔与超时（UDP 无连接，靠无包超时检测断线） */
+const WATCHDOG_INTERVAL_MS = 1000;
+const RECV_TIMEOUT_MS = 5000;
+/** 自动重连最大尝试次数与退避 */
+const MAX_RECONNECT_ATTEMPTS = 10;
+const RECONNECT_DELAY_BASE_MS = 400;
 
 /**
  * @class FrameSyncClient
@@ -80,6 +86,19 @@ export class FrameSyncClient {
     /** 已发送 HELLO 次数 */
     private _helloAttempts = 0;
 
+    /** 是否手动停止（手动 stop 后不再自动重连） */
+    private _stopped = false;
+    /** 最近一次收到服务端包的时间 */
+    private _lastRecvAt = 0;
+    /** 收包看门狗定时器 */
+    private _watchdogTimer: ReturnType<typeof setInterval> | null = null;
+    /** 自动重连定时器 */
+    private _reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+    /** 是否正在重连 */
+    private _reconnecting = false;
+    /** 连续重连次数 */
+    private _reconnectAttempts = 0;
+
     /** 已发出、等待 PONG 的心跳：seq -> 发出时间 */
     private _pendingPings: Map<number, number> = new Map();
     /** 平滑后的 RTT（毫秒） */
@@ -102,15 +121,93 @@ export class FrameSyncClient {
      * @description 建立连接并发送 HELLO
      */
     connect(): void {
+        this._stopped = false;
+        this._reconnectAttempts = 0;
+        this._reconnecting = false;
+        this.openTransport();
+        this.startWatchdog();
+    }
+
+    /**
+     * @method openTransport
+     * @description 打开传输并进入 HELLO 阶段（重连时复用）
+     * @private
+     */
+    private openTransport(): void {
+        this._ready = false;
+        this._sid = ZERO_SID.slice();
+        this._seq = 1;
+        this._pendingPings.clear();
+        this._lastRecvAt = Date.now();
         this._transport.connect(this._options.transport, {
             onOpen: () => this.startHello(),
-            onClose: () => this.stop(),
+            onClose: () => this.onTransportClose(),
             onError: (error) => {
                 Logger.error("FrameSync transport error", error);
                 this._options.onError(error);
+                this.onTransportClose();
             },
             onMessage: (data) => this.onPacket(data),
         });
+    }
+
+    /** 传输层关闭/错误：非手动停止则触发自动重连 */
+    private onTransportClose(): void {
+        if (this._stopped || this._reconnecting) {
+            return;
+        }
+        this.beginReconnect();
+    }
+
+    /** 启动收包看门狗：UDP 掉线不会有 onClose，只能靠长时间收不到包判断 */
+    private startWatchdog(): void {
+        if (this._watchdogTimer !== null) {
+            clearInterval(this._watchdogTimer);
+        }
+        this._watchdogTimer = setInterval(() => {
+            if (this._stopped) {
+                return;
+            }
+            if (this._ready && Date.now() - this._lastRecvAt > RECV_TIMEOUT_MS) {
+                Logger.warn("FrameSync 收包超时，触发重连");
+                this.beginReconnect();
+            }
+        }, WATCHDOG_INTERVAL_MS);
+    }
+
+    /** 开始自动重连（UDP: 关闭旧 socket -> 延迟重建 -> HELLO 拿新会话/初始化包） */
+    private beginReconnect(): void {
+        if (this._stopped || this._reconnecting) {
+            return;
+        }
+        this._ready = false;
+        this._reconnecting = true;
+        this.stopHello();
+        this.stopLoops();
+        this._pendingPings.clear();
+        try {
+            this._transport.close();
+        } catch (error) {
+            // ignore
+        }
+
+        this._reconnectAttempts++;
+        if (this._reconnectAttempts > MAX_RECONNECT_ATTEMPTS) {
+            this._reconnecting = false;
+            Logger.error("FrameSync 重连次数超限");
+            this._options.onError(new Error("reconnect timeout"));
+            return;
+        }
+        const delay = Math.min(2000, RECONNECT_DELAY_BASE_MS * this._reconnectAttempts);
+        Logger.warn("FrameSync 准备重连 attempt=", this._reconnectAttempts, "delay=", delay);
+        this._reconnectTimer = setTimeout(() => {
+            this._reconnectTimer = null;
+            if (this._stopped) {
+                return;
+            }
+            this._reconnecting = false;
+            this.openTransport();
+        }, delay);
     }
 
     /**
@@ -131,6 +228,7 @@ export class FrameSyncClient {
                 this.stopHello();
                 Logger.error("FrameSync HELLO 超时，未收到 HELLO_ACK");
                 this._options.onError(new Error("hello timeout"));
+                this.beginReconnect();
                 return;
             }
             this.sendHello();
@@ -169,6 +267,7 @@ export class FrameSyncClient {
      * @private
      */
     private onPacket(data: ArrayBuffer): void {
+        this._lastRecvAt = Date.now();
         const header = unpackHeader(data);
         if (!header) {
             return;
@@ -185,6 +284,8 @@ export class FrameSyncClient {
             this._serverFrame = ack.frame;
             this._inputFrame = ack.frame + INPUT_LEAD_FRAMES;
             this._ready = true;
+            this._lastRecvAt = Date.now();
+            this._reconnectAttempts = 0;
             Logger.log("FrameSync ready", ack.seat, ack.frame);
             this._options.onReady(ack.seat, ack.frame);
             this.startLoops();
@@ -335,10 +436,20 @@ export class FrameSyncClient {
      * @description 停止客户端并关闭传输
      */
     stop(): void {
+        this._stopped = true;
         this._ready = false;
+        this._reconnecting = false;
         this.stopHello();
         this.stopLoops();
         this._pendingPings.clear();
+        if (this._watchdogTimer !== null) {
+            clearInterval(this._watchdogTimer);
+            this._watchdogTimer = null;
+        }
+        if (this._reconnectTimer !== null) {
+            clearTimeout(this._reconnectTimer);
+            this._reconnectTimer = null;
+        }
         this._transport.close();
     }
 
