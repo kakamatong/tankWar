@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <component size="1688,776">
-  <controller name="ctrl_roommode" pages="0,,1," selected="0">
+  <controller name="ctrl_roommode" pages="0,,1," selected="1">
     <remark page="0" value="匹配房"/>
     <remark page="1" value="私人房"/>
     <action type="change_page" fromPage="" toPage="0" objectId="n6_sz0w" controller="ctrl_roommode" targetPage="0"/>
@@ -41,6 +41,14 @@
       <gearDisplay controller="ctrl_roommode" pages="1"/>
       <gearDisplay2 controller="ctrl_gamestep" pages="0" condition="0"/>
       <relation target="" sidePair="right-right,bottom-bottom"/>
+    </group>
+    <image id="n10_sz0w" name="n10" src="jin6a" fileName="imgs/mask.png" pkg="gj0r6g5i" xy="12,97" size="97,71" group="n14_sz0w"/>
+    <image id="n11_sz0w" name="n11" src="o1ti2j" fileName="imgs/线条.png" pkg="gj0r6g5i" xy="19,130" size="83,5" group="n14_sz0w"/>
+    <text id="n12_sz0w" name="UI_TXT_KEY" xy="19,102" pivot="0.5,0.5" size="84,29" group="n14_sz0w" fontSize="20" color="#f1ecd9" align="center" vAlign="middle" text="房间号："/>
+    <text id="n13_sz0w" name="UI_TXT_VALUE" xy="26,136" pivot="0.5,0.5" size="70,29" group="n14_sz0w" fontSize="20" color="#f1ecd9" align="center" vAlign="middle" text="000000"/>
+    <group id="n14_sz0w" name="n14" xy="12,97" size="97,71" advanced="true">
+      <gearDisplay controller="ctrl_roommode" pages="1"/>
+      <relation target="" sidePair="left-left,top-top"/>
     </group>
   </displayList>
 </component>
