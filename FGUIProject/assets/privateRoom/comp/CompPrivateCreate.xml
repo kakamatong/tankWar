@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <component size="805,554">
-  <controller name="ctrl_nums" pages="0,3,1,5,2,7,3,999" selected="2">
+  <controller name="ctrl_nums" pages="0,3,1,5,2,7,3,999" selected="0">
     <remark page="0" value="3局"/>
     <remark page="1" value="5局"/>
     <remark page="2" value="7局"/>
     <remark page="3" value="无限对局"/>
   </controller>
-  <controller name="ctrl_playercnt" pages="0,2,1,3,2,4,3,6" selected="2">
+  <controller name="ctrl_playercnt" pages="0,2,1,3,2,4,3,6" selected="0">
     <remark page="0" value="2人"/>
     <remark page="1" value="3人"/>
     <remark page="2" value="4人"/>
@@ -29,13 +29,13 @@
     <text id="n14_ouez" name="n14" xy="134,361" size="529,49" fontSize="36" color="#f1ecd9" text="您可以最多邀请5个好友一起游戏"/>
     <text id="n2_ba3d" name="n2" xy="26,196" size="94,42" group="n22_b1vm" fontSize="30" color="#f1ecd9" text="局数："/>
     <component id="n5_q5lz" name="UI_BTN_JU3" src="q5lz4" fileName="comp/CompBtnItem.xml" xy="122,190" size="121,56" group="n22_b1vm">
-      <Button title="3局" controller="ctrl_nums" page="0"/>
+      <Button checked="true" title="3局" controller="ctrl_nums" page="0"/>
     </component>
     <component id="n6_q5lz" name="UI_BTN_JU5" src="q5lz4" fileName="comp/CompBtnItem.xml" xy="278,192" size="118,56" group="n22_b1vm">
       <Button title="5局" controller="ctrl_nums" page="1"/>
     </component>
     <component id="n7_q5lz" name="UI_BTN_JU7" src="q5lz4" fileName="comp/CompBtnItem.xml" xy="440,192" size="142,56" group="n22_b1vm">
-      <Button checked="true" title="7局" controller="ctrl_nums" page="2"/>
+      <Button title="7局" controller="ctrl_nums" page="2"/>
     </component>
     <component id="n9_idb1" name="UI_BTN_JU0" src="q5lz4" fileName="comp/CompBtnItem.xml" xy="602,190" size="200,56" group="n22_b1vm">
       <Button title="不限" controller="ctrl_nums" page="3"/>
@@ -44,7 +44,7 @@
     <text id="n17_i6x7" name="n17" xy="26,117" size="94,42" group="n23_b1vm" fontSize="30" color="#f1ecd9" text="人数："/>
     <component id="n18_i6x7" name="UI_BTN_DIFFICULTY0" src="q5lz4" fileName="comp/CompBtnItem.xml" xy="122,109" size="130,56" group="n36_sz0w">
       <gearDisplay controller="ctrl_playMode" pages="0"/>
-      <Button title="2人" controller="ctrl_playercnt" page="0"/>
+      <Button checked="true" title="2人" controller="ctrl_playercnt" page="0"/>
     </component>
     <component id="n19_i6x7" name="UI_BTN_DIFFICULTY1" src="q5lz4" fileName="comp/CompBtnItem.xml" xy="278,109" size="136,56" group="n36_sz0w">
       <gearDisplay controller="ctrl_playMode" pages="0"/>
@@ -52,7 +52,7 @@
     </component>
     <component id="n20_j46u" name="UI_BTN_DIFFICULTY2" src="q5lz4" fileName="comp/CompBtnItem.xml" xy="440,109" size="136,56" group="n36_sz0w">
       <gearDisplay controller="ctrl_playMode" pages="0,1"/>
-      <Button checked="true" title="4人" controller="ctrl_playercnt" page="2"/>
+      <Button title="4人" controller="ctrl_playercnt" page="2"/>
     </component>
     <component id="n21_j46u" name="UI_BTN_DIFFICULTY3" src="q5lz4" fileName="comp/CompBtnItem.xml" xy="602,109" size="136,56" group="n36_sz0w">
       <gearDisplay controller="ctrl_playMode" pages="0,1,4"/>
@@ -68,7 +68,7 @@
       <Button title="2V2" controller="ctrl_playMode" page="1"/>
     </component>
     <component id="n35_sz0w" name="UI_BTN_MODE2" src="q5lz4" fileName="comp/CompBtnItem.xml" xy="602,26" size="203,56" group="n29_b1vm">
-      <Button title="3V3" controller="ctrl_playMode" page="1"/>
+      <Button title="3V3" controller="ctrl_playMode" page="4"/>
     </component>
     <group id="n29_b1vm" name="n29" xy="26,26" size="779,58"/>
     <text id="n30_b1vm" name="n30" xy="26,279" size="154,42" group="n33_b1vm" fontSize="30" color="#f1ecd9" text="队友伤害："/>

@@ -55,11 +55,11 @@ export class CompPrivateCreate extends FGUICompPrivateCreate {
      */
     initUI(rule: any): void {
         const teamMode = String(rule.teamMode || "1v1") as TeamMode;
-        const modePage = teamMode === "3v3" ? "3" : (teamMode === "2v2" || teamMode === "2v2v2" ? "2" : "1");
+        const modePage = teamMode === "3v3" ? "3" : teamMode === "2v2" || teamMode === "2v2v2" ? "2" : "1";
         this.ctrl_playMode.selectedPage = modePage;
 
         const playNum = Number(rule.playNum);
-        const numsPage = (playNum === 3 || playNum === 5 || playNum === PLAY_NUM_7 || playNum === PLAY_NUM_UNLIMITED) ? `${playNum}` : "3";
+        const numsPage = playNum === 3 || playNum === 5 || playNum === PLAY_NUM_7 || playNum === PLAY_NUM_UNLIMITED ? `${playNum}` : "3";
         this.ctrl_nums.selectedPage = numsPage;
 
         let playerCnt = Number(rule.playerCnt);
@@ -94,69 +94,21 @@ export class CompPrivateCreate extends FGUICompPrivateCreate {
         const allowed = this.allowedPlayerCounts(modePage);
         const cur = Number(this.ctrl_playercnt.selectedPage);
         if (!allowed.includes(cur)) {
-            const def = modePage === "2" ? 4 : modePage === "3" ? 6 : 2;
-            this.ctrl_playercnt.selectedPage = `${def}`;
+            this.ctrl_playercnt.selectedPage = `${allowed[0]}`;
         }
-    }
-
-    /** 局数按钮 */
-    onBtnJu3(): void {
-        this.ctrl_nums.selectedPage = "3";
-    }
-
-    onBtnJu5(): void {
-        this.ctrl_nums.selectedPage = "5";
-    }
-
-    onBtnJu7(): void {
-        this.ctrl_nums.selectedPage = "7";
-    }
-
-    onBtnJu0(): void {
-        this.ctrl_nums.selectedPage = "999";
-    }
-
-    /** 人数按钮（沿用 FGUI 里旧命名的按钮字段：DIFFICULTY0~3 对应 2/3/4/6 人） */
-    onBtnDifficulty0(): void {
-        this.ctrl_playercnt.selectedPage = "2";
-    }
-
-    onBtnDifficulty1(): void {
-        this.ctrl_playercnt.selectedPage = "3";
-    }
-
-    onBtnDifficulty2(): void {
-        this.ctrl_playercnt.selectedPage = "4";
-    }
-
-    onBtnDifficulty3(): void {
-        this.ctrl_playercnt.selectedPage = "6";
     }
 
     /** 模式按钮：1v1 / 2v2 / 3v3 */
     onBtnMode0(): void {
-        this.ctrl_playMode.selectedPage = "1";
         this.applyModeConstraints();
     }
 
     onBtnMode1(): void {
-        this.ctrl_playMode.selectedPage = "2";
         this.applyModeConstraints();
     }
 
     onBtnMode2(): void {
-        // FGUI 里 3V3 按钮的 page 绑定误写成 2V2，这里强制切到 3v3 并默认 6 人
-        this.ctrl_playMode.selectedPage = "3";
         this.applyModeConstraints();
-    }
-
-    /** 友方伤害按钮：0=开启，1=关闭（FGUI 控制器名 1/0） */
-    onBtnQuestions0(): void {
-        this.ctrl_friendhit.selectedPage = "1";
-    }
-
-    onBtnQuestions1(): void {
-        this.ctrl_friendhit.selectedPage = "0";
     }
 
     /**
