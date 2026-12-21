@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <component size="805,554">
-  <controller name="ctrl_nums" pages="0,3,1,5,2,10,3,999" selected="2">
+  <controller name="ctrl_nums" pages="0,3,1,5,2,7,3,999" selected="2">
     <remark page="0" value="3局"/>
     <remark page="1" value="5局"/>
-    <remark page="2" value="10局"/>
+    <remark page="2" value="7局"/>
     <remark page="3" value="无限对局"/>
   </controller>
   <controller name="ctrl_playercnt" pages="0,2,1,3,2,4,3,6" selected="2">
