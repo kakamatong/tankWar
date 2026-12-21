@@ -127,6 +127,57 @@ export enum ENUM_GAME_TEAM {
 }
 
 /**
+ * @interface GAME_RANK_LEVEL
+ * @description 坦克大战军衔等级项
+ */
+export interface GAME_RANK_LEVEL {
+    /** 等级序号（1 起） */
+    level: number;
+    /** 军衔名称 */
+    name: string;
+    /** 达到该等级所需最低积分 */
+    minScore: number;
+}
+
+/**
+ * 坦克大战军衔等级表（按当前积分取满足条件的最高档）
+ */
+export const GAME_RANK_LEVELS: GAME_RANK_LEVEL[] = [
+    { level: 1, name: "列兵", minScore: 0 },
+    { level: 2, name: "上等兵", minScore: 80 },
+    { level: 3, name: "下士", minScore: 200 },
+    { level: 4, name: "中士", minScore: 350 },
+    { level: 5, name: "上士", minScore: 500 },
+    { level: 6, name: "少尉", minScore: 700 },
+    { level: 7, name: "中尉", minScore: 900 },
+    { level: 8, name: "上尉", minScore: 1100 },
+    { level: 9, name: "少校", minScore: 1300 },
+    { level: 10, name: "中校", minScore: 1500 },
+    { level: 11, name: "上校", minScore: 1700 },
+    { level: 12, name: "大校", minScore: 1900 },
+    { level: 13, name: "少将", minScore: 2200 },
+    { level: 14, name: "中将", minScore: 2600 },
+    { level: 15, name: "上将", minScore: 3000 },
+];
+
+/**
+ * @method GetGameRankByScore
+ * @description 按积分查当前军衔等级，低于 0 按列兵处理
+ */
+export function GetGameRankByScore(score: number): GAME_RANK_LEVEL {
+    const value = Number(score) || 0;
+    let current = GAME_RANK_LEVELS[0];
+    for (const item of GAME_RANK_LEVELS) {
+        if (value >= item.minScore) {
+            current = item;
+        } else {
+            break;
+        }
+    }
+    return current;
+}
+
+/**
  * @interface GAME_RECORD
  * @description 游戏战绩
  */
