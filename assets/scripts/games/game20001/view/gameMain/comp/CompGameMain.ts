@@ -95,6 +95,15 @@ const DRIFT_LOG_INTERVAL_MS = 1000;
 const DRIFT_LOG_POS_PX = 0.5;
 const DRIFT_LOG_HEADING_RAD = 0.002;
 
+/** 安全 JSON 序列化：sproto 的 64 位整数字段（如 roomid）可能解成 BigInt，直接 JSON.stringify 会抛错 */
+function stringifySafe(value: any): string {
+    try {
+        return JSON.stringify(value, (_key, val) => (typeof val === "bigint" ? val.toString() : val));
+    } catch (error) {
+        return String(value);
+    }
+}
+
 /**
  * @class CompGameMain
  * @description 游戏主界面
@@ -239,7 +248,7 @@ export class CompGameMain extends FGUICompGameMain {
             }
         }
         this.refreshWaitingUI();
-        Logger.log("CompGameMain: 队伍信息 teamCount=", data && data.teamCount, JSON.stringify((data && data.seats) || []));
+        Logger.log("CompGameMain: 队伍信息 teamCount=", data && data.teamCount, stringifySafe((data && data.seats) || []));
     }
 
     /** 私人房：玩家进入 */
@@ -270,22 +279,22 @@ export class CompGameMain extends FGUICompGameMain {
     /** 私人房：总结算（总小局胜负/总击毁/总误伤） */
     private onTotalResult(data: TotalresultRequest): void {
         DataCenter.instance.gameTotalResult = data || null;
-        Logger.log("CompGameMain: 私人房总结算", JSON.stringify(data || {}));
+        Logger.log("CompGameMain: 私人房总结算", stringifySafe(data || {}));
     }
 
     /** 私人房：投票解散开始 */
     private onVoteDisbandStart(data: VotedisbandstartRequest): void {
-        Logger.log("CompGameMain: 投票解散开始", JSON.stringify(data || {}));
+        Logger.log("CompGameMain: 投票解散开始", stringifySafe(data || {}));
     }
 
     /** 私人房：投票解散状态更新 */
     private onVoteDisbandUpdate(data: VotedisbandupdateRequest): void {
-        Logger.log("CompGameMain: 投票解散更新", JSON.stringify(data || {}));
+        Logger.log("CompGameMain: 投票解散更新", stringifySafe(data || {}));
     }
 
     /** 私人房：投票解散结果 */
     private onVoteDisbandResult(data: VotedisbandresultRequest): void {
-        Logger.log("CompGameMain: 投票解散结果", JSON.stringify(data || {}));
+        Logger.log("CompGameMain: 投票解散结果", stringifySafe(data || {}));
     }
 
     /**
@@ -348,7 +357,7 @@ export class CompGameMain extends FGUICompGameMain {
             "gameTime=",
             data && data.gameTime,
             "teams=",
-            JSON.stringify((data && data.teams) || [])
+            stringifySafe((data && data.teams) || [])
         );
         // 对局已结束，停掉帧同步，展示结算页（roomEnd 紧随其后到达，不再切场景）
         if (this._client) {
