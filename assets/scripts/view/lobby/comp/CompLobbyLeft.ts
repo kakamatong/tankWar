@@ -11,6 +11,7 @@ import { AddEventListener, RemoveEventListener } from "@frameworks/Framework";
 import { EVENT_NAMES } from "@datacenter/CommonConfig";
 import { DataCenter } from "@datacenter/Datacenter";
 import { Logger, TruncateString } from "@frameworks/utils/Utils";
+import "./CompRank";
 
 /**
  * @class CompLobbyLeft

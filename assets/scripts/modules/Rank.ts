@@ -41,4 +41,27 @@ export class Rank extends BaseModule {
         }
         return res;
     }
+
+    /**
+     * @method reqStarRank
+     * @description 请求坦克大战周排行榜（本周/上周），复用服务端 starRank（gameid=20001 排行榜 id）
+     * @param weekOffset 0=本周，-1=上周
+     * @returns {Promise<any | null>} 返回 { rank, rankList }
+     */
+    async reqStarRank(weekOffset: number = 0): Promise<any | null> {
+        const result = await this.callLobby<SprotoCallActivityFunc.Response>(SprotoCallActivityFunc, {
+            moduleName: "starRank",
+            funcName: "getRankList",
+            args: JSON.stringify({ gameid: MAIN_GAME_ID, weekOffset: weekOffset ?? 0 }),
+        });
+        if (!result || result.code != 1) {
+            return null;
+        }
+        const res = JSON.parse(result.result);
+        if (res && res.error) {
+            Logger.log(LogColors.red(res.error));
+            return null;
+        }
+        return res;
+    }
 }
