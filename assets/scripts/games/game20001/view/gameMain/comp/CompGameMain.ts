@@ -23,6 +23,7 @@ import { CompGameMap } from "./CompGameMap";
 import { CompCtrl } from "./CompCtrl";
 import { BTN_FIRE } from "@game20001/battle/BulletSystem";
 import { GameSocketManager } from "@frameworks/GameSocketManager";
+import { GamePrivateRoom } from "@modules/GamePrivateRoom";
 import { SprotoClientReady } from "../../../../../../types/protocol/game20001/c2s";
 import {
     SprotoPlayerInfos,
@@ -30,10 +31,30 @@ import {
     SprotoReadyStatus,
     SprotoBattleResult,
     SprotoGameStart,
+    SprotoRoomInfo,
+    SprotoPlayerEnter,
+    SprotoPlayerLeave,
+    SprotoPlayerStatusUpdate,
+    SprotoPrivateInfo,
+    SprotoTeamInfo,
+    SprotoTotalResult,
+    SprotoVoteDisbandStart,
+    SprotoVoteDisbandUpdate,
+    SprotoVoteDisbandResult,
     ReadystatusRequest,
     BattleresultRequest,
     GamestartRequest,
     PlayerInfo,
+    RoominfoRequest,
+    PrivateinfoRequest,
+    TeaminfoRequest,
+    TotalresultRequest,
+    PlayerstatusupdateRequest,
+    PlayerenterRequest,
+    PlayerleaveRequest,
+    VotedisbandstartRequest,
+    VotedisbandupdateRequest,
+    VotedisbandresultRequest,
 } from "../../../../../../types/protocol/game20001/s2c";
 
 /** 坦克大战游戏 ID */
@@ -111,6 +132,7 @@ export class CompGameMain extends FGUICompGameMain {
      */
     protected onConstruct(): void {
         super.onConstruct();
+        DataCenter.instance.resetGamePrivateState();
         this._map = (this.UI_COMP_GAME_MAP as unknown as CompGameMap) || null;
         this._ctrl = (this.UI_COMP_CTRL as unknown as CompCtrl) || null;
         if (!this._map || !this._ctrl) {
@@ -126,6 +148,17 @@ export class CompGameMain extends FGUICompGameMain {
         GameSocketManager.instance.addServerListen(SprotoBattleResult, (data: any) => this.onBattleResult(data));
         // 等待阶段结束、正式开局（wss 推送；收到后才连接 UDP / 帧 WebSocket）
         GameSocketManager.instance.addServerListen(SprotoGameStart, (data: any) => this.onGameStart(data));
+        // 私人房：房间信息/局数/队伍/准备/进入离开/总结算/投票解散
+        GameSocketManager.instance.addServerListen(SprotoRoomInfo, (data: any) => this.onRoomInfo(data));
+        GameSocketManager.instance.addServerListen(SprotoPlayerEnter, (data: any) => this.onPlayerEnter(data));
+        GameSocketManager.instance.addServerListen(SprotoPlayerLeave, (data: any) => this.onPlayerLeave(data));
+        GameSocketManager.instance.addServerListen(SprotoPlayerStatusUpdate, (data: any) => this.onPlayerStatusUpdate(data));
+        GameSocketManager.instance.addServerListen(SprotoPrivateInfo, (data: any) => this.onPrivateInfo(data));
+        GameSocketManager.instance.addServerListen(SprotoTeamInfo, (data: any) => this.onTeamInfo(data));
+        GameSocketManager.instance.addServerListen(SprotoTotalResult, (data: any) => this.onTotalResult(data));
+        GameSocketManager.instance.addServerListen(SprotoVoteDisbandStart, (data: any) => this.onVoteDisbandStart(data));
+        GameSocketManager.instance.addServerListen(SprotoVoteDisbandUpdate, (data: any) => this.onVoteDisbandUpdate(data));
+        GameSocketManager.instance.addServerListen(SprotoVoteDisbandResult, (data: any) => this.onVoteDisbandResult(data));
         this.updateRttDisplay(0);
         this.requestEndpoints();
     }
@@ -164,6 +197,74 @@ export class CompGameMain extends FGUICompGameMain {
         Logger.log("CompGameMain: 收到玩家信息 count=", infos.length, infos.map((i) => `seat${i.seat}:${i.nickname}`).join(" "));
     }
 
+    /** 私人房：房间信息 */
+    private onRoomInfo(data: RoominfoRequest): void {
+        DataCenter.instance.gameRoomInfo = data || null;
+        Logger.log("CompGameMain: 房间信息", data && data.roomid, "status=", data && data.roomStatus, "players=", data && data.nowPlayerNum, "/", data && data.playerNum, "round=", data && data.playedCnt, "/", data && data.playNum);
+    }
+
+    /** 私人房：局数信息 */
+    private onPrivateInfo(data: PrivateinfoRequest): void {
+        DataCenter.instance.gamePrivateInfo = data || null;
+        Logger.log("CompGameMain: 私人房局数", data && data.nowCnt, "/", data && data.maxCnt);
+    }
+
+    /** 私人房：队伍调整通知，同步更新本地玩家队伍缓存 */
+    private onTeamInfo(data: TeaminfoRequest): void {
+        DataCenter.instance.gameTeamInfo = data || null;
+        const infos = DataCenter.instance.gamePlayerInfos;
+        for (const seatInfo of (data && data.seats) || []) {
+            const info = infos.get(seatInfo.seat);
+            if (info) {
+                info.team = seatInfo.team;
+            }
+        }
+        Logger.log("CompGameMain: 队伍信息 teamCount=", data && data.teamCount, JSON.stringify((data && data.seats) || []));
+    }
+
+    /** 私人房：玩家进入 */
+    private onPlayerEnter(data: PlayerenterRequest): void {
+        Logger.log("CompGameMain: 玩家进入", data && data.userid, "seat=", data && data.seat);
+    }
+
+    /** 私人房：玩家离开 */
+    private onPlayerLeave(data: PlayerleaveRequest): void {
+        Logger.log("CompGameMain: 玩家离开", data && data.userid, "seat=", data && data.seat);
+    }
+
+    /** 私人房：玩家准备/状态变化 */
+    private onPlayerStatusUpdate(data: PlayerstatusupdateRequest): void {
+        if (data) {
+            for (const info of DataCenter.instance.gamePlayerInfos.values()) {
+                if (info.userid === data.userid) {
+                    info.status = data.status;
+                }
+            }
+        }
+        Logger.log("CompGameMain: 玩家状态变化", data && data.userid, "status=", data && data.status);
+    }
+
+    /** 私人房：总结算（总小局胜负/总击毁/总误伤） */
+    private onTotalResult(data: TotalresultRequest): void {
+        DataCenter.instance.gameTotalResult = data || null;
+        Logger.log("CompGameMain: 私人房总结算", JSON.stringify(data || {}));
+    }
+
+    /** 私人房：投票解散开始 */
+    private onVoteDisbandStart(data: VotedisbandstartRequest): void {
+        Logger.log("CompGameMain: 投票解散开始", JSON.stringify(data || {}));
+    }
+
+    /** 私人房：投票解散状态更新 */
+    private onVoteDisbandUpdate(data: VotedisbandupdateRequest): void {
+        Logger.log("CompGameMain: 投票解散更新", JSON.stringify(data || {}));
+    }
+
+    /** 私人房：投票解散结果 */
+    private onVoteDisbandResult(data: VotedisbandresultRequest): void {
+        Logger.log("CompGameMain: 投票解散结果", JSON.stringify(data || {}));
+    }
+
     /**
      * @method onReadyStatus
      * @description 服务端广播等待阶段准备状态：当前已 ready 座位数与剩余等待时间
@@ -171,6 +272,7 @@ export class CompGameMain extends FGUICompGameMain {
      * @private
      */
     private onReadyStatus(data: ReadystatusRequest): void {
+        DataCenter.instance.gameReadyStatus = data || null;
         const seats = (data && data.readySeats) || [];
         Logger.log(
             "CompGameMain: 等待准备状态",
@@ -191,11 +293,18 @@ export class CompGameMain extends FGUICompGameMain {
      * @private
      */
     private onGameStart(data: GamestartRequest): void {
-        if (this._gameStartReceived) {
-            return;
-        }
         this._gameStartReceived = true;
-        Logger.log("CompGameMain: 收到游戏开始 startFrame=", data && data.startFrame, "startTime=", data && data.startTime);
+        this._battleResultShown = false;
+        this._lastFrame = -1;
+        this._lastSnapshotFrame = -1;
+        this._snapSeen = 0;
+        this._mapReady = false;
+        if (this._client) {
+            this._client.stop();
+            this._client = null;
+        }
+        this.resetConfirmed();
+        Logger.log("CompGameMain: 收到游戏开始 round=", data && (data as any).roundNum, "startFrame=", data && data.startFrame, "startTime=", data && data.startTime);
         this.tryConnectFrameSync();
     }
 
@@ -214,12 +323,21 @@ export class CompGameMain extends FGUICompGameMain {
             "teams=",
             JSON.stringify((data && data.teams) || [])
         );
-        this._battleResultShown = true;
         // 对局已结束，停掉帧同步，展示结算页（roomEnd 紧随其后到达，不再切场景）
         if (this._client) {
             this._client.stop();
             this._client = null;
         }
+        const dc = DataCenter.instance;
+        const privateInfo = dc.gamePrivateInfo;
+        const hasMoreRounds = !!dc.gameRoomInfo && !!privateInfo && (privateInfo.nowCnt || 0) < (privateInfo.maxCnt || 0);
+        if (hasMoreRounds) {
+            // 私人房多局：本局打完回到局间，等待下一局 gameStart 重新连接帧同步
+            this._gameStartReceived = false;
+            Logger.log("CompGameMain: 私人房本局结束，等待下一局", privateInfo && privateInfo.nowCnt, "/", privateInfo && privateInfo.maxCnt);
+            return;
+        }
+        this._battleResultShown = true;
         ResultView.showView(data);
     }
 
@@ -297,6 +415,16 @@ export class CompGameMain extends FGUICompGameMain {
         GameSocketManager.instance.removeServerListen(SprotoReadyStatus);
         GameSocketManager.instance.removeServerListen(SprotoBattleResult);
         GameSocketManager.instance.removeServerListen(SprotoGameStart);
+        GameSocketManager.instance.removeServerListen(SprotoRoomInfo);
+        GameSocketManager.instance.removeServerListen(SprotoPlayerEnter);
+        GameSocketManager.instance.removeServerListen(SprotoPlayerLeave);
+        GameSocketManager.instance.removeServerListen(SprotoPlayerStatusUpdate);
+        GameSocketManager.instance.removeServerListen(SprotoPrivateInfo);
+        GameSocketManager.instance.removeServerListen(SprotoTeamInfo);
+        GameSocketManager.instance.removeServerListen(SprotoTotalResult);
+        GameSocketManager.instance.removeServerListen(SprotoVoteDisbandStart);
+        GameSocketManager.instance.removeServerListen(SprotoVoteDisbandUpdate);
+        GameSocketManager.instance.removeServerListen(SprotoVoteDisbandResult);
         if (this._client) {
             this._client.stop();
             this._client = null;
@@ -573,6 +701,104 @@ export class CompGameMain extends FGUICompGameMain {
             return Math.floor(value);
         }
         return SNAPSHOT_APPLY_EVERY;
+    }
+
+    // ------------------------------------------------------ 私人房交互
+
+    /** 玩家准备/取消准备 */
+    public async requestGameReady(ready: number = 1): Promise<any> {
+        try {
+            const res = await GamePrivateRoom.instance.gameReady(ready);
+            Logger.log("CompGameMain: gameReady", ready, res && res.code, res && res.msg);
+            if (res && res.code === 0) {
+                TipsView.showView({ content: res.msg || "操作失败" });
+            }
+            return res;
+        } catch (error: any) {
+            Logger.warn("CompGameMain: gameReady 请求失败", error && error.message ? error.message : error);
+            return null;
+        }
+    }
+
+    /** 房主开局 */
+    public async requestOwnerStartGame(): Promise<any> {
+        try {
+            const res = await GamePrivateRoom.instance.ownerStartGame();
+            Logger.log("CompGameMain: ownerStartGame", res && res.code, res && res.msg);
+            if (res && res.code === 0) {
+                TipsView.showView({ content: res.msg || "操作失败" });
+            }
+            return res;
+        } catch (error: any) {
+            Logger.warn("CompGameMain: ownerStartGame 请求失败", error && error.message ? error.message : error);
+            return null;
+        }
+    }
+
+    /** 换队：仅自己换，成功后服务端广播 teamInfo */
+    public async requestChangeTeam(team: number): Promise<any> {
+        try {
+            const res = await GamePrivateRoom.instance.changeTeam(team);
+            Logger.log("CompGameMain: changeTeam", team, res && res.code, res && res.msg);
+            if (res && res.code === 0) {
+                TipsView.showView({ content: res.msg || "操作失败" });
+            }
+            return res;
+        } catch (error: any) {
+            Logger.warn("CompGameMain: changeTeam 请求失败", error && error.message ? error.message : error);
+            return null;
+        }
+    }
+
+    /** 离开房间（房主离开会直接解散） */
+    public async requestLeaveRoom(): Promise<any> {
+        try {
+            const res = await GamePrivateRoom.instance.leaveRoom();
+            Logger.log("CompGameMain: leaveRoom", res && res.code, res && res.msg);
+            return res;
+        } catch (error: any) {
+            Logger.warn("CompGameMain: leaveRoom 请求失败", error && error.message ? error.message : error);
+            return null;
+        }
+    }
+
+    /** 房主解散房间 */
+    public async requestDissolveRoom(): Promise<any> {
+        try {
+            const res = await GamePrivateRoom.instance.dissolveRoom();
+            Logger.log("CompGameMain: dissolveRoom", res && res.code, res && res.msg);
+            return res;
+        } catch (error: any) {
+            Logger.warn("CompGameMain: dissolveRoom 请求失败", error && error.message ? error.message : error);
+            return null;
+        }
+    }
+
+    /** 发起投票解散 */
+    public async requestVoteDisband(reason: string = ""): Promise<any> {
+        try {
+            const res = await GamePrivateRoom.instance.voteDisbandRoom(reason);
+            Logger.log("CompGameMain: voteDisbandRoom", res && res.code, res && res.msg);
+            if (res && res.code === 0) {
+                TipsView.showView({ content: res.msg || "操作失败" });
+            }
+            return res;
+        } catch (error: any) {
+            Logger.warn("CompGameMain: voteDisbandRoom 请求失败", error && error.message ? error.message : error);
+            return null;
+        }
+    }
+
+    /** 响应投票解散 */
+    public async requestVoteDisbandResponse(voteId: number, agree: number): Promise<any> {
+        try {
+            const res = await GamePrivateRoom.instance.voteDisbandResponse(voteId, agree);
+            Logger.log("CompGameMain: voteDisbandResponse", voteId, agree, res && res.code, res && res.msg);
+            return res;
+        } catch (error: any) {
+            Logger.warn("CompGameMain: voteDisbandResponse 请求失败", error && error.message ? error.message : error);
+            return null;
+        }
     }
 
     // ------------------------------------------------------------- 按钮

@@ -114,6 +114,19 @@ export const LOGIN_TYPE = {
 };
 
 /**
+ * @enum ENUM_GAME_TEAM
+ * @description 坦克大战队伍枚举：0 绿队 / 1 蓝队 / 2 黄队 / 3 红队 / 4 灰队 / 5 紫队
+ */
+export enum ENUM_GAME_TEAM {
+    GREEN = 0,
+    BLUE = 1,
+    YELLOW = 2,
+    RED = 3,
+    GRAY = 4,
+    PURPLE = 5,
+}
+
+/**
  * @interface GAME_RECORD
  * @description 游戏战绩
  */
