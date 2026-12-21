@@ -54,7 +54,7 @@
     <image id="o1ti2j" name="线条.png" path="/imgs/" exported="true" scale="9grid" scale9grid="10,1,4,2"/>
     <image id="o1ti2l" name="按钮底.png" path="/imgs/"/>
     <component id="o1ti2m" name="CompHeadMask.xml" path="/comp/" exported="true"/>
-    <image id="sz0w2n" name="按钮底2.png" path="/imgs/" scale="9grid" scale9grid="21,26,16,13"/>
+    <image id="sz0w2n" name="按钮底2.png" path="/imgs/" exported="true" scale="9grid" scale9grid="21,26,16,13"/>
   </resources>
   <publish name="" genCode="true"/>
 </packageDescription>
