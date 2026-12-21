@@ -9,6 +9,7 @@ import FGUICompHead from "@fgui/common/FGUICompHead";
 import * as fgui from "fairygui-cc";
 import { ViewClass } from "@frameworks/Framework";
 import { TruncateString } from "@frameworks/utils/Utils";
+import { DEFAULT_HEADURL } from "@datacenter/InterfaceConfig";
 
 /** 等待界面头像项展示数据 */
 export interface WaittingHeadData {
@@ -63,7 +64,8 @@ export class CompWaittingHead extends FGUICompWaittingHead {
                 head.ctrl_self.selectedIndex = data.self ? 1 : 0;
             }
             if (head.UI_COMP_HEAD_MASK) {
-                head.UI_COMP_HEAD_MASK.icon = data.headurl || "";
+                const headurl = (data.headurl || "").trim();
+                head.UI_COMP_HEAD_MASK.icon = data.empty ? "" : (headurl || DEFAULT_HEADURL);
             }
         }
         this.UI_TXT_NICKNAME.text = data.empty ? "" : TruncateString(data.nickname || `座位${data.seat}`, 6);
