@@ -7,5 +7,6 @@
     <text id="n3_o1ti" name="UI_TXT_NICKNAME" xy="203,52" size="10,62" group="n5_o1ti" fontSize="46" color="#f1ecd9" vAlign="middle" text=""/>
     <text id="n4_o1ti" name="UI_TXT_ID" xy="203,125" size="10,44" group="n5_o1ti" fontSize="32" color="#f1ecd9" vAlign="middle" text=""/>
     <group id="n5_o1ti" name="n5" xy="44,33" size="169,150"/>
+    <component id="n8_sz0w" name="UI_COMP_RANK" src="sz0w1c" fileName="comp/CompRank.xml" xy="22,220"/>
   </displayList>
 </component>

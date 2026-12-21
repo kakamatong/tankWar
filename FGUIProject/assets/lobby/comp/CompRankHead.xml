@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component size="157,45">
+  <displayList>
+    <component id="n0_sz0w" name="UI_COMP_HEAD" src="cvev9" fileName="comp/CompHead.xml" pkg="gj0r6g5i" xy="0,0" scale="0.3,0.3"/>
+    <text id="n1_sz0w" name="UI_TXT_NICKNAME" xy="50,8" size="107,29" fontSize="20" color="#f1ecd9" vAlign="middle" autoSize="none" text="xxxxx"/>
+  </displayList>
+</component>

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component size="560,406">
+  <displayList>
+    <image id="n0_sz0w" name="n0" src="jin6a" fileName="imgs/mask.png" pkg="gj0r6g5i" xy="9,8" size="542,42"/>
+    <text id="n1_sz0w" name="n1" xy="52,13" size="48,32" fontSize="22" color="#f1ecd9" text="玩家"/>
+    <text id="n2_sz0w" name="n2" xy="198,13" size="48,32" fontSize="22" color="#f1ecd9" text="积分"/>
+    <text id="n3_sz0w" name="n3" xy="348,13" size="48,32" fontSize="22" color="#f1ecd9" text="等级"/>
+    <text id="n4_sz0w" name="n4" xy="481,13" size="48,32" fontSize="22" color="#f1ecd9" text="排名"/>
+    <list id="n5_sz0w" name="UI_LIST_RANK" xy="13,61" size="534,326" overflow="scroll" lineGap="5" defaultItem="ui://gv22rev3sz0w1e" autoClearItems="true">
+      <item/>
+      <item/>
+      <item/>
+      <item/>
+      <item/>
+    </list>
+  </displayList>
+</component>

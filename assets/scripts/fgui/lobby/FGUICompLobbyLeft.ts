@@ -2,6 +2,7 @@
 
 import { assetManager, AssetManager } from "cc";
 import * as fgui from "fairygui-cc";
+import FGUICompRank from "./FGUICompRank";
 
 import { PackageManager } from "@frameworks/PackageManager";
 import { Logger } from "@frameworks/utils/Utils";
@@ -11,6 +12,7 @@ export default class FGUICompLobbyLeft extends fgui.GComponent {
 	public UI_COMP_HEAD:fgui.GComponent;
 	public UI_TXT_NICKNAME:fgui.GTextField;
 	public UI_TXT_ID:fgui.GTextField;
+	public UI_COMP_RANK:FGUICompRank;
 	public static URL:string = "ui://gv22rev3o1ti14";
 
 	public static packageName:string = "lobby";
@@ -91,6 +93,7 @@ export default class FGUICompLobbyLeft extends fgui.GComponent {
 		this.UI_COMP_HEAD = <fgui.GComponent>(this.getChildAt(2));
 		this.UI_TXT_NICKNAME = <fgui.GTextField>(this.getChildAt(3));
 		this.UI_TXT_ID = <fgui.GTextField>(this.getChildAt(4));
+		this.UI_COMP_RANK = <FGUICompRank>(this.getChildAt(5));
 		if (this.enableAnimation) this.enterAnimation();
 	}
 	scheduleOnce(callback: () => void, delay: number):void{};

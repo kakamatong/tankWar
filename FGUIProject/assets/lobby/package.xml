@@ -15,6 +15,9 @@
     <component id="o1ti19" name="CompLobbyBotton.xml" path="/comp/"/>
     <image id="o1ti1a" name="底2.png" path="/imgs/" scale="9grid" scale9grid="54,52,12,17"/>
     <image id="icr11b" name="坦克大战sign.png" path="/imgs/"/>
+    <component id="sz0w1c" name="CompRank.xml" path="/comp/"/>
+    <component id="sz0w1d" name="CompRankHead.xml" path="/comp/"/>
+    <component id="sz0w1e" name="CompRankItem.xml" path="/comp/"/>
   </resources>
   <publish name="" genCode="true"/>
 </packageDescription>
