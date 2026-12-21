@@ -17,7 +17,14 @@ import {
     AD_REWARD_INFO,
 } from "./InterfaceConfig";
 import { sys } from "cc";
-import type { PlayerInfo } from "../../types/protocol/game20001/s2c";
+import type {
+    PlayerInfo,
+    RoominfoRequest,
+    ReadystatusRequest,
+    PrivateinfoRequest,
+    TeaminfoRequest,
+    TotalresultRequest,
+} from "../../types/protocol/game20001/s2c";
 
 /**
  * @interface ENERGY_STATE
@@ -116,6 +123,21 @@ export class DataCenter {
 
     /** 本房玩家信息：seat(1-based) -> PlayerInfo（wss playerInfos 推送后写入） */
     private _gamePlayerInfos: Map<number, PlayerInfo> = new Map();
+
+    /** 私人房房间信息（wss roomInfo） */
+    private _gameRoomInfo: RoominfoRequest | null = null;
+
+    /** 私人房局数信息（wss privateInfo） */
+    private _gamePrivateInfo: PrivateinfoRequest | null = null;
+
+    /** 私人房队伍信息（wss teamInfo） */
+    private _gameTeamInfo: TeaminfoRequest | null = null;
+
+    /** 最近一次准备状态（wss readyStatus） */
+    private _gameReadyStatus: ReadystatusRequest | null = null;
+
+    /** 私人房总结算（wss totalResult） */
+    private _gameTotalResult: TotalresultRequest | null = null;
 
     /**
      * @property {number} _shortRoomid - 短房间ID
@@ -540,6 +562,63 @@ export class DataCenter {
     /** 本房玩家信息：seat -> PlayerInfo */
     get gamePlayerInfos(): Map<number, PlayerInfo> {
         return this._gamePlayerInfos;
+    }
+
+    /** 私人房房间信息 */
+    set gameRoomInfo(info: RoominfoRequest | null) {
+        this._gameRoomInfo = info;
+    }
+
+    get gameRoomInfo(): RoominfoRequest | null {
+        return this._gameRoomInfo;
+    }
+
+    /** 私人房局数信息 */
+    set gamePrivateInfo(info: PrivateinfoRequest | null) {
+        this._gamePrivateInfo = info;
+    }
+
+    get gamePrivateInfo(): PrivateinfoRequest | null {
+        return this._gamePrivateInfo;
+    }
+
+    /** 私人房队伍信息 */
+    set gameTeamInfo(info: TeaminfoRequest | null) {
+        this._gameTeamInfo = info;
+    }
+
+    get gameTeamInfo(): TeaminfoRequest | null {
+        return this._gameTeamInfo;
+    }
+
+    /** 准备状态 */
+    set gameReadyStatus(info: ReadystatusRequest | null) {
+        this._gameReadyStatus = info;
+    }
+
+    get gameReadyStatus(): ReadystatusRequest | null {
+        return this._gameReadyStatus;
+    }
+
+    /** 私人房总结算 */
+    set gameTotalResult(info: TotalresultRequest | null) {
+        this._gameTotalResult = info;
+    }
+
+    get gameTotalResult(): TotalresultRequest | null {
+        return this._gameTotalResult;
+    }
+
+    /** 进入新游戏场景前清空私人房状态，避免沿用上一局数据 */
+    resetGamePrivateState(): void {
+        this._gameRoomInfo = null;
+        this._gamePrivateInfo = null;
+        this._gameTeamInfo = null;
+        this._gameReadyStatus = null;
+        this._gameTotalResult = null;
+        this._gamePlayerInfos = new Map();
+        this._gameUdpUrl = "";
+        this._gameFrameWsUrl = "";
     }
 
     /**
