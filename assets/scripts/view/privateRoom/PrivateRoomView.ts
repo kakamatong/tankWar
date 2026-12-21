@@ -7,10 +7,13 @@
 import FGUIPrivateRoomView from "@fgui/privateRoom/FGUIPrivateRoomView";
 import * as fgui from "fairygui-cc";
 import { ViewClass } from "@frameworks/Framework";
+import "./comp/CompPrivateCreate";
+import "./comp/CompPrivateJoin";
+import "./comp/CompPrivateRoomMain";
 
 /**
  * @class PrivateRoomView
- * @description 私密房间视图，私密房间的创建和加入
+ * @description 私密房间视图，容器为 CompPrivateRoomMain（含创建/加入子组件）
  * @category 私密房间视图
  */
 @ViewClass()
@@ -20,8 +23,12 @@ export class PrivateRoomView extends FGUIPrivateRoomView {
      * @param data 视图数据
      */
     show(data?: any) {
-        this.UI_COMP_CREATE.show(data);
-        this.UI_COMP_JOIN.show(data);
+        const main = this.UI_COMP_MAIN;
+        if (!main) {
+            return;
+        }
+        main.UI_COMP_CREATE && main.UI_COMP_CREATE.show(data);
+        main.UI_COMP_JOIN && main.UI_COMP_JOIN.show(data);
     }
 
     /**
