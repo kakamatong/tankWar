@@ -320,6 +320,7 @@ export class CompGameMain extends FGUICompGameMain {
         this._gameStartReceived = true;
         this.ctrl_gamestep.selectedIndex = 1;
         this.updateWaitingButtons();
+        this.updateRoomHintText((data as any).roundNum);
         this._battleResultShown = false;
         this._lastFrame = -1;
         this._lastSnapshotFrame = -1;
@@ -752,6 +753,33 @@ export class CompGameMain extends FGUICompGameMain {
         this.syncRoomMode();
         this._waiting && this._waiting.refresh();
         this.updateWaitingButtons();
+        this.updateRoomHintText();
+    }
+
+    /** 私人房左上角信息：等待显示房间号，对局中显示局数 x/y；匹配房隐藏 */
+    private updateRoomHintText(roundNum?: number): void {
+        if (!this.UI_TXT_KEY || !this.UI_TXT_VALUE) {
+            return;
+        }
+        const dc = DataCenter.instance;
+        if (!this.isPrivateRoom()) {
+            this.UI_TXT_KEY.text = "";
+            this.UI_TXT_VALUE.text = "";
+            return;
+        }
+        if (this.ctrl_gamestep.selectedIndex === 0) {
+            const roomInfo = dc.gameRoomInfo;
+            const shortId = (roomInfo && roomInfo.shortRoomid) || dc.shortRoomid || 0;
+            this.UI_TXT_KEY.text = "房间号：";
+            this.UI_TXT_VALUE.text = String(shortId).padStart(6, "0");
+            return;
+        }
+        const privateInfo = dc.gamePrivateInfo;
+        const roomInfo = dc.gameRoomInfo;
+        const nowCnt = roundNum || (privateInfo && privateInfo.nowCnt) || (roomInfo && roomInfo.playedCnt) || 0;
+        const maxCnt = (privateInfo && privateInfo.maxCnt) || (roomInfo && roomInfo.playNum) || 0;
+        this.UI_TXT_KEY.text = "局数：";
+        this.UI_TXT_VALUE.text = `${nowCnt}/${maxCnt}`;
     }
 
     /** 找到自己所在座位 */
