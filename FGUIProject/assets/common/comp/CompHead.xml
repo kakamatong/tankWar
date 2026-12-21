@@ -1,7 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <component size="150,150">
+  <controller name="ctrl_self" pages="0,,1," selected="1">
+    <remark page="0" value="不是"/>
+    <remark page="1" value="是自己"/>
+  </controller>
   <displayList>
-    <graph id="n2_o1ti" name="n2" xy="0,0" size="150,150" type="eclipse" lineSize="0"/>
+    <graph id="n2_o1ti" name="n2" xy="0,0" size="150,150" type="eclipse" lineSize="0" fillColor="#ffffcc33">
+      <gearColor controller="ctrl_self" pages="1" values="#ffcc33" default="#ffffff"/>
+    </graph>
     <component id="n3_o1ti" name="UI_COMP_HEAD_MASK" src="o1ti2m" fileName="comp/CompHeadMask.xml" xy="5,5"/>
   </displayList>
   <customProperty target="UI_LOADER_HEAD" propertyId="1"/>

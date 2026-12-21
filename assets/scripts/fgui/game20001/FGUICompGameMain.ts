@@ -5,16 +5,22 @@ import * as fgui from "fairygui-cc";
 import FGUICompGameMap from "./FGUICompGameMap";
 import FGUICompCtrl from "./FGUICompCtrl";
 import FGUICompRtt from "./FGUICompRtt";
+import FGUICompStepWaitting from "./FGUICompStepWaitting";
 
 import { PackageManager } from "@frameworks/PackageManager";
 import { Logger } from "@frameworks/utils/Utils";
 
 export default class FGUICompGameMain extends fgui.GComponent {
 
+	public ctrl_roommode:fgui.Controller;
+	public ctrl_gamestep:fgui.Controller;
 	public UI_COMP_GAME_MAP:FGUICompGameMap;
 	public UI_BTN_CLOSE:fgui.GButton;
 	public UI_COMP_CTRL:FGUICompCtrl;
 	public UI_COMP_RTT:FGUICompRtt;
+	public UI_COMP_WAITTING:FGUICompStepWaitting;
+	public UI_BTN_READY:fgui.GButton;
+	public UI_BTN_START:fgui.GButton;
 	public static URL:string = "ui://umj8nnq4qpmg1";
 
 	public static packageName:string = "game20001";
@@ -92,11 +98,18 @@ export default class FGUICompGameMain extends fgui.GComponent {
 	}
 
 	protected onConstruct():void {
+		this.ctrl_roommode = this.getControllerAt(0);
+		this.ctrl_gamestep = this.getControllerAt(1);
 		this.UI_COMP_GAME_MAP = <FGUICompGameMap>(this.getChildAt(0));
 		this.UI_BTN_CLOSE = <fgui.GButton>(this.getChildAt(1));
 		this.UI_BTN_CLOSE.onClick(this.onBtnClose, this);
 		this.UI_COMP_CTRL = <FGUICompCtrl>(this.getChildAt(2));
 		this.UI_COMP_RTT = <FGUICompRtt>(this.getChildAt(3));
+		this.UI_COMP_WAITTING = <FGUICompStepWaitting>(this.getChildAt(4));
+		this.UI_BTN_READY = <fgui.GButton>(this.getChildAt(5));
+		this.UI_BTN_READY.onClick(this.onBtnReady, this);
+		this.UI_BTN_START = <fgui.GButton>(this.getChildAt(6));
+		this.UI_BTN_START.onClick(this.onBtnStart, this);
 		if (this.enableAnimation) this.enterAnimation();
 	}
 	scheduleOnce(callback: () => void, delay: number):void{};
@@ -104,5 +117,7 @@ export default class FGUICompGameMain extends fgui.GComponent {
 	unschedule(callback: () => void):void{};
 	schedule(callback: () => void, interval: number):void{};
 	onBtnClose():void{};
+	onBtnReady():void{};
+	onBtnStart():void{};
 }
 fgui.UIObjectFactory.setExtension(FGUICompGameMain.URL, FGUICompGameMain);

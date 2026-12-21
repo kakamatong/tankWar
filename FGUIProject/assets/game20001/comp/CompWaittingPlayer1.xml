@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component size="1009,255">
+  <displayList>
+    <image id="n0_sz0w" name="n0" src="o1ti2f" fileName="imgs/弹窗背景.png" pkg="gj0r6g5i" xy="0,0" size="1009,255"/>
+    <list id="n1_sz0w" name="UI_LIST_PLAYER" xy="0,20" size="1009,208" layout="row" scroll="horizontal" colGap="10" defaultItem="ui://umj8nnq4sz0wq" align="center" vAlign="middle">
+      <item/>
+      <item/>
+      <item/>
+    </list>
+  </displayList>
+</component>

@@ -8,6 +8,7 @@ import { Logger } from "@frameworks/utils/Utils";
 
 export default class FGUICompHead extends fgui.GComponent {
 
+	public ctrl_self:fgui.Controller;
 	public UI_COMP_HEAD_MASK:fgui.GLabel;
 	public static URL:string = "ui://gj0r6g5icvev9";
 
@@ -86,6 +87,7 @@ export default class FGUICompHead extends fgui.GComponent {
 	}
 
 	protected onConstruct():void {
+		this.ctrl_self = this.getControllerAt(0);
 		this.UI_COMP_HEAD_MASK = <fgui.GLabel>(this.getChildAt(1));
 		if (this.enableAnimation) this.enterAnimation();
 	}

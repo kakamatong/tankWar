@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component size="1200,761">
+  <controller name="ctrl_roommode" exported="true" pages="0,,1," selected="0">
+    <remark page="0" value="匹配房"/>
+    <remark page="1" value="私人房"/>
+  </controller>
+  <controller name="ctrl_gamemode" pages="0,,1,,2," selected="0">
+    <remark page="0" value="1v1"/>
+    <remark page="1" value="2v2"/>
+    <remark page="2" value="3v3"/>
+  </controller>
+  <displayList>
+    <component id="n2_sz0w" name="UI_COMP_ALL" src="sz0wr" fileName="comp/CompWaittingPlayer1.xml" xy="95,172">
+      <gearDisplay controller="ctrl_gamemode" pages="0"/>
+      <relation target="" sidePair="center-center,middle-middle"/>
+    </component>
+    <component id="n3_sz0w" name="UI_COMP_TEAM_0" src="sz0ws" fileName="comp/CompWaittingPlayer2.xml" xy="0,0">
+      <gearDisplay controller="ctrl_gamemode" pages="1,2"/>
+      <relation target="" sidePair="center-center,middle-middle"/>
+    </component>
+    <component id="n4_sz0w" name="UI_COMP_TEAM_1" src="sz0ws" fileName="comp/CompWaittingPlayer2.xml" xy="659,0">
+      <gearDisplay controller="ctrl_gamemode" pages="1,2"/>
+      <relation target="" sidePair="center-center,middle-middle"/>
+    </component>
+    <component id="n5_sz0w" name="UI_COMP_TEAM_2" src="sz0ws" fileName="comp/CompWaittingPlayer2.xml" xy="329,390">
+      <gearDisplay controller="ctrl_gamemode" pages="2"/>
+      <relation target="" sidePair="center-center,middle-middle"/>
+    </component>
+  </displayList>
+</component>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component size="160,186">
+  <controller name="ctrl_status" pages="0,,1,,2," selected="0">
+    <remark page="0" value="连接成功"/>
+    <remark page="1" value="连接中"/>
+    <remark page="2" value="可更换"/>
+  </controller>
+  <displayList>
+    <component id="n0_sz0w" name="UI_COMP_HEAD" src="cvev9" fileName="comp/CompHead.xml" pkg="gj0r6g5i" xy="5,0"/>
+    <text id="n1_sz0w" name="UI_TXT_NICKNAME" xy="0,150" pivot="0.5,0.5" size="160,36" fontSize="26" color="#f1ecd9" align="center" vAlign="middle" text="昵称昵称昵称"/>
+    <graph id="n2_sz0w" name="n2" xy="5,0" size="150,150" group="n4_sz0w" type="eclipse" lineSize="0" fillColor="#99666666">
+      <gearDisplay controller="ctrl_status" pages="1"/>
+    </graph>
+    <text id="n3_sz0w" name="n3" xy="39,58" pivot="0.5,0.5" size="82,36" group="n4_sz0w" fontSize="26" color="#f1ecd9" align="center" text="连接中">
+      <gearDisplay controller="ctrl_status" pages="1,2"/>
+      <gearColor controller="ctrl_status" pages="2" values="#003333,#000000" default="#f1ecd9,#000000"/>
+      <gearText controller="ctrl_status" pages="2" values="点击换座" default="连接中"/>
+    </text>
+    <group id="n4_sz0w" name="n4" xy="5,0" size="150,150"/>
+    <text id="n5_sz0w" name="n5" xy="52,188" size="56,36" fontSize="26" color="#cc0000" align="center" text="准备"/>
+  </displayList>
+</component>

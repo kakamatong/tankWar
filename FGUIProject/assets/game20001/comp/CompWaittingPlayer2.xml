@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component size="541,371">
+  <displayList>
+    <image id="n0_sz0w" name="n0" src="o1ti2f" fileName="imgs/弹窗背景.png" pkg="gj0r6g5i" xy="0,0" size="541,371"/>
+    <list id="n1_sz0w" name="UI_LIST_PLAYER" xy="0,133" size="533,208" layout="row" scroll="horizontal" colGap="10" defaultItem="ui://umj8nnq4sz0wq" align="center" vAlign="middle">
+      <item/>
+      <item/>
+      <item/>
+    </list>
+    <image id="n2_sz0w" name="n2" src="o1ti2j" fileName="imgs/线条.png" pkg="gj0r6g5i" xy="10,116" size="520,5"/>
+    <text id="n3_sz0w" name="UI_TXT_TEAM_NAME" xy="33,26" size="124,79" fontSize="60" color="#6600ff" strokeColor="#f1ecd9" strokeSize="2" text="紫队"/>
+    <component id="n4_sz0w" name="UI_COMP_TANK" src="qpmg8" fileName="comp/CompTank.xml" pkg="ugkqjlz9" xy="183,24"/>
+  </displayList>
+</component>

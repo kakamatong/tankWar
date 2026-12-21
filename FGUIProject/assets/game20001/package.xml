@@ -23,6 +23,10 @@
     <image id="dnm5m" name="开火.png" path="/imgs/"/>
     <component id="dnm5n" name="BtnCtrl.xml" path="/comp/"/>
     <component id="dnm5o" name="CompRtt.xml" path="/comp/"/>
+    <component id="sz0wp" name="CompStepWaitting.xml" path="/comp/"/>
+    <component id="sz0wq" name="CompWaittingHead.xml" path="/comp/"/>
+    <component id="sz0wr" name="CompWaittingPlayer1.xml" path="/comp/"/>
+    <component id="sz0ws" name="CompWaittingPlayer2.xml" path="/comp/"/>
   </resources>
   <publish name="" genCode="true"/>
 </packageDescription>

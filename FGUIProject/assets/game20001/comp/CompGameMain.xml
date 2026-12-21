@@ -1,7 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <component size="1688,776">
+  <controller name="ctrl_roommode" pages="0,,1," selected="0">
+    <remark page="0" value="匹配房"/>
+    <remark page="1" value="私人房"/>
+    <action type="change_page" fromPage="" toPage="0" objectId="n6_sz0w" controller="ctrl_roommode" targetPage="0"/>
+    <action type="change_page" fromPage="" toPage="1" objectId="n6_sz0w" controller="ctrl_roommode" targetPage="1"/>
+  </controller>
+  <controller name="ctrl_gamestep" pages="0,,1," selected="0">
+    <remark page="0" value="等待"/>
+    <remark page="1" value="对局中"/>
+  </controller>
   <displayList>
     <component id="n4_qpmg" name="UI_COMP_GAME_MAP" src="qpmg9" fileName="comp/CompGameMap.xml" xy="124,28">
+      <gearDisplay controller="ctrl_gamestep" pages="1"/>
       <relation target="" sidePair="center-center,middle-middle"/>
     </component>
     <component id="n0_qpmg" name="UI_BTN_CLOSE" src="is91n" fileName="comp/CompBtnCommon.xml" pkg="gj0r6g5i" xy="20,15" size="75,75">
@@ -9,10 +20,26 @@
       <Button icon="ui://gj0r6g5idnm52d"/>
     </component>
     <component id="n3_qpmg" name="UI_COMP_CTRL" src="qpmg8" fileName="comp/CompCtrl.xml" xy="0,436">
+      <gearDisplay controller="ctrl_gamestep" pages="1"/>
       <relation target="" sidePair="width-width,bottom-bottom"/>
     </component>
     <component id="n5_dnm5" name="UI_COMP_RTT" src="dnm5o" fileName="comp/CompRtt.xml" xy="1625,11">
+      <gearDisplay controller="ctrl_gamestep" pages="1"/>
       <relation target="" sidePair="right-right,top-top"/>
     </component>
+    <component id="n6_sz0w" name="UI_COMP_WAITTING" src="sz0wp" fileName="comp/CompStepWaitting.xml" xy="244,7">
+      <relation target="" sidePair="width-width,height-height,center-center,middle-middle"/>
+    </component>
+    <component id="n7_sz0w" name="UI_BTN_READY" src="is91n" fileName="comp/CompBtnCommon.xml" pkg="gj0r6g5i" xy="1465,638" size="200,88" group="n9_sz0w">
+      <Button title="准备" icon="ui://gj0r6g5io1ti2l"/>
+    </component>
+    <component id="n8_sz0w" name="UI_BTN_START" src="is91n" fileName="comp/CompBtnCommon.xml" pkg="gj0r6g5i" xy="1451,640" size="220,88" group="n9_sz0w">
+      <Button title="开始游戏" icon="ui://gj0r6g5io1ti2l"/>
+    </component>
+    <group id="n9_sz0w" name="n9" xy="1451,638" size="220,90" advanced="true">
+      <gearDisplay controller="ctrl_roommode" pages="1"/>
+      <gearDisplay2 controller="ctrl_gamestep" pages="0" condition="0"/>
+      <relation target="" sidePair="right-right,bottom-bottom"/>
+    </group>
   </displayList>
 </component>
