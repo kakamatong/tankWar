@@ -89,8 +89,7 @@ export class CompPrivateCreate extends FGUICompPrivateCreate {
     }
 
     /** 模式切换后约束人数：3v3 强制 6 人；2v2 只允许 4/6 人，非法时默认 4 人 */
-    private applyModeConstraints(): void {
-        const modePage = this.ctrl_playMode.selectedPage;
+    private applyModeConstraints(modePage: string = this.ctrl_playMode.selectedPage): void {
         const allowed = this.allowedPlayerCounts(modePage);
         const cur = Number(this.ctrl_playercnt.selectedPage);
         if (!allowed.includes(cur)) {
@@ -98,17 +97,17 @@ export class CompPrivateCreate extends FGUICompPrivateCreate {
         }
     }
 
-    /** 模式按钮：1v1 / 2v2 / 3v3 */
+    /** 模式按钮：1v1 / 2v2 / 3v3（按钮已在 FGUI 关联 ctrl_playMode，这里只做人数约束） */
     onBtnMode0(): void {
-        this.applyModeConstraints();
+        this.applyModeConstraints("1");
     }
 
     onBtnMode1(): void {
-        this.applyModeConstraints();
+        this.applyModeConstraints("2");
     }
 
     onBtnMode2(): void {
-        this.applyModeConstraints();
+        this.applyModeConstraints("3");
     }
 
     /**

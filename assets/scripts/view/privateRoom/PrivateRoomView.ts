@@ -17,5 +17,10 @@ import "./comp/CompPrivateRoomMain";
  * @category 私密房间视图
  */
 @ViewClass()
-export class PrivateRoomView extends FGUIPrivateRoomView {}
+export class PrivateRoomView extends FGUIPrivateRoomView {
+    /** 把 show 数据交给主容器，再分发给创建/加入子组件 */
+    show(data?: any): void {
+        this.UI_COMP_MAIN && this.UI_COMP_MAIN.show(data);
+    }
+}
 fgui.UIObjectFactory.setExtension(PrivateRoomView.URL, PrivateRoomView);

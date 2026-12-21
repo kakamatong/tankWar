@@ -16,6 +16,12 @@ import { PrivateRoomView } from "../PrivateRoomView";
  */
 @ViewClass()
 export class CompPrivateRoomMain extends FGUICompPrivateRoomMain {
+    /** 把视图数据转给创建/加入子组件，触发子组件 show 初始化 */
+    show(data?: any): void {
+        this.UI_COMP_CREATE && this.UI_COMP_CREATE.show(data);
+        this.UI_COMP_JOIN && this.UI_COMP_JOIN.show(data);
+    }
+
     /** 关闭整个私密房间视图 */
     onBtnClose(): void {
         PrivateRoomView.hideView();
