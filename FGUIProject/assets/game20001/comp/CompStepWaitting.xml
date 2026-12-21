@@ -6,8 +6,8 @@
   </controller>
   <controller name="ctrl_gamemode" pages="0,,1,,2," selected="0">
     <remark page="0" value="1v1"/>
-    <remark page="1" value="2v2"/>
-    <remark page="2" value="3v3"/>
+    <remark page="1" value="2v2/3v3"/>
+    <remark page="2" value="2v2v2"/>
   </controller>
   <displayList>
     <component id="n2_sz0w" name="UI_COMP_ALL" src="sz0wr" fileName="comp/CompWaittingPlayer1.xml" xy="95,172">

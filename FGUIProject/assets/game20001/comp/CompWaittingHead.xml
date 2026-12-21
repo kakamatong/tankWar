@@ -3,7 +3,11 @@
   <controller name="ctrl_status" pages="0,,1,,2," selected="0">
     <remark page="0" value="连接成功"/>
     <remark page="1" value="连接中"/>
-    <remark page="2" value="可更换"/>
+    <remark page="2" value="点击换座"/>
+  </controller>
+  <controller name="ctrl_isReady" pages="0,,1," selected="0">
+    <remark page="0" value="未准备"/>
+    <remark page="1" value="准备"/>
   </controller>
   <displayList>
     <component id="n0_sz0w" name="UI_COMP_HEAD" src="cvev9" fileName="comp/CompHead.xml" pkg="gj0r6g5i" xy="5,0"/>
@@ -17,6 +21,8 @@
       <gearText controller="ctrl_status" pages="2" values="点击换座" default="连接中"/>
     </text>
     <group id="n4_sz0w" name="n4" xy="5,0" size="150,150"/>
-    <text id="n5_sz0w" name="n5" xy="52,188" size="56,36" fontSize="26" color="#cc0000" align="center" text="准备"/>
+    <text id="n5_sz0w" name="n5" xy="52,188" size="56,36" fontSize="26" color="#cc0000" align="center" text="准备">
+      <gearDisplay controller="ctrl_isReady" pages="1"/>
+    </text>
   </displayList>
 </component>

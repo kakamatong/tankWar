@@ -9,6 +9,7 @@ import { Logger } from "@frameworks/utils/Utils";
 export default class FGUICompWaittingHead extends fgui.GComponent {
 
 	public ctrl_status:fgui.Controller;
+	public ctrl_isReady:fgui.Controller;
 	public UI_COMP_HEAD:fgui.GComponent;
 	public UI_TXT_NICKNAME:fgui.GTextField;
 	public static URL:string = "ui://umj8nnq4sz0wq";
@@ -89,6 +90,7 @@ export default class FGUICompWaittingHead extends fgui.GComponent {
 
 	protected onConstruct():void {
 		this.ctrl_status = this.getControllerAt(0);
+		this.ctrl_isReady = this.getControllerAt(1);
 		this.UI_COMP_HEAD = <fgui.GComponent>(this.getChildAt(0));
 		this.UI_TXT_NICKNAME = <fgui.GTextField>(this.getChildAt(1));
 		if (this.enableAnimation) this.enterAnimation();
