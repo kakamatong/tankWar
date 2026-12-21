@@ -15,8 +15,6 @@ import { ConnectGameSvr } from "@modules/ConnectGameSvr";
 import { ViewClass } from "@frameworks/Framework";
 import { SprotoCreatePrivateRoom } from "../../../../types/protocol/lobby/c2s";
 
-/** 创房面板的局数页面值：7局沿用旧控制器 page id 2（名称为 10） */
-const NUMS_PAGE_7 = "10";
 const PLAY_NUM_7 = 7;
 const PLAY_NUM_UNLIMITED = 999;
 const DEFAULT_BULLET_COUNT = 5;
@@ -61,7 +59,7 @@ export class CompPrivateCreate extends FGUICompPrivateCreate {
         this.ctrl_playMode.selectedPage = modePage;
 
         const playNum = Number(rule.playNum);
-        const numsPage = playNum === 5 ? "5" : playNum === PLAY_NUM_7 ? NUMS_PAGE_7 : playNum === PLAY_NUM_UNLIMITED ? "999" : "3";
+        const numsPage = (playNum === 3 || playNum === 5 || playNum === PLAY_NUM_7 || playNum === PLAY_NUM_UNLIMITED) ? `${playNum}` : "3";
         this.ctrl_nums.selectedPage = numsPage;
 
         let playerCnt = Number(rule.playerCnt);
@@ -111,7 +109,7 @@ export class CompPrivateCreate extends FGUICompPrivateCreate {
     }
 
     onBtnJu7(): void {
-        this.ctrl_nums.selectedPage = NUMS_PAGE_7;
+        this.ctrl_nums.selectedPage = "7";
     }
 
     onBtnJu0(): void {
@@ -193,9 +191,6 @@ export class CompPrivateCreate extends FGUICompPrivateCreate {
 
         const numsPage = this.ctrl_nums.selectedPage;
         let playNum = Number(numsPage);
-        if (numsPage === NUMS_PAGE_7) {
-            playNum = PLAY_NUM_7;
-        }
         if (playNum !== 3 && playNum !== 5 && playNum !== PLAY_NUM_7 && playNum !== PLAY_NUM_UNLIMITED) {
             playNum = 3;
         }
