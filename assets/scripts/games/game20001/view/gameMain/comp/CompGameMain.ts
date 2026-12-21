@@ -19,8 +19,10 @@ import { createTransport, isWeChatMiniGame } from "@frameworks/net/TransportFact
 import { TransportConfig } from "@frameworks/net/ITransport";
 import "./CompGameMap";
 import "./CompCtrl";
+import "./CompStepWaitting";
 import { CompGameMap } from "./CompGameMap";
 import { CompCtrl } from "./CompCtrl";
+import { CompStepWaitting } from "./CompStepWaitting";
 import { BTN_FIRE } from "@game20001/battle/BulletSystem";
 import { GameSocketManager } from "@frameworks/GameSocketManager";
 import { GamePrivateRoom } from "@modules/GamePrivateRoom";
@@ -85,6 +87,8 @@ const ROLLBACK_PREDICTION_DEFAULT = true;
 const SNAPSHOT_APPLY_EVERY = 1;
 /** 服务端 ROOM_END_FLAG.GAME_END：正常结束（结算页已展示，不额外处理） */
 const ROOM_END_FLAG_GAME_END = 1;
+/** 服务端 PLAYER_STATUS.READY */
+const PLAYER_STATUS_READY = 5;
 /** 偏差日志最小间隔（毫秒），避免刷屏 */
 const DRIFT_LOG_INTERVAL_MS = 1000;
 /** 偏差日志阈值：位置/子弹超过这么多像素、朝向超过这么多弧度才打印 */
@@ -103,6 +107,8 @@ export class CompGameMain extends FGUICompGameMain {
     private _map: CompGameMap | null = null;
     /** 操作 */
     private _ctrl: CompCtrl | null = null;
+    /** 等待阶段界面 */
+    private _waiting: CompStepWaitting | null = null;
     /** 已应用的最新服务器帧（防止重包/乱序重复推进） */
     private _lastFrame = -1;
     /** 本地坦克的“已确认”状态：服务器帧推进出来的权威状态 */
@@ -135,8 +141,16 @@ export class CompGameMain extends FGUICompGameMain {
         DataCenter.instance.resetGamePrivateState();
         this._map = (this.UI_COMP_GAME_MAP as unknown as CompGameMap) || null;
         this._ctrl = (this.UI_COMP_CTRL as unknown as CompCtrl) || null;
+        this._waiting = (this.UI_COMP_WAITTING as unknown as CompStepWaitting) || null;
         if (!this._map || !this._ctrl) {
             Logger.error("CompGameMain: 战场或操作组件未注册子类");
+        }
+        if (!this._waiting) {
+            Logger.error("CompGameMain: 等待组件未注册子类");
+        } else {
+            this._waiting.setChangeTeamHandler((team: number) => {
+                void this.requestChangeTeam(team);
+            });
         }
         // 房间结束（只剩一队/超时）由服务端通过 wss 控制通道推送
         GameSocketManager.instance.addServerListen(SprotoRoomEnd, (data: any) => this.onRoomEnd(data));
@@ -159,6 +173,8 @@ export class CompGameMain extends FGUICompGameMain {
         GameSocketManager.instance.addServerListen(SprotoVoteDisbandStart, (data: any) => this.onVoteDisbandStart(data));
         GameSocketManager.instance.addServerListen(SprotoVoteDisbandUpdate, (data: any) => this.onVoteDisbandUpdate(data));
         GameSocketManager.instance.addServerListen(SprotoVoteDisbandResult, (data: any) => this.onVoteDisbandResult(data));
+        this.ctrl_gamestep.selectedIndex = 0;
+        this.refreshWaitingUI();
         this.updateRttDisplay(0);
         this.requestEndpoints();
     }
@@ -194,18 +210,21 @@ export class CompGameMain extends FGUICompGameMain {
         const infos = (data && data.infos) || [];
         DataCenter.instance.gamePlayerInfos = infos;
         this._map?.applyPlayerInfos(infos);
+        this.refreshWaitingUI();
         Logger.log("CompGameMain: 收到玩家信息 count=", infos.length, infos.map((i) => `seat${i.seat}:${i.nickname}`).join(" "));
     }
 
     /** 私人房：房间信息 */
     private onRoomInfo(data: RoominfoRequest): void {
         DataCenter.instance.gameRoomInfo = data || null;
+        this.refreshWaitingUI();
         Logger.log("CompGameMain: 房间信息", data && data.roomid, "status=", data && data.roomStatus, "players=", data && data.nowPlayerNum, "/", data && data.playerNum, "round=", data && data.playedCnt, "/", data && data.playNum);
     }
 
     /** 私人房：局数信息 */
     private onPrivateInfo(data: PrivateinfoRequest): void {
         DataCenter.instance.gamePrivateInfo = data || null;
+        this.refreshWaitingUI();
         Logger.log("CompGameMain: 私人房局数", data && data.nowCnt, "/", data && data.maxCnt);
     }
 
@@ -219,16 +238,19 @@ export class CompGameMain extends FGUICompGameMain {
                 info.team = seatInfo.team;
             }
         }
+        this.refreshWaitingUI();
         Logger.log("CompGameMain: 队伍信息 teamCount=", data && data.teamCount, JSON.stringify((data && data.seats) || []));
     }
 
     /** 私人房：玩家进入 */
     private onPlayerEnter(data: PlayerenterRequest): void {
+        this.refreshWaitingUI();
         Logger.log("CompGameMain: 玩家进入", data && data.userid, "seat=", data && data.seat);
     }
 
     /** 私人房：玩家离开 */
     private onPlayerLeave(data: PlayerleaveRequest): void {
+        this.refreshWaitingUI();
         Logger.log("CompGameMain: 玩家离开", data && data.userid, "seat=", data && data.seat);
     }
 
@@ -241,6 +263,7 @@ export class CompGameMain extends FGUICompGameMain {
                 }
             }
         }
+        this.refreshWaitingUI();
         Logger.log("CompGameMain: 玩家状态变化", data && data.userid, "status=", data && data.status);
     }
 
@@ -273,6 +296,7 @@ export class CompGameMain extends FGUICompGameMain {
      */
     private onReadyStatus(data: ReadystatusRequest): void {
         DataCenter.instance.gameReadyStatus = data || null;
+        this.refreshWaitingUI();
         const seats = (data && data.readySeats) || [];
         Logger.log(
             "CompGameMain: 等待准备状态",
@@ -294,6 +318,8 @@ export class CompGameMain extends FGUICompGameMain {
      */
     private onGameStart(data: GamestartRequest): void {
         this._gameStartReceived = true;
+        this.ctrl_gamestep.selectedIndex = 1;
+        this.updateWaitingButtons();
         this._battleResultShown = false;
         this._lastFrame = -1;
         this._lastSnapshotFrame = -1;
@@ -334,6 +360,8 @@ export class CompGameMain extends FGUICompGameMain {
         if (hasMoreRounds) {
             // 私人房多局：本局打完回到局间，等待下一局 gameStart 重新连接帧同步
             this._gameStartReceived = false;
+            this.ctrl_gamestep.selectedIndex = 0;
+            this.refreshWaitingUI();
             Logger.log("CompGameMain: 私人房本局结束，等待下一局", privateInfo && privateInfo.nowCnt, "/", privateInfo && privateInfo.maxCnt);
             return;
         }
@@ -701,6 +729,87 @@ export class CompGameMain extends FGUICompGameMain {
             return Math.floor(value);
         }
         return SNAPSHOT_APPLY_EVERY;
+    }
+
+    // ------------------------------------------------------- 等待界面
+
+    /** 当前是否私人房：有 roomInfo 或 shortRoomid>0（匹配房 shortRoomid=0） */
+    private isPrivateRoom(): boolean {
+        const dc = DataCenter.instance;
+        return !!dc.gameRoomInfo || (dc.shortRoomid || 0) > 0;
+    }
+
+    /** 同步房间模式控制器：0 匹配房 / 1 私人房 */
+    private syncRoomMode(): void {
+        const roomMode = this.isPrivateRoom() ? 1 : 0;
+        if (this.ctrl_roommode && this.ctrl_roommode.selectedIndex !== roomMode) {
+            this.ctrl_roommode.selectedIndex = roomMode;
+        }
+    }
+
+    /** 刷新等待页面与准备/开始按钮 */
+    private refreshWaitingUI(): void {
+        this.syncRoomMode();
+        this._waiting && this._waiting.refresh();
+        this.updateWaitingButtons();
+    }
+
+    /** 找到自己所在座位 */
+    private findSelfSeat(): number | null {
+        const dc = DataCenter.instance;
+        for (const [seat, info] of dc.gamePlayerInfos) {
+            if (info && info.userid === dc.userid) {
+                return seat;
+            }
+        }
+        return null;
+    }
+
+    /** 自己是否已准备 */
+    private isSelfReady(): boolean {
+        const dc = DataCenter.instance;
+        const seat = this.findSelfSeat();
+        if (seat == null) {
+            return false;
+        }
+        const readySeats = (dc.gameReadyStatus && dc.gameReadyStatus.readySeats) || [];
+        if (readySeats.indexOf(seat) >= 0) {
+            return true;
+        }
+        const info = dc.gamePlayerInfos.get(seat);
+        return !!info && info.status === PLAYER_STATUS_READY;
+    }
+
+    /** 等待阶段按钮：房主显示开始游戏，其他玩家显示准备/取消准备 */
+    private updateWaitingButtons(): void {
+        const dc = DataCenter.instance;
+        const privateRoom = this.isPrivateRoom();
+        const roomInfo = dc.gameRoomInfo;
+        const waiting = this.ctrl_gamestep.selectedIndex === 0;
+        const owner = !!roomInfo && roomInfo.owner === dc.userid;
+
+        const showReady = privateRoom && waiting && !!roomInfo && !owner;
+        const showStart = privateRoom && waiting && !!roomInfo && owner;
+        this.UI_BTN_READY.visible = showReady;
+        this.UI_BTN_START.visible = showStart;
+        if (showReady) {
+            const btn: any = this.UI_BTN_READY;
+            if (btn) {
+                btn.title = this.isSelfReady() ? "取消准备" : "准备";
+            }
+        }
+    }
+
+    /** 准备/取消准备按钮 */
+    onBtnReady(): void {
+        Logger.log("CompGameMain onBtnReady");
+        void this.requestGameReady(this.isSelfReady() ? 0 : 1);
+    }
+
+    /** 房主开始游戏按钮 */
+    onBtnStart(): void {
+        Logger.log("CompGameMain onBtnStart");
+        void this.requestOwnerStartGame();
     }
 
     // ------------------------------------------------------ 私人房交互
