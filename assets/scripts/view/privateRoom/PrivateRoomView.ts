@@ -17,25 +17,5 @@ import "./comp/CompPrivateRoomMain";
  * @category 私密房间视图
  */
 @ViewClass()
-export class PrivateRoomView extends FGUIPrivateRoomView {
-    /**
-     * @description 显示私密房间视图
-     * @param data 视图数据
-     */
-    show(data?: any) {
-        const main = this.UI_COMP_MAIN;
-        if (!main) {
-            return;
-        }
-        main.UI_COMP_CREATE && main.UI_COMP_CREATE.show(data);
-        main.UI_COMP_JOIN && main.UI_COMP_JOIN.show(data);
-    }
-
-    /**
-     * @description 关闭按钮点击事件
-     */
-    onBtnClose(): void {
-        PrivateRoomView.hideView();
-    }
-}
+export class PrivateRoomView extends FGUIPrivateRoomView {}
 fgui.UIObjectFactory.setExtension(PrivateRoomView.URL, PrivateRoomView);

@@ -5,9 +5,9 @@
  */
 
 import FGUICompPrivateRoomMain from "@fgui/privateRoom/FGUICompPrivateRoomMain";
-import FGUIPrivateRoomView from "@fgui/privateRoom/FGUIPrivateRoomView";
 import * as fgui from "fairygui-cc";
 import { ViewClass } from "@frameworks/Framework";
+import { PrivateRoomView } from "../PrivateRoomView";
 
 /**
  * @class CompPrivateRoomMain
@@ -18,7 +18,7 @@ import { ViewClass } from "@frameworks/Framework";
 export class CompPrivateRoomMain extends FGUICompPrivateRoomMain {
     /** 关闭整个私密房间视图 */
     onBtnClose(): void {
-        FGUIPrivateRoomView.hideView();
+        PrivateRoomView.hideView();
     }
 }
 fgui.UIObjectFactory.setExtension(CompPrivateRoomMain.URL, CompPrivateRoomMain);
