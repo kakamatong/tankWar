@@ -25,6 +25,8 @@ export interface SeatResult {
     friendlyHits: number;
     score: number;
     rank: number;
+    totalScore: number;
+    scoreDelta: number;
 }
 
 /** TeamResult 结构体定义 */
