@@ -13,7 +13,7 @@ import { FGUI_PACKAGE } from "@datacenter/PackageConfig";
 
 /**
  * @class LobbyView
- * @description 大厅视图，游戏主界面
+ * @description 大厅视图，游戏主界面，主要逻辑在compLobbyMain里面
  * @category 大厅视图
  */
 @PackageLoad([FGUI_PACKAGE.COMMON, FGUI_PACKAGE.PROPS, FGUI_PACKAGE.LOBBY_BG])
