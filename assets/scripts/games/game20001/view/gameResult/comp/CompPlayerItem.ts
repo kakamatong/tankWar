@@ -11,7 +11,7 @@ import * as fgui from "fairygui-cc";
 import { ViewClass } from "@frameworks/Framework";
 import { DataCenter } from "@datacenter/Datacenter";
 import { TruncateString } from "@frameworks/utils/Utils";
-import { PlayerBigResult } from "../../../../../../types/protocol/game20001/s2c";
+import { TotalResultPlayer } from "../../../../../../types/protocol/game20001/s2c";
 
 /**
  * @class CompPlayerItem
@@ -25,7 +25,7 @@ export class CompPlayerItem extends FGUICompPlayerItem {
      * @description 渲染单个玩家的大结算数据
      * @param data 玩家大结算数据
      */
-    public setData(data: PlayerBigResult): void {
+    public setData(data: TotalResultPlayer): void {
         if (!data) {
             return;
         }

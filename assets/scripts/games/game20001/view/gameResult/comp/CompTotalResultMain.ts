@@ -8,7 +8,7 @@ import FGUICompTotalResultMain from "@fgui/game20001Result/FGUICompTotalResultMa
 import * as fgui from "fairygui-cc";
 import { ChangeScene, ViewClass } from "@frameworks/Framework";
 import { Logger } from "@frameworks/utils/Utils";
-import { BigresultRequest, PlayerBigResult, TeamBigResult } from "../../../../../../types/protocol/game20001/s2c";
+import { TotalresultRequest, TotalResultPlayer, TotalResultTeam } from "../../../../../../types/protocol/game20001/s2c";
 import { TotalResultView } from "../TotalResultView";
 import { CompPlayerItem } from "./CompPlayerItem";
 import { CompTeamInfo } from "./CompTeamInfo";
@@ -21,8 +21,8 @@ import { CompWinTeam } from "./CompWinTeam";
  */
 @ViewClass()
 export class CompTotalResultMain extends FGUICompTotalResultMain {
-    private _teamResults: TeamBigResult[] = [];
-    private _players: PlayerBigResult[] = [];
+    private _teamResults: TotalResultTeam[] = [];
+    private _players: TotalResultPlayer[] = [];
     private _winTeam = -1;
 
     protected onConstruct(): void {
@@ -37,7 +37,7 @@ export class CompTotalResultMain extends FGUICompTotalResultMain {
      * @param data 大结算数据
      */
     show(data?: any): void {
-        const result = (data || {}) as BigresultRequest;
+        const result = (data || {}) as TotalresultRequest;
         this._winTeam = Number(result.winTeam ?? -1);
         this._teamResults = (Array.isArray(result.teamResults) ? result.teamResults : [])
             .slice()

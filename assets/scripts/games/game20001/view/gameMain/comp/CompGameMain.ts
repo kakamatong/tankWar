@@ -41,7 +41,6 @@ import {
     SprotoPrivateInfo,
     SprotoTeamInfo,
     SprotoTotalResult,
-    SprotoBigResult,
     SprotoVoteDisbandStart,
     SprotoVoteDisbandUpdate,
     SprotoVoteDisbandResult,
@@ -53,7 +52,6 @@ import {
     PrivateinfoRequest,
     TeaminfoRequest,
     TotalresultRequest,
-    BigresultRequest,
     PlayerstatusupdateRequest,
     PlayerenterRequest,
     PlayerleaveRequest,
@@ -182,7 +180,6 @@ export class CompGameMain extends FGUICompGameMain {
         GameSocketManager.instance.addServerListen(SprotoPrivateInfo, (data: any) => this.onPrivateInfo(data));
         GameSocketManager.instance.addServerListen(SprotoTeamInfo, (data: any) => this.onTeamInfo(data));
         GameSocketManager.instance.addServerListen(SprotoTotalResult, (data: any) => this.onTotalResult(data));
-        GameSocketManager.instance.addServerListen(SprotoBigResult, (data: any) => this.onBigResult(data));
         GameSocketManager.instance.addServerListen(SprotoVoteDisbandStart, (data: any) => this.onVoteDisbandStart(data));
         GameSocketManager.instance.addServerListen(SprotoVoteDisbandUpdate, (data: any) => this.onVoteDisbandUpdate(data));
         GameSocketManager.instance.addServerListen(SprotoVoteDisbandResult, (data: any) => this.onVoteDisbandResult(data));
@@ -293,15 +290,10 @@ export class CompGameMain extends FGUICompGameMain {
         Logger.log("CompGameMain: 玩家状态变化", data && data.userid, "status=", data && data.status);
     }
 
-    /** 私人房：总结算（总小局胜负/总击毁/总误伤） */
+    /** 私人房：大结算（统一玩家列表/每队总胜场/最终获胜队伍） */
     private onTotalResult(data: TotalresultRequest): void {
         DataCenter.instance.gameTotalResult = data || null;
-        Logger.log("CompGameMain: 私人房总结算", stringifySafe(data || {}));
-    }
-
-    /** 私人房：大结算（统一玩家列表/每队总胜场/最终获胜队伍） */
-    private onBigResult(data: BigresultRequest): void {
-        Logger.log("CompGameMain: 大结算", stringifySafe(data || {}));
+        Logger.log("CompGameMain: 私人房大结算", stringifySafe(data || {}));
         this._battleResultShown = true;
         ResultView.hideView();
         TotalResultView.showView(data || {});
@@ -497,7 +489,6 @@ export class CompGameMain extends FGUICompGameMain {
         GameSocketManager.instance.removeServerListen(SprotoPrivateInfo);
         GameSocketManager.instance.removeServerListen(SprotoTeamInfo);
         GameSocketManager.instance.removeServerListen(SprotoTotalResult);
-        GameSocketManager.instance.removeServerListen(SprotoBigResult);
         GameSocketManager.instance.removeServerListen(SprotoVoteDisbandStart);
         GameSocketManager.instance.removeServerListen(SprotoVoteDisbandUpdate);
         GameSocketManager.instance.removeServerListen(SprotoVoteDisbandResult);

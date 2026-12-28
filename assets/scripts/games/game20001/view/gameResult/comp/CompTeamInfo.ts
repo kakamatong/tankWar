@@ -7,7 +7,7 @@
 import FGUICompTeamInfo from "@fgui/game20001Result/FGUICompTeamInfo";
 import * as fgui from "fairygui-cc";
 import { ViewClass } from "@frameworks/Framework";
-import { TeamBigResult } from "../../../../../../types/protocol/game20001/s2c";
+import { TotalResultTeam } from "../../../../../../types/protocol/game20001/s2c";
 
 /**
  * @class CompTeamInfo
@@ -22,7 +22,7 @@ export class CompTeamInfo extends FGUICompTeamInfo {
      * @param data 队伍大结算数据
      * @param isWin 是否最终获胜队伍
      */
-    public setData(data: TeamBigResult, isWin: boolean): void {
+    public setData(data: TotalResultTeam, isWin: boolean): void {
         if (!data) {
             return;
         }

@@ -22,7 +22,7 @@ export class TotalResultView extends FGUITotalResultView {
     /**
      * @method show
      * @description 显示大结算视图
-     * @param data 服务端 bigResult 数据
+     * @param data 服务端 totalResult 大结算数据
      */
     show(data?: any): void {
         const main = this.UI_COMP_MAIN as unknown as CompTotalResultMain;
