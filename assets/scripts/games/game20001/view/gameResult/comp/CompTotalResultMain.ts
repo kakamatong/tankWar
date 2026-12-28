@@ -9,6 +9,7 @@ import * as fgui from "fairygui-cc";
 import { ChangeScene, ViewClass } from "@frameworks/Framework";
 import { Logger } from "@frameworks/utils/Utils";
 import { TotalresultRequest, TotalResultPlayer, TotalResultTeam } from "../../../../../../types/protocol/game20001/s2c";
+import { ResultView } from "../ResultView";
 import { TotalResultView } from "../TotalResultView";
 import { CompPlayerItem } from "./CompPlayerItem";
 import { CompTeamInfo } from "./CompTeamInfo";
@@ -98,6 +99,7 @@ export class CompTotalResultMain extends FGUICompTotalResultMain {
      * @description 返回大厅
      */
     onBtnBack(): void {
+        ResultView.hideView();
         TotalResultView.hideView();
         ChangeScene("LobbyScene");
     }

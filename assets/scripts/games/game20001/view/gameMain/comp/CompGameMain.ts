@@ -309,7 +309,7 @@ export class CompGameMain extends FGUICompGameMain {
                 clearTimeout(this._battleResultTimer);
                 this._battleResultTimer = null;
             }
-            ResultView.hideView();
+            // 两个面板叠加显示：大结算盖在小结算上面，不再隐藏小结算
             TotalResultView.showView(data || {});
         }, 500);
     }
