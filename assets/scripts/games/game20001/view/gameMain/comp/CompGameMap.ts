@@ -24,6 +24,7 @@ import { WallMap, crc16 } from "@game20001/map/WallMap";
 import { FrameEntry, GameParams, GameSnapshot } from "@game20001/net/FrameProtocol";
 import { CompTank } from "./CompTank";
 import { CompPlayer } from "./CompPlayer";
+import { CompTankDeadMark } from "./CompTankDeadMark";
 import { moveWithCollision, obbOverlap, tankBlocked, tryRotate } from "@game20001/map/WallCollision";
 import { BulletParams, BulletState, BulletSystem, BULLET_MAX_BOUNCES, CombatTank, FrameInput } from "@game20001/battle/BulletSystem";
 import type { PlayerInfo } from "../../../../../../types/protocol/game20001/s2c";
@@ -92,6 +93,8 @@ export class CompGameMap extends FGUICompGameMap {
     private _playerInfos = new Map<number, PlayerInfo>();
     /** 名牌显示对象：seat -> CompPlayer（与坦克平级，不随坦克旋转） */
     private _playerViews = new Map<number, CompPlayer>();
+    /** 阵亡标记显示对象：seat -> CompTankDeadMark（与坦克平级，不随坦克旋转） */
+    private _deadMarkViews = new Map<number, CompTankDeadMark>();
 
     /** 玩法参数：默认值与服务端 config.GAME_PARAMS 一致，收到下发后覆盖 */
     private _moveSpeed = MAX_SPEED;
@@ -108,7 +111,6 @@ export class CompGameMap extends FGUICompGameMap {
     private _friendlyFire = true;
     /** 是否已经应用过出生点（防止 GAME_CONFIG 晚到把已扣的血量重置） */
     private _spawned = false;
-
 
     /** 地图墙壁组件（FGUI 里的 UI_COMP_MAP，类型是 CompCubeMap） */
     public get cubeMap(): CompCubeMap | null {
@@ -191,6 +193,7 @@ export class CompGameMap extends FGUICompGameMap {
             entry.view.setPose(entry.state.x, entry.state.y, entry.state.heading);
             entry.view.setTeam(this.getTeam(seat));
             entry.view.visible = entry.state.alive;
+            this.syncDeadMark(seat, entry.state);
         }
         this.syncTankSkins();
         this.syncPlayerInfos();
@@ -201,13 +204,22 @@ export class CompGameMap extends FGUICompGameMap {
 
         // 出生点在墙里会直接被卡死，先提示（地图数据换掉后可能发生）
         const wallMap = this.cubeMap ? this.cubeMap.map : null;
-        if (wallMap && tankBlocked(wallMap, this._self.x, this._self.y, this._self.heading,
-            this._selfView.halfWidth, this._selfView.halfHeight)) {
+        if (
+            wallMap &&
+            tankBlocked(wallMap, this._self.x, this._self.y, this._self.heading, this._selfView.halfWidth, this._selfView.halfHeight)
+        ) {
             Logger.warn("CompGameMap: 本地坦克出生点与墙重叠", this._self.x, this._self.y);
         }
 
-        Logger.log("CompGameMap: 坦克创建完成 count=", 1 + this._others.size,
-            "self=", this._self.x, this._self.y, "heading=", this._self.heading);
+        Logger.log(
+            "CompGameMap: 坦克创建完成 count=",
+            1 + this._others.size,
+            "self=",
+            this._self.x,
+            this._self.y,
+            "heading=",
+            this._self.heading
+        );
     }
 
     /**
@@ -246,10 +258,7 @@ export class CompGameMap extends FGUICompGameMap {
             view.setPlayer(info);
         });
         // 名牌统一压到最上层，避免被后创建的坦克盖住
-        for (const view of this._playerViews.values()) {
-            view.removeFromParent();
-            this.addChild(view);
-        }
+        this.bringPlayerViewsToFront();
         this.syncPlayerPositions();
     }
 
@@ -274,7 +283,39 @@ export class CompGameMap extends FGUICompGameMap {
 
     private applyPlayerPose(view: CompPlayer, seat: number, state: TankState): void {
         view.setPosition(state.x, state.y + NAME_PLATE_OFFSET_Y);
-        view.visible = state.alive && (seat !== this._selfSeat || this._spawned);
+        // 坦克被摧毁后保留昵称显示，只隐藏坦克本体并显示阵亡标记
+        view.visible = seat !== this._selfSeat || this._spawned;
+    }
+
+    /** 把名牌重新压到最上层，避免被后创建的坦克/阵亡标记盖住 */
+    private bringPlayerViewsToFront(): void {
+        for (const view of this._playerViews.values()) {
+            view.removeFromParent();
+            this.addChild(view);
+        }
+    }
+
+    /**
+     * 同步指定座位的阵亡标记：死亡时在坦克最后位置显示，重生/存活时隐藏
+     * @param seat 座位号
+     * @param state 坦克状态
+     */
+    private syncDeadMark(seat: number, state: TankState): void {
+        let mark = this._deadMarkViews.get(seat) || null;
+        if (state.alive) {
+            if (mark) {
+                mark.visible = false;
+            }
+            return;
+        }
+        if (!mark) {
+            mark = new CompTankDeadMark();
+            this._deadMarkViews.set(seat, mark);
+            this.addChild(mark);
+            this.bringPlayerViewsToFront();
+        }
+        mark.setPose(state.x, state.y);
+        mark.visible = true;
     }
 
     private getSeatState(seat: number): TankState | null {
@@ -411,7 +452,7 @@ export class CompGameMap extends FGUICompGameMap {
             state.moving = false;
             return;
         }
-        const angle = angle8 / 255 * Math.PI * 2 - Math.PI;
+        const angle = (angle8 / 255) * Math.PI * 2 - Math.PI;
         const throttle = ratio8 / 255;
         const gear = (buttons & BTN_REVERSE) !== 0 ? -1 : 1;
         this.simulate(state, seat, angle, throttle, gear, dt);
@@ -461,13 +502,24 @@ export class CompGameMap extends FGUICompGameMap {
                 this._others.delete(seat);
             }
         }
+        for (const [seat, mark] of Array.from(this._deadMarkViews)) {
+            if (!keep.has(seat)) {
+                mark.removeFromParent();
+                this._deadMarkViews.delete(seat);
+            }
+        }
         this._spawned = true;
         this.resetTanksHealth();
         this.resetCombat();
         this.createTankViews();
         this.syncTankSkins();
-        Logger.log("CompGameMap: 出生点 count=", spawns.length, "selfSeat=", selfSeat,
-            spawns.map((s) => `seat${s.seat}=(${s.row},${s.col})`).join(" "));
+        Logger.log(
+            "CompGameMap: 出生点 count=",
+            spawns.length,
+            "selfSeat=",
+            selfSeat,
+            spawns.map((s) => `seat${s.seat}=(${s.row},${s.col})`).join(" ")
+        );
     }
 
     // ------------------------------------------------------------ 战斗
@@ -484,13 +536,15 @@ export class CompGameMap extends FGUICompGameMap {
         if (this._selfView) {
             this._selfView.visible = true;
         }
-        for (const entry of this._others.values()) {
+        this.syncDeadMark(this._selfSeat, this._self);
+        for (const [seat, entry] of this._others) {
             entry.state.hp = this._tankHp;
             entry.state.alive = true;
             entry.state.moving = false;
             if (entry.view) {
                 entry.view.visible = true;
             }
+            this.syncDeadMark(seat, entry.state);
         }
         this.syncPlayerPositions();
         Logger.log("CompGameMap: 血量重置 hp=", this._tankHp, "tanks=", 1 + this._others.size);
@@ -540,6 +594,7 @@ export class CompGameMap extends FGUICompGameMap {
                 view.visible = state.alive;
                 view.setTeam(tank.team);
             }
+            this.syncDeadMark(tank.seat, state);
         }
 
         const bullets: BulletState[] = snapshot.bullets.map((bullet) => ({
@@ -570,10 +625,12 @@ export class CompGameMap extends FGUICompGameMap {
 
     /** 把偏差数据格式化成一行日志 */
     private static formatDrift(d: SnapshotDrift, localBullets: number, snapBullets: number): string {
-        return `pos=${d.pos.toFixed(2)}px heading=${d.heading.toFixed(4)}rad`
-            + ` bullet=${d.bullet.toFixed(2)}px`
-            + ` count(local=${localBullets},snap=${snapBullets},missing=${d.missing},extra=${d.extra})`
-            + d.flags;
+        return (
+            `pos=${d.pos.toFixed(2)}px heading=${d.heading.toFixed(4)}rad` +
+            ` bullet=${d.bullet.toFixed(2)}px` +
+            ` count(local=${localBullets},snap=${snapBullets},missing=${d.missing},extra=${d.extra})` +
+            d.flags
+        );
     }
 
     /**
@@ -688,10 +745,11 @@ export class CompGameMap extends FGUICompGameMap {
         if (state.hp <= 0) {
             state.alive = false;
             state.moving = false;
-            // 死亡后直接消失；房间状态保持不变，不做结算
+            // 坦克本体消失，显示阵亡标记；昵称保留，不参与碰撞
             if (view) {
                 view.visible = false;
             }
+            this.syncDeadMark(seat, state);
             Logger.log("CompGameMap: seat", seat, "被击毁");
         }
         this.syncTank(view, state);
@@ -744,7 +802,7 @@ export class CompGameMap extends FGUICompGameMap {
                 this._bulletViews.set(bullet.id, view);
             }
             view.setPosition(Math.round(bullet.x), Math.round(bullet.y));
-            view.rotation = Math.atan2(bullet.dy, bullet.dx) * 180 / Math.PI;
+            view.rotation = (Math.atan2(bullet.dy, bullet.dx) * 180) / Math.PI;
         }
 
         for (const [id, view] of this._bulletViews) {
@@ -778,8 +836,14 @@ export class CompGameMap extends FGUICompGameMap {
 
     /** 蹭位方向：八方向单位向量 */
     private static readonly NUDGE_DIRS: Array<[number, number]> = [
-        [1, 0], [-1, 0], [0, 1], [0, -1],
-        [0.7071, 0.7071], [0.7071, -0.7071], [-0.7071, 0.7071], [-0.7071, -0.7071],
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+        [0.7071, 0.7071],
+        [0.7071, -0.7071],
+        [-0.7071, 0.7071],
+        [-0.7071, -0.7071],
     ];
 
     /**
@@ -789,9 +853,14 @@ export class CompGameMap extends FGUICompGameMap {
      */
     private findPoseClearOfTank(
         wallMap: WallMap | null,
-        cx: number, cy: number, heading: number,
-        otherCx: number, otherCy: number, otherHeading: number,
-        halfW: number, halfH: number,
+        cx: number,
+        cy: number,
+        heading: number,
+        otherCx: number,
+        otherCy: number,
+        otherHeading: number,
+        halfW: number,
+        halfH: number
     ): { x: number; y: number } | null {
         for (let dist = 2; dist <= 12; dist += 2) {
             for (const [dx, dy] of CompGameMap.NUDGE_DIRS) {
@@ -800,8 +869,7 @@ export class CompGameMap extends FGUICompGameMap {
                 if (wallMap && tankBlocked(wallMap, nx, ny, heading, halfW, halfH)) {
                     continue;
                 }
-                if (!obbOverlap(nx, ny, heading, halfW, halfH,
-                    otherCx, otherCy, otherHeading, halfW, halfH)) {
+                if (!obbOverlap(nx, ny, heading, halfW, halfH, otherCx, otherCy, otherHeading, halfW, halfH)) {
                     return { x: nx, y: ny };
                 }
             }
@@ -877,10 +945,21 @@ export class CompGameMap extends FGUICompGameMap {
         const otherForRotate = this.firstOther(seat);
         const otherRotCx = otherForRotate ? otherForRotate.x + Math.cos(otherForRotate.heading) * pivotOffset : 0;
         const otherRotCy = otherForRotate ? otherForRotate.y + Math.sin(otherForRotate.heading) * pivotOffset : 0;
-        if (otherForRotate && obbOverlap(cx, cy, state.heading, halfW, halfH,
-            otherRotCx, otherRotCy, otherForRotate.heading, halfW, halfH)) {
-            const free = this.findPoseClearOfTank(wallMap, cx, cy, state.heading,
-                otherRotCx, otherRotCy, otherForRotate.heading, halfW, halfH);
+        if (
+            otherForRotate &&
+            obbOverlap(cx, cy, state.heading, halfW, halfH, otherRotCx, otherRotCy, otherForRotate.heading, halfW, halfH)
+        ) {
+            const free = this.findPoseClearOfTank(
+                wallMap,
+                cx,
+                cy,
+                state.heading,
+                otherRotCx,
+                otherRotCy,
+                otherForRotate.heading,
+                halfW,
+                halfH
+            );
             if (free) {
                 cx = free.x;
                 cy = free.y;
@@ -895,9 +974,8 @@ export class CompGameMap extends FGUICompGameMap {
         state.x = cx - Math.cos(state.heading) * pivotOffset;
         state.y = cy - Math.sin(state.heading) * pivotOffset;
 
-        const speed = throttle > MOVE_THRESHOLD
-            ? this._moveSpeed * (throttle - MOVE_THRESHOLD) / (1 - MOVE_THRESHOLD) * (gear >= 0 ? 1 : -1)
-            : 0;
+        const speed =
+            throttle > MOVE_THRESHOLD ? ((this._moveSpeed * (throttle - MOVE_THRESHOLD)) / (1 - MOVE_THRESHOLD)) * (gear >= 0 ? 1 : -1) : 0;
         state.moving = speed !== 0;
 
         if (state.moving) {
@@ -914,8 +992,7 @@ export class CompGameMap extends FGUICompGameMap {
             const otherCx = other ? other.x + Math.cos(other.heading) * pivotOffset : 0;
             const otherCy = other ? other.y + Math.sin(other.heading) * pivotOffset : 0;
             const hitsTank = (px: number, py: number): boolean =>
-                !!other && obbOverlap(px, py, state.heading, halfW, halfH,
-                    otherCx, otherCy, other.heading, halfW, halfH);
+                !!other && obbOverlap(px, py, state.heading, halfW, halfH, otherCx, otherCy, other.heading, halfW, halfH);
 
             if (wallMap) {
                 const moved = moveWithCollision(wallMap, cx, cy, state.heading, dx, dy, halfW, halfH);
@@ -1029,16 +1106,14 @@ export class CompGameMap extends FGUICompGameMap {
             if (!t) {
                 continue;
             }
-            parts.push([
-                seat, q(t.x, 100), q(t.y, 100), q(t.heading, 1000),
-                t.hp, t.alive ? 1 : 0, this.getTeam(seat),
-            ].join(",") + ";");
+            parts.push([seat, q(t.x, 100), q(t.y, 100), q(t.heading, 1000), t.hp, t.alive ? 1 : 0, this.getTeam(seat)].join(",") + ";");
         }
         for (const b of this._bullets.bullets) {
-            parts.push([
-                b.id, b.ownerSeat, b.ownerTeam, q(b.x, 100), q(b.y, 100),
-                q(b.dx, 10000), q(b.dy, 10000), b.bounces, q(b.lifeMs, 1),
-            ].join(",") + ";");
+            parts.push(
+                [b.id, b.ownerSeat, b.ownerTeam, q(b.x, 100), q(b.y, 100), q(b.dx, 10000), q(b.dy, 10000), b.bounces, q(b.lifeMs, 1)].join(
+                    ","
+                ) + ";"
+            );
         }
         return parts.join("");
     }
