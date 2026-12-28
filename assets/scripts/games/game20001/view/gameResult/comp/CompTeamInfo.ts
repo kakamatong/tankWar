@@ -29,7 +29,7 @@ export class CompTeamInfo extends FGUICompTeamInfo {
         const team = Math.max(0, Math.min(5, Number(data.team) || 0));
         this.ctrl_flag.selectedIndex = team;
         this.ctrl_win.selectedIndex = isWin ? 1 : 0;
-        this.UI_TXT_WIN_CNT.text = String(data.winCnt ?? 0).padStart(2, "0");
+        this.UI_TXT_WIN_CNT.text = String(data.winCnt ?? 0);
     }
 }
 fgui.UIObjectFactory.setExtension(CompTeamInfo.URL, CompTeamInfo);
