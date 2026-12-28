@@ -36,6 +36,8 @@ export class CompResultMain extends FGUICompResultMain {
         const myTeam = this.findMyTeam(teams);
         const isWin = myTeam != null && myTeam === result.winTeam;
         this.ctrl_result.selectedIndex = isWin ? 0 : 1;
+        // 房间模式：0=匹配（返回大厅/再来一局），1=好友房（仅下一局）
+        this.ctrl_roommode.selectedIndex = this.isPrivateRoom() ? 1 : 0;
         this.UI_TXT_GAME_TIME.text = `对局时间：${this.formatTime(result.gameTime || 0)}`;
 
         // 胜方全部座位放 UI_COMP_WIN（红色胜利 sign），败方全部座位放 UI_COMP_LOSE（蓝色败北 sign）
@@ -133,15 +135,19 @@ export class CompResultMain extends FGUICompResultMain {
         (row.UI_COMP_HEAD as unknown as FGUICompHead).UI_COMP_HEAD_MASK.icon = headUrl;
     }
 
+    /** 当前是否好友房 */
+    private isPrivateRoom(): boolean {
+        const dc = DataCenter.instance;
+        return !!dc.gameRoomInfo || (dc.shortRoomid || 0) > 0;
+    }
+
     /**
      * @method hasMoreRounds
      * @description 当前是否好友房且还有未开始的下一局
      */
     private hasMoreRounds(): boolean {
-        const dc = DataCenter.instance;
-        const privateInfo = dc.gamePrivateInfo;
-        const isPrivateRoom = !!dc.gameRoomInfo || (dc.shortRoomid || 0) > 0;
-        return isPrivateRoom && !!privateInfo && (privateInfo.nowCnt || 0) < (privateInfo.maxCnt || 0);
+        const privateInfo = DataCenter.instance.gamePrivateInfo;
+        return this.isPrivateRoom() && !!privateInfo && (privateInfo.nowCnt || 0) < (privateInfo.maxCnt || 0);
     }
 
     /**
@@ -165,11 +171,11 @@ export class CompResultMain extends FGUICompResultMain {
 
     /**
      * @method onBtnAgain
-     * @description 再来一局：好友房局间关闭结算面板，返回等待界面准备下一局；其他情况暂回大厅
+     * @description 下一局/再来一局：好友房直接关闭结算面板；匹配房暂回大厅
      */
     onBtnAgain(): void {
-        if (this.hasMoreRounds()) {
-            Logger.log("CompResultMain: 好友房本局结算关闭，返回等待下一局");
+        if (this.isPrivateRoom()) {
+            Logger.log("CompResultMain: 好友房点击下一局，关闭结算面板");
             ResultView.hideView();
             return;
         }
