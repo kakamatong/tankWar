@@ -11,6 +11,7 @@ import FGUICompHead from "@fgui/common/FGUICompHead";
 import * as fgui from "fairygui-cc";
 import { ChangeScene, ViewClass } from "@frameworks/Framework";
 import { DataCenter } from "@datacenter/Datacenter";
+import { DEFAULT_HEADURL } from "@datacenter/InterfaceConfig";
 import { Logger, TruncateString } from "@frameworks/utils/Utils";
 import { GamePrivateRoom } from "@modules/GamePrivateRoom";
 import { BattleresultRequest, TeamResult, SeatResult } from "../../../../../../types/protocol/game20001/s2c";
@@ -128,10 +129,8 @@ export class CompResultMain extends FGUICompResultMain {
         row.UI_TXT_SCORE.text = scoreDelta > 0 ? `+${scoreDelta}` : `${scoreDelta}`;
         row.UI_TXT_RANK.text = `${seatData.rank ?? 0}`;
 
-        const headUrl = info?.headurl || (isSelf ? DataCenter.instance.headurl : "");
-        if (headUrl) {
-            (row.UI_COMP_HEAD as unknown as FGUICompHead).UI_COMP_HEAD_MASK.icon = headUrl;
-        }
+        const headUrl = info?.headurl || (isSelf ? DataCenter.instance.headurl : "") || DEFAULT_HEADURL;
+        (row.UI_COMP_HEAD as unknown as FGUICompHead).UI_COMP_HEAD_MASK.icon = headUrl;
     }
 
     /**
