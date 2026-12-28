@@ -10,6 +10,7 @@ import { Logger } from "@frameworks/utils/Utils";
 export default class FGUICompResultMain extends fgui.GComponent {
 
 	public ctrl_result:fgui.Controller;
+	public ctrl_roommode:fgui.Controller;
 	public UI_COMP_WIN:FGUICompInfo;
 	public UI_COMP_LOSE:FGUICompInfo;
 	public UI_BTN_BACK:fgui.GButton;
@@ -93,6 +94,7 @@ export default class FGUICompResultMain extends fgui.GComponent {
 
 	protected onConstruct():void {
 		this.ctrl_result = this.getControllerAt(0);
+		this.ctrl_roommode = this.getControllerAt(1);
 		this.UI_COMP_WIN = <FGUICompInfo>(this.getChildAt(2));
 		this.UI_COMP_LOSE = <FGUICompInfo>(this.getChildAt(3));
 		this.UI_BTN_BACK = <fgui.GButton>(this.getChildAt(5));
