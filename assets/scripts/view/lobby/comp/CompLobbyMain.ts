@@ -26,7 +26,7 @@ import { ConnectGameSvr } from "@modules/ConnectGameSvr";
 import { SprotoGameRoomReady } from "../../../../types/protocol/lobby/s2c";
 import { AdReward } from "@modules/AdReward";
 import { Logger } from "@frameworks/utils/Utils";
-import "@view/lobby/comp/CompLobbyLeft";
+import { CompLobbyLeft } from "@view/lobby/comp/CompLobbyLeft";
 
 /**
  * 大厅主界面组件
@@ -118,6 +118,7 @@ export class CompLobbyMain extends FGUICompLobbyMain {
      */
     allreadyLogin(): void {
         this.initRichs();
+        this.refreshRank();
     }
 
     /**
@@ -156,6 +157,16 @@ export class CompLobbyMain extends FGUICompLobbyMain {
         const options = MiniGameUtils.instance.getLaunchOptionsSync();
         void this.checkPrivateRoomid(options);
         void this.reqAdInfo();
+        this.refreshRank();
+    }
+
+    /**
+     * @method refreshRank
+     * @description 登录成功后刷新大厅左侧周排行榜
+     */
+    private refreshRank(): void {
+        const left = this.UI_COMP_LOBBY_LEFT as unknown as CompLobbyLeft;
+        left?.refreshRank();
     }
 
     /**

@@ -11,7 +11,7 @@ import { AddEventListener, RemoveEventListener } from "@frameworks/Framework";
 import { EVENT_NAMES } from "@datacenter/CommonConfig";
 import { DataCenter } from "@datacenter/Datacenter";
 import { Logger, TruncateString } from "@frameworks/utils/Utils";
-import "./CompRank";
+import { CompRank } from "./CompRank";
 
 /**
  * @class CompLobbyLeft
@@ -46,6 +46,15 @@ export class CompLobbyLeft extends FGUICompLobbyLeft {
     onUserInfo(data: any): void {
         Logger.log("userData", data);
         this.updateUserInfo();
+    }
+
+    /**
+     * @method refreshRank
+     * @description 刷新内嵌大厅周排行榜
+     */
+    public refreshRank(): void {
+        const rank = this.UI_COMP_RANK as unknown as CompRank;
+        rank?.refresh();
     }
 
     /**

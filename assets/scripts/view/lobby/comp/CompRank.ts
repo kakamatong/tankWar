@@ -23,7 +23,7 @@ export class CompRank extends FGUICompRank {
     protected onConstruct(): void {
         super.onConstruct();
         this.UI_LIST_RANK.itemRenderer = this.itemRenderer.bind(this);
-        void this.refresh();
+        // 数据由大厅登录成功（CompLobbyMain.onLoginSuccess）或已登录时（allreadyLogin）触发刷新
     }
 
     /** 拉取并刷新周排行榜 */
