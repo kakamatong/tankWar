@@ -27,6 +27,8 @@
     <component id="sz0wq" name="CompWaittingHead.xml" path="/comp/"/>
     <component id="sz0wr" name="CompWaittingPlayer1.xml" path="/comp/"/>
     <component id="sz0ws" name="CompWaittingPlayer2.xml" path="/comp/"/>
+    <component id="muevt" name="CompTankDeadMark.xml" path="/comp/" exported="true"/>
+    <image id="muevu" name="deadTank.png" path="/imgs/"/>
   </resources>
   <publish name="" genCode="true"/>
 </packageDescription>
