@@ -60,6 +60,28 @@ export interface VoteInfo {
     vote: number;
 }
 
+/** 大结算：好友房整轮结算面板（统一玩家列表 + 每队总胜场 + 最终获胜队伍） */
+export interface PlayerBigResult {
+    seat: number;
+    userid: number;
+    team: number;
+    nickname: string;
+    headurl: string;
+    win: number;
+    lose: number;
+    draw: number;
+    enemyKills: number;
+    friendlyHits: number;
+    score: number;
+    rank: number;
+}
+
+/** TeamBigResult 结构体定义 */
+export interface TeamBigResult {
+    team: number;
+    winCnt: number;
+}
+
 /** 房间结束：code 见 config.ROOM_END_FLAG（1 正常结束，2/3 超时，4 等待阶段超时） - 请求参数 */
 export interface RoomendRequest {
     code: number;
@@ -181,6 +203,15 @@ export interface VotedisbandresultRequest {
     votes: VoteInfo[];
 }
 
+/** bigResult 协议请求参数 - 请求参数 */
+export interface BigresultRequest {
+    winTeam: number;
+    playCnt: number;
+    maxCnt: number;
+    teamResults: TeamBigResult[];
+    players: PlayerBigResult[];
+}
+
 export namespace SprotoPong {
     export const Name = "pong";
     export type Request = undefined;  // pong 协议没有请求参数
@@ -275,4 +306,10 @@ export namespace SprotoVoteDisbandResult {
     export const Name = "voteDisbandResult";
     export type Request = VotedisbandresultRequest;
     export type Response = undefined;  // voteDisbandResult 协议没有响应参数
+}
+
+export namespace SprotoBigResult {
+    export const Name = "bigResult";
+    export type Request = BigresultRequest;
+    export type Response = undefined;  // bigResult 协议没有响应参数
 }
