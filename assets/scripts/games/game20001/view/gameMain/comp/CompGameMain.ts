@@ -137,10 +137,10 @@ export class CompGameMain extends FGUICompGameMain {
     private _roomEnded = false;
     /** 是否已收到并展示结算数据（此时 roomEnd 不再强制切回大厅） */
     private _battleResultShown = false;
-    /** 小局结算面板延迟显示定时器 */
-    private _battleResultTimer: ReturnType<typeof setTimeout> | null = null;
-    /** 大结算面板延迟显示定时器 */
-    private _totalResultTimer: ReturnType<typeof setTimeout> | null = null;
+    /** 小局结算面板延迟显示回调 */
+    private _battleResultSchedule: (() => void) | null = null;
+    /** 大结算面板延迟显示回调 */
+    private _totalResultSchedule: (() => void) | null = null;
     /** 是否已收到 wss 下发的 gameStart */
     private _gameStartReceived = false;
     /** clientReady 响应是否已返回（帧同步端点已就绪） */
@@ -300,29 +300,30 @@ export class CompGameMain extends FGUICompGameMain {
         Logger.log("CompGameMain: 私人房大结算", stringifySafe(data || {}));
         this._battleResultShown = true;
         // 大结算：收到协议后延迟 0.5s 显示面板
-        if (this._totalResultTimer) {
-            clearTimeout(this._totalResultTimer);
+        if (this._totalResultSchedule) {
+            this.unschedule(this._totalResultSchedule);
         }
-        this._totalResultTimer = setTimeout(() => {
-            this._totalResultTimer = null;
-            if (this._battleResultTimer) {
-                clearTimeout(this._battleResultTimer);
-                this._battleResultTimer = null;
+        this._totalResultSchedule = () => {
+            this._totalResultSchedule = null;
+            if (this._battleResultSchedule) {
+                this.unschedule(this._battleResultSchedule);
+                this._battleResultSchedule = null;
             }
             // 两个面板叠加显示：大结算盖在小结算上面，不再隐藏小结算
             TotalResultView.showView(data || {});
-        }, 500);
+        };
+        this.scheduleOnce(this._totalResultSchedule, 0.5);
     }
 
-    /** 清理结算面板的延迟显示定时器 */
+    /** 清理结算面板的延迟显示回调 */
     private clearResultTimers(): void {
-        if (this._battleResultTimer) {
-            clearTimeout(this._battleResultTimer);
-            this._battleResultTimer = null;
+        if (this._battleResultSchedule) {
+            this.unschedule(this._battleResultSchedule);
+            this._battleResultSchedule = null;
         }
-        if (this._totalResultTimer) {
-            clearTimeout(this._totalResultTimer);
-            this._totalResultTimer = null;
+        if (this._totalResultSchedule) {
+            this.unschedule(this._totalResultSchedule);
+            this._totalResultSchedule = null;
         }
     }
 
@@ -434,13 +435,14 @@ export class CompGameMain extends FGUICompGameMain {
         }
         this._battleResultShown = true;
         // 小局结算：收到协议后延迟 0.3s 再显示面板
-        if (this._battleResultTimer) {
-            clearTimeout(this._battleResultTimer);
+        if (this._battleResultSchedule) {
+            this.unschedule(this._battleResultSchedule);
         }
-        this._battleResultTimer = setTimeout(() => {
-            this._battleResultTimer = null;
+        this._battleResultSchedule = () => {
+            this._battleResultSchedule = null;
             ResultView.showView(data);
-        }, 300);
+        };
+        this.scheduleOnce(this._battleResultSchedule, 0.3);
     }
 
     /**
