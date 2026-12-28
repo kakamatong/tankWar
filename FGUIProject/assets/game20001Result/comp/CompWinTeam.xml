@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component size="409,83">
+  <displayList>
+    <image id="n1_muev" name="n1" src="muevn" fileName="imgs/winTeam.png" xy="0,0"/>
+    <component id="n3_muev" name="UI_COMP_NAME" src="muev2v" fileName="comp/CompTeamName.xml" pkg="gj0r6g5i" xy="322,12"/>
+    <component id="n4_muev" name="UI_COMP_LOGO" src="muev2u" fileName="comp/CompTeamLogo.xml" pkg="gj0r6g5i" xy="265,10" scale="0.7,0.7"/>
+  </displayList>
+</component>

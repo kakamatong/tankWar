@@ -17,6 +17,16 @@
     <image id="icr1f" name="返回大厅.png" path="/imgs/"/>
     <component id="icr1g" name="BtnResult.xml" path="/comp/"/>
     <image id="icr1h" name="sign2.png" path="/imgs/" scale="9grid" scale9grid="18,14,3,5"/>
+    <component id="muevi" name="CompTotalResultMain.xml" path="/comp/"/>
+    <component id="muevj" name="TotalResultView.xml" path="/" exported="true"/>
+    <image id="muevk" name="resultTitle.png" path="/imgs/"/>
+    <component id="muevm" name="CompWinTeam.xml" path="/comp/"/>
+    <image id="muevn" name="winTeam.png" path="/imgs/"/>
+    <image id="muevo" name="crown.png" path="/imgs/"/>
+    <image id="muevp" name="infoBg1.png" path="/imgs/"/>
+    <image id="muevq" name="infobg2.png" path="/imgs/"/>
+    <component id="muevr" name="CompTeamInfo.xml" path="/comp/"/>
+    <component id="muevs" name="CompPlayerItem.xml" path="/comp/" exported="true"/>
   </resources>
   <publish name="" genCode="true"/>
 </packageDescription>

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component size="73,51">
+  <controller name="ctrl_flag" exported="true" pages="0,,1,,2,,3,,4,,5," selected="0">
+    <remark page="0" value="绿队"/>
+    <remark page="1" value="蓝队"/>
+    <remark page="2" value="黄队"/>
+    <remark page="3" value="红队"/>
+    <remark page="4" value="灰队"/>
+    <remark page="5" value="紫队"/>
+  </controller>
+  <displayList>
+    <text id="n0_muev" name="n0" xy="0,0" size="48,32" fontSize="22" color="#f1eada" text="绿队">
+      <gearText controller="ctrl_flag" pages="1,2,3,4,5" values="蓝队|黄队|红队|灰队|紫队" default="绿队"/>
+    </text>
+    <text id="n1_muev" name="n1" xy="0,33" size="73,18" fontSize="11" color="#b7b79f" text="GREEN TEAM">
+      <gearText controller="ctrl_flag" pages="1,2,3,4,5" values="BLUE TEAM|YELLOW TEAM|RED TEAM|GRAY TEAM|PURPLE TEAM" default="GREEN TEAM"/>
+    </text>
+  </displayList>
+</component>

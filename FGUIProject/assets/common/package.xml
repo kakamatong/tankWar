@@ -55,6 +55,14 @@
     <image id="o1ti2l" name="按钮底.png" path="/imgs/"/>
     <component id="o1ti2m" name="CompHeadMask.xml" path="/comp/" exported="true"/>
     <image id="sz0w2n" name="按钮底2.png" path="/imgs/" exported="true" scale="9grid" scale9grid="21,26,16,13"/>
+    <image id="muev2o" name="红队.png" path="/imgs/teamLogo/"/>
+    <image id="muev2p" name="黄队.png" path="/imgs/teamLogo/"/>
+    <image id="muev2q" name="灰队.png" path="/imgs/teamLogo/"/>
+    <image id="muev2r" name="蓝队.png" path="/imgs/teamLogo/"/>
+    <image id="muev2s" name="绿队.png" path="/imgs/teamLogo/"/>
+    <image id="muev2t" name="紫队.png" path="/imgs/teamLogo/"/>
+    <component id="muev2u" name="CompTeamLogo.xml" path="/comp/" exported="true"/>
+    <component id="muev2v" name="CompTeamName.xml" path="/comp/" exported="true"/>
   </resources>
   <publish name="" genCode="true"/>
 </packageDescription>

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component size="313,100">
+  <controller name="ctrl_flag" exported="true" pages="0,,1,,2,,3,,4,,5," selected="0">
+    <remark page="0" value="绿队"/>
+    <remark page="1" value="蓝队"/>
+    <remark page="2" value="黄队"/>
+    <remark page="3" value="红队"/>
+    <remark page="4" value="灰队"/>
+    <remark page="5" value="紫队"/>
+    <action type="change_page" fromPage="" toPage="0" objectId="n1_muev" controller="ctrl_flag" targetPage="0"/>
+    <action type="change_page" fromPage="" toPage="1" objectId="n1_muev" controller="ctrl_flag" targetPage="1"/>
+    <action type="change_page" fromPage="" toPage="2" objectId="n1_muev" controller="ctrl_flag" targetPage="2"/>
+    <action type="change_page" fromPage="" toPage="3" objectId="n1_muev" controller="ctrl_flag" targetPage="3"/>
+    <action type="change_page" fromPage="" toPage="4" objectId="n1_muev" controller="ctrl_flag" targetPage="4"/>
+    <action type="change_page" fromPage="" toPage="5" objectId="n1_muev" controller="ctrl_flag" targetPage="5"/>
+    <action type="change_page" fromPage="" toPage="0" objectId="n2_muev" controller="ctrl_flag" targetPage="0"/>
+    <action type="change_page" fromPage="" toPage="1" objectId="n2_muev" controller="ctrl_flag" targetPage="1"/>
+    <action type="change_page" fromPage="" toPage="2" objectId="n2_muev" controller="ctrl_flag" targetPage="2"/>
+    <action type="change_page" fromPage="" toPage="3" objectId="n2_muev" controller="ctrl_flag" targetPage="3"/>
+    <action type="change_page" fromPage="" toPage="4" objectId="n2_muev" controller="ctrl_flag" targetPage="4"/>
+    <action type="change_page" fromPage="" toPage="5" objectId="n2_muev" controller="ctrl_flag" targetPage="5"/>
+  </controller>
+  <controller name="ctrl_win" pages="0,,1," selected="0">
+    <remark page="0" value="输了"/>
+    <remark page="1" value="赢了"/>
+  </controller>
+  <displayList>
+    <image id="n5_muev" name="n5" src="muevp" fileName="imgs/infoBg1.png" xy="0,0">
+      <gearDisplay controller="ctrl_win" pages="0"/>
+    </image>
+    <image id="n0_muev" name="n0" src="muevq" fileName="imgs/infobg2.png" xy="0,0">
+      <gearDisplay controller="ctrl_win" pages="1"/>
+    </image>
+    <component id="n1_muev" name="n1" src="muev2u" fileName="comp/CompTeamLogo.xml" pkg="gj0r6g5i" xy="17,13" group="n3_muev" scale="0.8,0.8"/>
+    <component id="n2_muev" name="n2" src="muev2v" fileName="comp/CompTeamName.xml" pkg="gj0r6g5i" xy="78,24" group="n3_muev" scale="0.8,0.8"/>
+    <group id="n3_muev" name="n3" xy="17,13" size="133,79"/>
+    <image id="n4_muev" name="n4" src="muevo" fileName="imgs/crown.png" xy="272,9" scale="0.7,0.7">
+      <gearDisplay controller="ctrl_win" pages="1"/>
+    </image>
+    <text id="n6_muev" name="n6" xy="259,41" size="22,26" group="n8_muev" fontSize="18" color="#f1eada" vAlign="middle" text="胜"/>
+    <text id="n7_muev" name="UI_TXT_WIN_CNT" xy="194,14" pivot="1,0" size="62,66" group="n8_muev" fontSize="50" color="#f1eada" align="right" vAlign="middle" text="00"/>
+    <group id="n8_muev" name="n8" xy="194,14" size="87,66"/>
+  </displayList>
+</component>

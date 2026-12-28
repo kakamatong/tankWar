@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component size="71,79">
+  <controller name="ctrl_flag" exported="true" pages="0,,1,,2,,3,,4,,5," selected="5">
+    <remark page="0" value="绿队"/>
+    <remark page="1" value="蓝队"/>
+    <remark page="2" value="黄队"/>
+    <remark page="3" value="红队"/>
+    <remark page="4" value="灰队"/>
+    <remark page="5" value="紫队"/>
+  </controller>
+  <displayList>
+    <loader id="n0_muev" name="n0" xy="0,0" pivot="0.5,0.5" size="71,79" url="ui://gj0r6g5imuev2t" align="center" vAlign="middle" fill="scaleFree">
+      <gearIcon controller="ctrl_flag" pages="1,2,3,4,5" values="ui://gj0r6g5imuev2r|ui://gj0r6g5imuev2p|ui://gj0r6g5imuev2o|ui://gj0r6g5imuev2q|ui://gj0r6g5imuev2t" default="ui://gj0r6g5imuev2s"/>
+      <relation target="" sidePair="width-width,height-height"/>
+    </loader>
+  </displayList>
+</component>
