@@ -227,7 +227,20 @@ export class CompGameMain extends FGUICompGameMain {
     private onRoomInfo(data: RoominfoRequest): void {
         DataCenter.instance.gameRoomInfo = data || null;
         this.refreshWaitingUI();
-        Logger.log("CompGameMain: 房间信息", data && data.roomid, "status=", data && data.roomStatus, "players=", data && data.nowPlayerNum, "/", data && data.playerNum, "round=", data && data.playedCnt, "/", data && data.playNum);
+        Logger.log(
+            "CompGameMain: 房间信息",
+            data && data.roomid,
+            "status=",
+            data && data.roomStatus,
+            "players=",
+            data && data.nowPlayerNum,
+            "/",
+            data && data.playerNum,
+            "round=",
+            data && data.playedCnt,
+            "/",
+            data && data.playNum
+        );
     }
 
     /** 私人房：局数信息 */
@@ -327,6 +340,7 @@ export class CompGameMain extends FGUICompGameMain {
      */
     private onGameStart(data: GamestartRequest): void {
         this._gameStartReceived = true;
+        ResultView.hideView();
         this.ctrl_gamestep.selectedIndex = 1;
         this.updateWaitingButtons();
         this.updateRoomHintText((data as any).roundNum);
@@ -340,7 +354,14 @@ export class CompGameMain extends FGUICompGameMain {
             this._client = null;
         }
         this.resetConfirmed();
-        Logger.log("CompGameMain: 收到游戏开始 round=", data && (data as any).roundNum, "startFrame=", data && data.startFrame, "startTime=", data && data.startTime);
+        Logger.log(
+            "CompGameMain: 收到游戏开始 round=",
+            data && (data as any).roundNum,
+            "startFrame=",
+            data && data.startFrame,
+            "startTime=",
+            data && data.startTime
+        );
         this.tryConnectFrameSync();
     }
 
@@ -368,12 +389,16 @@ export class CompGameMain extends FGUICompGameMain {
         const privateInfo = dc.gamePrivateInfo;
         const hasMoreRounds = !!dc.gameRoomInfo && !!privateInfo && (privateInfo.nowCnt || 0) < (privateInfo.maxCnt || 0);
         if (hasMoreRounds) {
-            // 私人房多局：本局打完回到局间，等待下一局 gameStart 重新连接帧同步
+            // 私人房多局：本局打完回到局间等待，底层切回等待界面，结算面板仍按金币场样式展示
             this._gameStartReceived = false;
             this.ctrl_gamestep.selectedIndex = 0;
             this.refreshWaitingUI();
-            Logger.log("CompGameMain: 私人房本局结束，等待下一局", privateInfo && privateInfo.nowCnt, "/", privateInfo && privateInfo.maxCnt);
-            return;
+            Logger.log(
+                "CompGameMain: 私人房本局结束，等待下一局",
+                privateInfo && privateInfo.nowCnt,
+                "/",
+                privateInfo && privateInfo.maxCnt
+            );
         }
         this._battleResultShown = true;
         ResultView.showView(data);

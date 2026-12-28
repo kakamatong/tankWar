@@ -12,6 +12,7 @@ import * as fgui from "fairygui-cc";
 import { ChangeScene, ViewClass } from "@frameworks/Framework";
 import { DataCenter } from "@datacenter/Datacenter";
 import { Logger, TruncateString } from "@frameworks/utils/Utils";
+import { GamePrivateRoom } from "@modules/GamePrivateRoom";
 import { BattleresultRequest, TeamResult, SeatResult } from "../../../../../../types/protocol/game20001/s2c";
 import { ResultView } from "../ResultView";
 
@@ -134,19 +135,45 @@ export class CompResultMain extends FGUICompResultMain {
     }
 
     /**
+     * @method hasMoreRounds
+     * @description 当前是否好友房且还有未开始的下一局
+     */
+    private hasMoreRounds(): boolean {
+        const dc = DataCenter.instance;
+        const privateInfo = dc.gamePrivateInfo;
+        const isPrivateRoom = !!dc.gameRoomInfo || (dc.shortRoomid || 0) > 0;
+        return isPrivateRoom && !!privateInfo && (privateInfo.nowCnt || 0) < (privateInfo.maxCnt || 0);
+    }
+
+    /**
      * @method onBtnBack
-     * @description 返回大厅
+     * @description 返回大厅：好友房局间先离开/解散房间，再回大厅
      */
     onBtnBack(): void {
+        if (this.hasMoreRounds()) {
+            void GamePrivateRoom.instance
+                .leaveRoom()
+                .catch((err) => Logger.warn("CompResultMain: leaveRoom 请求失败", err))
+                .finally(() => {
+                    ResultView.hideView();
+                    ChangeScene("LobbyScene");
+                });
+            return;
+        }
         ResultView.hideView();
         ChangeScene("LobbyScene");
     }
 
     /**
      * @method onBtnAgain
-     * @description 再来一局（暂未接入重新匹配，先返回大厅）
+     * @description 再来一局：好友房局间关闭结算面板，返回等待界面准备下一局；其他情况暂回大厅
      */
     onBtnAgain(): void {
+        if (this.hasMoreRounds()) {
+            Logger.log("CompResultMain: 好友房本局结算关闭，返回等待下一局");
+            ResultView.hideView();
+            return;
+        }
         Logger.log("CompResultMain: 再来一局暂未接入，返回大厅");
         ResultView.hideView();
         ChangeScene("LobbyScene");
