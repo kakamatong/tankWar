@@ -15,7 +15,7 @@
     <text id="n2_icr1" name="UI_TXT_NICKNAME" xy="65,10" size="48,32" fontSize="22" color="#f1ecd9" vAlign="middle" shadowColor="#000000" shadowOffset="1,1" text="昵称"/>
     <text id="n3_icr1" name="UI_TXT_ENEMYKILLS" xy="220,10" size="17,32" fontSize="22" color="#f1ecd9" align="center" vAlign="middle" shadowColor="#000000" shadowOffset="1,1" text="0"/>
     <text id="n4_icr1" name="UI_TXT_FRIENDLYHITS" xy="303,10" size="17,32" fontSize="22" color="#f1ecd9" align="center" vAlign="middle" shadowColor="#000000" shadowOffset="1,1" text="0"/>
-    <text id="n5_icr1" name="UI_TXT_SCORE" xy="387,10" size="17,32" fontSize="22" color="#f1ecd9" align="center" vAlign="middle" shadowColor="#000000" shadowOffset="1,1" text="0"/>
-    <text id="n6_icr1" name="UI_TXT_RANK" xy="459,10" size="17,32" fontSize="22" color="#f1ecd9" align="center" vAlign="middle" shadowColor="#000000" shadowOffset="1,1" text="0"/>
+    <text id="n5_icr1" name="UI_TXT_SCORE" xy="385,10" pivot="0.5,0.5" size="17,32" fontSize="22" color="#f1ecd9" align="center" vAlign="middle" shadowColor="#000000" shadowOffset="1,1" text="0"/>
+    <text id="n6_icr1" name="UI_TXT_RANK" xy="457,10" size="17,32" fontSize="22" color="#f1ecd9" align="center" vAlign="middle" shadowColor="#000000" shadowOffset="1,1" text="0"/>
   </displayList>
 </component>
