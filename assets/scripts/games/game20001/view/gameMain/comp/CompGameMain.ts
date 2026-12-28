@@ -137,6 +137,10 @@ export class CompGameMain extends FGUICompGameMain {
     private _roomEnded = false;
     /** 是否已收到并展示结算数据（此时 roomEnd 不再强制切回大厅） */
     private _battleResultShown = false;
+    /** 小局结算面板延迟显示定时器 */
+    private _battleResultTimer: ReturnType<typeof setTimeout> | null = null;
+    /** 大结算面板延迟显示定时器 */
+    private _totalResultTimer: ReturnType<typeof setTimeout> | null = null;
     /** 是否已收到 wss 下发的 gameStart */
     private _gameStartReceived = false;
     /** clientReady 响应是否已返回（帧同步端点已就绪） */
@@ -295,8 +299,31 @@ export class CompGameMain extends FGUICompGameMain {
         DataCenter.instance.gameTotalResult = data || null;
         Logger.log("CompGameMain: 私人房大结算", stringifySafe(data || {}));
         this._battleResultShown = true;
-        ResultView.hideView();
-        TotalResultView.showView(data || {});
+        // 大结算：收到协议后延迟 0.5s 显示面板
+        if (this._totalResultTimer) {
+            clearTimeout(this._totalResultTimer);
+        }
+        this._totalResultTimer = setTimeout(() => {
+            this._totalResultTimer = null;
+            if (this._battleResultTimer) {
+                clearTimeout(this._battleResultTimer);
+                this._battleResultTimer = null;
+            }
+            ResultView.hideView();
+            TotalResultView.showView(data || {});
+        }, 500);
+    }
+
+    /** 清理结算面板的延迟显示定时器 */
+    private clearResultTimers(): void {
+        if (this._battleResultTimer) {
+            clearTimeout(this._battleResultTimer);
+            this._battleResultTimer = null;
+        }
+        if (this._totalResultTimer) {
+            clearTimeout(this._totalResultTimer);
+            this._totalResultTimer = null;
+        }
     }
 
     /** 私人房：投票解散开始 */
@@ -344,6 +371,7 @@ export class CompGameMain extends FGUICompGameMain {
      */
     private onGameStart(data: GamestartRequest): void {
         this._gameStartReceived = true;
+        this.clearResultTimers();
         ResultView.hideView();
         this.ctrl_gamestep.selectedIndex = 1;
         this.updateWaitingButtons();
@@ -405,7 +433,14 @@ export class CompGameMain extends FGUICompGameMain {
             );
         }
         this._battleResultShown = true;
-        ResultView.showView(data);
+        // 小局结算：收到协议后延迟 0.3s 再显示面板
+        if (this._battleResultTimer) {
+            clearTimeout(this._battleResultTimer);
+        }
+        this._battleResultTimer = setTimeout(() => {
+            this._battleResultTimer = null;
+            ResultView.showView(data);
+        }, 300);
     }
 
     /**
@@ -477,6 +512,7 @@ export class CompGameMain extends FGUICompGameMain {
      */
     protected onDestroy(): void {
         super.onDestroy();
+        this.clearResultTimers();
         GameSocketManager.instance.removeServerListen(SprotoRoomEnd);
         GameSocketManager.instance.removeServerListen(SprotoPlayerInfos);
         GameSocketManager.instance.removeServerListen(SprotoReadyStatus);
