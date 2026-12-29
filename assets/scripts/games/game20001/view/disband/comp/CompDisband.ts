@@ -171,19 +171,17 @@ export class CompDisband extends FGUICompDisband {
     /** 更新自己是否已投票及按钮可用状态 */
     private updateSelfState(): void {
         const selfVote = this._currentVotes.find((vote) => vote.userid === DataCenter.instance.userid);
-        if (selfVote) {
+        if (selfVote && selfVote.vote === 1) {
             this.ctrl_btn.selectedIndex = 1;
-            if (this._initiator === selfVote.userid) {
-                this.UI_TXT_MSG.text = "您已发起解散";
-            } else if (selfVote.vote === 1) {
-                this.UI_TXT_MSG.text = "您已同意";
-            } else if (selfVote.vote === 0) {
-                this.UI_TXT_MSG.text = "您已拒绝";
-            } else {
-                this.UI_TXT_MSG.text = "等待确认";
-            }
+            this.UI_TXT_MSG.text = this._initiator === selfVote.userid ? "您已发起解散" : "您已同意";
             return;
         }
+        if (selfVote && selfVote.vote === 0) {
+            this.ctrl_btn.selectedIndex = 1;
+            this.UI_TXT_MSG.text = "您已拒绝";
+            return;
+        }
+        // vote=-1 为尚未投票，按钮保持可点击
         if (this._initiator === DataCenter.instance.userid) {
             this.ctrl_btn.selectedIndex = 1;
             this.UI_TXT_MSG.text = "您已发起解散";

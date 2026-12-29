@@ -1031,13 +1031,37 @@ export class CompGameMain extends FGUICompGameMain {
         const isPrivateRoom = !!dc.gameRoomInfo || (dc.shortRoomid || 0) > 0;
         const inGame = this.ctrl_gamestep.selectedIndex === 1;
         if (isPrivateRoom && !inGame) {
-            // 好友房局间/等待准备阶段：弹窗确认后发起解散（房主直接解散，其他玩家走投票）
+            const playedCnt = Number(dc.gameRoomInfo?.playedCnt ?? dc.gamePrivateInfo?.nowCnt ?? 0);
+            const isOwner = !!dc.gameRoomInfo && dc.gameRoomInfo.owner === dc.userid;
+            if (playedCnt <= 0 && !isOwner) {
+                // 还没开始过任何一局：非房主直接退出房间，不解散房间
+                PopMessageView.showView({
+                    title: "温馨提示",
+                    content: "确定要退出房间吗？",
+                    type: ENUM_POP_MESSAGE_TYPE.NUM2,
+                    sureBack: () => {
+                        void this.requestLeaveRoom().then((res) => {
+                            if (res && res.code === 1) {
+                                ChangeScene("LobbyScene");
+                            } else {
+                                TipsView.showView({ content: res?.msg || "退出房间失败" });
+                            }
+                        });
+                    },
+                });
+                return;
+            }
+            // 房主开局前直接解散；开局后局间等待阶段发起投票解散
             PopMessageView.showView({
                 title: "温馨提示",
                 content: "确定要解散房间吗？",
                 type: ENUM_POP_MESSAGE_TYPE.NUM2,
                 sureBack: () => {
-                    void this.requestVoteDisband("");
+                    if (playedCnt <= 0 && isOwner) {
+                        void this.requestDissolveRoom();
+                    } else {
+                        void this.requestVoteDisband("");
+                    }
                 },
             });
             return;
