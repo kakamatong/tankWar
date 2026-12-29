@@ -1023,6 +1023,11 @@ export class CompGameMain extends FGUICompGameMain {
     /** 关闭/退出按钮 */
     onBtnClose(): void {
         Logger.log("CompGameMain onBtnClose");
+        if (!GameSocketManager.instance.isOpen()) {
+            Logger.warn("CompGameMain: 房间 socket 已断开，直接返回大厅");
+            ChangeScene("LobbyScene");
+            return;
+        }
         if (this._roomEnded) {
             ChangeScene("LobbyScene");
             return;

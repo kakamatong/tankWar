@@ -14,6 +14,7 @@ import { DataCenter } from "@datacenter/Datacenter";
 import { DEFAULT_HEADURL } from "@datacenter/InterfaceConfig";
 import { Logger, TruncateString } from "@frameworks/utils/Utils";
 import { GamePrivateRoom } from "@modules/GamePrivateRoom";
+import { GameSocketManager } from "@frameworks/GameSocketManager";
 import { BattleresultRequest, TeamResult, SeatResult } from "../../../../../../types/protocol/game20001/s2c";
 import { ResultView } from "../ResultView";
 
@@ -155,7 +156,7 @@ export class CompResultMain extends FGUICompResultMain {
      * @description 返回大厅：好友房局间先离开/解散房间，再回大厅
      */
     onBtnBack(): void {
-        if (this.hasMoreRounds()) {
+        if (this.hasMoreRounds() && GameSocketManager.instance.isOpen()) {
             void GamePrivateRoom.instance
                 .leaveRoom()
                 .catch((err) => Logger.warn("CompResultMain: leaveRoom 请求失败", err))
