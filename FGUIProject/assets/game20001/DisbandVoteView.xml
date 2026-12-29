@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component size="1688,776" opaque="false">
+  <displayList>
+    <component id="n0_kyk8" name="UI_COMP_MAIN" src="kyk8v" fileName="comp/CompDisband.xml" xy="469,0" alpha="0.7">
+      <relation target="" sidePair="center-center,top-top"/>
+    </component>
+  </displayList>
+</component>

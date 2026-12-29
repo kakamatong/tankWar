@@ -29,6 +29,9 @@
     <component id="sz0ws" name="CompWaittingPlayer2.xml" path="/comp/"/>
     <component id="muevt" name="CompTankDeadMark.xml" path="/comp/" exported="true"/>
     <image id="muevu" name="deadTank.png" path="/imgs/"/>
+    <component id="kyk8v" name="CompDisband.xml" path="/comp/"/>
+    <component id="kyk8w" name="CompVoteInfo.xml" path="/comp/"/>
+    <component id="kyk8x" name="DisbandVoteView.xml" path="/" exported="true"/>
   </resources>
   <publish name="" genCode="true"/>
 </packageDescription>
