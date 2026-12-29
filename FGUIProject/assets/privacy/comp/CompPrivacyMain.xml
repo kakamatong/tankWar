@@ -8,8 +8,8 @@
     <component id="n2_icr1" name="UI_BTN_AGREE" src="is91n" fileName="comp/CompBtnCommon.xml" pkg="gj0r6g5i" xy="409,329" size="230,99">
       <Button title="同意" icon="ui://gj0r6g5io1ti2l"/>
     </component>
-    <text id="n3_icr1" name="n3" xy="21,121" size="710,46" fontSize="34" color="#f1ecd9" vAlign="middle" text="在您使用 《坦克大战》 服务之前，请仔细阅读:"/>
-    <text id="n4_icr1" name="n4" xy="21,246" size="684,46" fontSize="34" color="#f1ecd9" vAlign="middle" text="如您同意该指引，请点击“同意”开始使用。"/>
+    <text id="n3_icr1" name="n3" xy="31,121" size="688,44" fontSize="32" color="#f1ecd9" vAlign="middle" text="在您使用 《TANK大战》 服务之前，请仔细阅读:"/>
+    <text id="n4_icr1" name="n4" xy="53,246" size="644,44" fontSize="32" color="#f1ecd9" vAlign="middle" text="如您同意该指引，请点击“同意”开始使用。"/>
     <component id="n5_icr1" name="UI_BTN_PRIVACY" src="is91n" fileName="comp/CompBtnCommon.xml" pkg="gj0r6g5i" xy="252,162" size="245,95">
       <Button title="《隐私政策指引》" titleColor="#ff0000" titleFontSize="35"/>
     </component>
