@@ -12,6 +12,7 @@ import { EVENT_NAMES } from "@datacenter/CommonConfig";
 import { DataCenter } from "@datacenter/Datacenter";
 import { Logger, TruncateString } from "@frameworks/utils/Utils";
 import { CompRank } from "./CompRank";
+import { UserCenterView } from "@view/userCenter/UserCenterView";
 
 /**
  * @class CompLobbyLeft
@@ -26,6 +27,7 @@ export class CompLobbyLeft extends FGUICompLobbyLeft {
     protected onConstruct(): void {
         super.onConstruct();
         AddEventListener(EVENT_NAMES.USER_DATA, this.onUserInfo, this);
+        this.UI_COMP_HEAD.onClick(this.onBtnHead, this);
         this.updateUserInfo();
     }
 
@@ -46,6 +48,13 @@ export class CompLobbyLeft extends FGUICompLobbyLeft {
     onUserInfo(data: any): void {
         Logger.log("userData", data);
         this.updateUserInfo();
+    }
+
+    /**
+     * 头像点击：打开用户中心
+     */
+    onBtnHead(): void {
+        UserCenterView.showView();
     }
 
     /**

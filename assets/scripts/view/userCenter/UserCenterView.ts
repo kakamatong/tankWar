@@ -4,6 +4,7 @@
  * @category 用户中心视图
  */
 
+import "@view/userCenter/comp/CompUserCenterMain";
 import FGUIUserCenterView from "@fgui/userCenter/FGUIUserCenterView";
 import * as fgui from "fairygui-cc";
 import { ViewClass } from "@frameworks/Framework";
