@@ -12,6 +12,7 @@ import { TipsView } from "@view/common/TipsView";
 import { DataCenter } from "@datacenter/Datacenter";
 import { ResultView } from "@game20001/view/gameResult/ResultView";
 import { TotalResultView } from "@game20001/view/gameResult/TotalResultView";
+import { DisbandVoteView } from "@game20001/view/disband/DisbandVoteView";
 import { PopMessageView } from "@view/common/PopMessageView";
 import { ENUM_POP_MESSAGE_TYPE } from "@datacenter/InterfaceConfig";
 import { Logger } from "@frameworks/utils/Utils";
@@ -330,16 +331,19 @@ export class CompGameMain extends FGUICompGameMain {
     /** 私人房：投票解散开始 */
     private onVoteDisbandStart(data: VotedisbandstartRequest): void {
         Logger.log("CompGameMain: 投票解散开始", stringifySafe(data || {}));
+        DisbandVoteView.showView(data || {});
     }
 
     /** 私人房：投票解散状态更新 */
     private onVoteDisbandUpdate(data: VotedisbandupdateRequest): void {
         Logger.log("CompGameMain: 投票解散更新", stringifySafe(data || {}));
+        DisbandVoteView.updateVote(data || {});
     }
 
     /** 私人房：投票解散结果 */
     private onVoteDisbandResult(data: VotedisbandresultRequest): void {
         Logger.log("CompGameMain: 投票解散结果", stringifySafe(data || {}));
+        DisbandVoteView.showVoteResult(data || {});
     }
 
     /**
@@ -1016,14 +1020,29 @@ export class CompGameMain extends FGUICompGameMain {
 
     // ------------------------------------------------------------- 按钮
 
-    /** 关闭按钮 */
+    /** 关闭/退出按钮 */
     onBtnClose(): void {
         Logger.log("CompGameMain onBtnClose");
-        if (!this._roomEnded) {
-            TipsView.showView({ content: "游戏中无法退出" });
+        if (this._roomEnded) {
+            ChangeScene("LobbyScene");
             return;
         }
-        ChangeScene("LobbyScene");
+        const dc = DataCenter.instance;
+        const isPrivateRoom = !!dc.gameRoomInfo || (dc.shortRoomid || 0) > 0;
+        const inGame = this.ctrl_gamestep.selectedIndex === 1;
+        if (isPrivateRoom && !inGame) {
+            // 好友房局间/等待准备阶段：弹窗确认后发起解散（房主直接解散，其他玩家走投票）
+            PopMessageView.showView({
+                title: "温馨提示",
+                content: "确定要解散房间吗？",
+                type: ENUM_POP_MESSAGE_TYPE.NUM2,
+                sureBack: () => {
+                    void this.requestVoteDisband("");
+                },
+            });
+            return;
+        }
+        TipsView.showView({ content: "游戏中无法退出" });
     }
 }
 
