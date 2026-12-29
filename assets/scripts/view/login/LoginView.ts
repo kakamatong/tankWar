@@ -26,7 +26,7 @@ export class LoginView extends FGUILoginView {
      * @param data 视图数据
      */
     show(data?: any): void {
-        // 首次进入先停留在登录页，等待玩家点击「登入」后再触发隐私授权与自动登录
+        this.showPrivacy();
     }
 
     /**
@@ -48,7 +48,6 @@ export class LoginView extends FGUILoginView {
         if (!MiniGameUtils.instance.isThirdPlatform()) {
             sys.localStorage.setItem(LOCAL_KEY.AGREE_PRIVACY, 1);
             this.showLobby();
-            return;
         }
         //隐私弹窗由全局常驻监听统一处理（启动时注册，见 LobbyScreen），这里只等授权结果
         void MiniGameUtils.instance.ensurePrivacyAuthorize().then((b: boolean) => {
