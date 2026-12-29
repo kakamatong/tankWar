@@ -119,4 +119,21 @@ export class Socket {
             this.socket.close();
         }
     }
+
+    /**
+     * @method closeSilently
+     * @description 静默关闭连接：先解绑事件回调再关闭，避免旧连接的事件干扰新连接的连接状态
+     */
+    public closeSilently() {
+        if (!this.socket) {
+            return;
+        }
+        const ws: any = this.socket;
+        ws.onopen = null;
+        ws.onmessage = null;
+        ws.onclose = null;
+        ws.onerror = null;
+        ws.close();
+        this.socket = null;
+    }
 }

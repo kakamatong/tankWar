@@ -207,7 +207,8 @@ export class SocketManager implements handleSocketMessage {
      */
     start(url: string, header?: string | string[], callBack?: (result: boolean) => void) {
         if (this._socket) {
-            this._socket.close();
+            // 替换旧连接前先静默关闭：旧 socket 的 onclose/onopen 不能覆盖新连接的 _callBackLink/_isopen
+            this._socket.closeSilently();
         }
 
         if (callBack) {
