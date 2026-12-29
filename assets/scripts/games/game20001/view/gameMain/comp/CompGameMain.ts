@@ -1031,7 +1031,8 @@ export class CompGameMain extends FGUICompGameMain {
         const isPrivateRoom = !!dc.gameRoomInfo || (dc.shortRoomid || 0) > 0;
         const inGame = this.ctrl_gamestep.selectedIndex === 1;
         if (isPrivateRoom && !inGame) {
-            const playedCnt = Number(dc.gameRoomInfo?.playedCnt ?? dc.gamePrivateInfo?.nowCnt ?? 0);
+            // gameRoomInfo.playedCnt 只在进房时下发，局间可能还是旧的 0；私有信息 nowCnt 才是当前已打局数
+            const playedCnt = Math.max(Number(dc.gameRoomInfo?.playedCnt || 0), Number(dc.gamePrivateInfo?.nowCnt || 0));
             const isOwner = !!dc.gameRoomInfo && dc.gameRoomInfo.owner === dc.userid;
             if (playedCnt <= 0 && !isOwner) {
                 // 还没开始过任何一局：非房主直接退出房间，不解散房间
