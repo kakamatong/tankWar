@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component size="600,776">
+  <displayList>
+    <image id="n0_wxin" name="UI_IMG_BG" src="o1ti2f" fileName="imgs/弹窗背景.png" pkg="gj0r6g5i" xy="0,0" size="600,776">
+      <relation target="" sidePair="width-width,height-height"/>
+    </image>
+    <text id="n1_wxin" name="UI_TXT_TITLE" xy="36,28" size="320,66" fontSize="48" color="#f1ecd9" text="邀请好友"/>
+    <text id="n2_wxin" name="UI_TXT_ROOM" xy="38,98" size="420,38" fontSize="28" color="#bfb79b" text="房间号：000000"/>
+    <component id="n3_wxin" name="UI_BTN_CLOSE" src="muz3h" fileName="comp/CompBtnClose.xml" pkg="gj0r6g5i" xy="514,16"/>
+    <text id="n4_wxin" name="UI_TXT_PLACEHOLDER" xy="20,423" size="560,44" fontSize="28" color="#d8d2bf" align="center" vAlign="middle" text="好友列表加载中…"/>
+    <loader id="n5_wxin" name="UI_LOADER_WX" xy="300,445" pivot="0.5,0.5" anchor="true" size="560,590"/>
+    <component id="n7_wxin" name="UI_BTN_AUTH" src="is91n" fileName="comp/CompBtnCommon.xml" pkg="gj0r6g5i" xy="200,401" size="200,88">
+      <Button title="授权查看" icon="ui://gj0r6g5io1ti2l"/>
+    </component>
+    <text id="n6_wxin" name="UI_TXT_TIP" xy="20,746" size="560,24" fontSize="22" color="#9c9784" align="center" vAlign="middle" text="点击空白区域关闭"/>
+  </displayList>
+</component>

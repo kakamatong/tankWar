@@ -25,6 +25,7 @@ import "./CompStepWaitting";
 import { CompGameMap } from "./CompGameMap";
 import { CompCtrl } from "./CompCtrl";
 import { CompStepWaitting } from "./CompStepWaitting";
+import { CompWxInvite } from "./CompWxInvite";
 import { BTN_FIRE } from "@game20001/battle/BulletSystem";
 import { GameSocketManager } from "@frameworks/GameSocketManager";
 import { GamePrivateRoom } from "@modules/GamePrivateRoom";
@@ -120,6 +121,8 @@ export class CompGameMain extends FGUICompGameMain {
     private _ctrl: CompCtrl | null = null;
     /** 等待阶段界面 */
     private _waiting: CompStepWaitting | null = null;
+    /** 微信好友邀请面板（好友房等待页右侧滑入抽屉） */
+    private _wxInvite: CompWxInvite | null = null;
     /** 已应用的最新服务器帧（防止重包/乱序重复推进） */
     private _lastFrame = -1;
     /** 本地坦克的“已确认”状态：服务器帧推进出来的权威状态 */
@@ -167,6 +170,7 @@ export class CompGameMain extends FGUICompGameMain {
                 void this.requestChangeTeam(team);
             });
         }
+        this._wxInvite = (this.UI_COMP_WX_INVITE as unknown as CompWxInvite) || null;
         // 房间结束（只剩一队/超时）由服务端通过 wss 控制通道推送
         GameSocketManager.instance.addServerListen(SprotoRoomEnd, (data: any) => this.onRoomEnd(data));
         // 本房玩家信息（带 seat）由服务端在 clientReady 后通过 wss 推送
@@ -379,6 +383,7 @@ export class CompGameMain extends FGUICompGameMain {
         this.clearResultTimers();
         ResultView.hideView();
         this.ctrl_gamestep.selectedIndex = 1;
+        this._wxInvite && this._wxInvite.forceClose();
         this.updateWaitingButtons();
         this.updateRoomHintText((data as any).roundNum);
         this._battleResultShown = false;
@@ -460,6 +465,7 @@ export class CompGameMain extends FGUICompGameMain {
         }
         this._roomEnded = true;
         Logger.log("CompGameMain: 房间结束 code=", data && data.code);
+        this._wxInvite && this._wxInvite.forceClose();
         if (this._client) {
             this._client.stop();
             this._client = null;
@@ -918,6 +924,25 @@ export class CompGameMain extends FGUICompGameMain {
     onBtnStart(): void {
         Logger.log("CompGameMain onBtnStart");
         void this.requestOwnerStartGame();
+    }
+
+    /**
+     * @method onBtnInvite
+     * @description 邀请好友按钮：打开右侧滑入的微信好友邀请面板（仅好友房等待阶段可点）
+     */
+    onBtnInvite(): void {
+        if (!this.isPrivateRoom() || this.ctrl_gamestep.selectedIndex !== 0) {
+            return;
+        }
+        const dc = DataCenter.instance;
+        const shortId = Number((dc.gameRoomInfo && dc.gameRoomInfo.shortRoomid) || dc.shortRoomid || 0);
+        if (!Number.isFinite(shortId) || shortId <= 0) {
+            TipsView.showView({ content: "房间号尚未同步，请稍后再试" });
+            return;
+        }
+        const roomId = String(Math.floor(shortId)).padStart(6, "0");
+        Logger.log("CompGameMain: 打开好友邀请面板 roomId=", roomId);
+        this._wxInvite && this._wxInvite.open(roomId);
     }
 
     // ------------------------------------------------------ 私人房交互

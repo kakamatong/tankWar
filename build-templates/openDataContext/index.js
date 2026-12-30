@@ -1,50 +1,56 @@
 /**
  * @file index.js
- * @description 开放数据域（子域）入口：好友排行榜 / 好友邀请列表
+ * @description 坦克大战开放数据域（子域）入口：微信好友邀请列表
  *
  * 主域通过 wx.getOpenDataContext().postMessage 下发消息：
- *  - { type: 'mode', mode: 'rank' | 'invite', roomId: '', title: '', imageUrl: '' } 切换模式并拉取数据
- *  - { type: 'viewport', x: 0, y: 0, width: 587, height: 504 }                      设置可视区尺寸
- *  - { type: 'touch', event: 'start' | 'move' | 'end', x: 0, y: 0 }                 触摸事件
- *  - { type: 'refresh' }                                                            强制刷新
+ *  - { type: "mode", mode: "invite", roomId: "123456", title: "...", imageUrl: "..." }  设置邀请模式/房间号/分享信息并拉取好友列表
+ *  - { type: "share", title: "...", imageUrl: "..." }                                  仅更新分享标题/图片（不重拉好友）
+ *  - { type: "viewport", x: 0, y: 0, width: 560, height: 590 }                          设置可视区尺寸（主域 UI_LOADER_WX 尺寸）
+ *  - { type: "touch", event: "start" | "move" | "end" | "cancel", x: 0, y: 0 }         触摸事件（画布左上角为原点）
+ *  - { type: "refresh" }                                                              强制重新拉取好友列表
  *
- * 说明：本文件不依赖 engine.js 模板，自行绘制列表与处理滚动/点击，
- *       以便在「邀请」模式下做条目点击命中并调用 wx.shareMessageToFriend。
+ * 定向邀请（wx.shareMessageToFriend）只允许在开放数据域内调用，且不能直接设置 query；
+ * 房间号放在分享标题里，同时主域提前调用 wx.setMessageToFriendQuery 让卡片携带 roomid=房间号。
  */
 
-var env = (typeof wx !== 'undefined' && wx) || (typeof tt !== 'undefined' && tt) || (typeof swan !== 'undefined' && swan);
+var env = (typeof wx !== "undefined" && wx) || (typeof tt !== "undefined" && tt) || (typeof swan !== "undefined" && swan);
 var sharedCanvas = env.getSharedCanvas();
-var ctx = sharedCanvas.getContext('2d');
-var dataApi = require('./render/data');
+var ctx = sharedCanvas.getContext("2d");
+var dataApi = require("./render/data");
 
-var ITEM_H = 96;        /* 条目高度 */
-var AVATAR_SIZE = 60;   /* 头像尺寸 */
-var AVATAR_RADIUS = 14; /* 头像圆角半径（圆角正方形） */
-var PADDING_X = 24;     /* 左右内边距 */
-var HEADER_H = 72;      /* 顶部表头高度（昵称 / 分数 / 排名），列表从表头下方开始 */
-var CLICK_MOVE_LIMIT = 12;
-var CLICK_TIME_LIMIT = 400;
+/* 列表布局（逻辑像素） */
+var ITEM_H = 100;          /* 单行高度 */
+var AVATAR_SIZE = 64;      /* 头像边长（圆角正方形） */
+var AVATAR_RADIUS = 14;    /* 头像圆角半径 */
+var PADDING_X = 20;        /* 左右内边距 */
+var NAME_GAP = 16;         /* 头像与昵称间距 */
+var BUTTON_W = 116;        /* 「邀请」按钮宽 */
+var BUTTON_H = 56;         /* 「邀请」按钮高 */
+var CLICK_MOVE_LIMIT = 10; /* 视为点击的最大位移 */
+var CLICK_TIME_LIMIT = 450;/* 视为点击的最长按压时间（毫秒） */
+var TOAST_DURATION = 1800; /* 提示停留时间（毫秒） */
 
 var state = {
-    mode: 'rank',
-    roomId: '',
-    shareTitle: '',
-    shareImage: '',
-    width: 587,
-    height: 504,
+    width: 560,
+    height: 590,
     items: [],
+    loading: true,
+    tips: "",
+    roomId: "",
+    shareTitle: "",
+    shareImage: "",
     scrollTop: 0,
     maxScroll: 0,
-    loading: false,
-    tips: '',
-    selfOpenId: '',
     touchStartY: 0,
     touchStartTime: 0,
-    lastTouchY: 0,
+    scrollStartTop: 0,
     moved: false,
     pressedIndex: -1,
+    toastText: "",
+    toastTimer: null,
 };
 
+/* 头像缓存：url -> { image, loaded, failed } */
 var avatarCache = {};
 
 /* ---------------- 工具 ---------------- */
@@ -59,14 +65,7 @@ function clamp(value, min, max) {
     return Math.max(min, Math.min(max, value));
 }
 
-/**
- * 构造圆角矩形路径（头像用圆角正方形，不用圆形）
- * @param {number} x 左上角 x
- * @param {number} y 左上角 y
- * @param {number} width 宽
- * @param {number} height 高
- * @param {number} radius 圆角半径（超过一半时自动收敛）
- */
+/** 构造圆角矩形路径 */
 function roundRectPath(x, y, width, height, radius) {
     var r = Math.min(radius, width / 2, height / 2);
     ctx.beginPath();
@@ -78,6 +77,59 @@ function roundRectPath(x, y, width, height, radius) {
     ctx.closePath();
 }
 
+/** 默认分享标题：主域未传标题时兜底，始终带房间号 */
+function buildDefaultTitle(roomId) {
+    return roomId ? "坦克大战好友房，房间号：" + roomId + "，快来一起开黑！" : "坦克大战好友房，快来一起开黑！";
+}
+
+/** 规则约定：好友列表行右侧按钮的区域（top 为行在画布中的顶部 y） */
+function getButtonRect(top) {
+    return {
+        x: state.width - PADDING_X - BUTTON_W,
+        y: top + (ITEM_H - BUTTON_H) / 2,
+        w: BUTTON_W,
+        h: BUTTON_H,
+    };
+}
+
+/** 按需设置画布尺寸（设置 width/height 会清空画布及上下文状态） */
+function resizeCanvas() {
+    if (sharedCanvas.width !== state.width) {
+        sharedCanvas.width = state.width;
+    }
+    if (sharedCanvas.height !== state.height) {
+        sharedCanvas.height = state.height;
+    }
+}
+
+/* ---------------- 数据 ---------------- */
+
+function updateMaxScroll() {
+    var contentHeight = state.items.length * ITEM_H;
+    state.maxScroll = Math.max(0, contentHeight - state.height);
+}
+
+function loadData() {
+    state.loading = true;
+    state.tips = "";
+    state.items = [];
+    state.scrollTop = 0;
+    state.maxScroll = 0;
+    state.pressedIndex = -1;
+    draw();
+    dataApi.fetchFriendList(["score"], function (list, tips) {
+        state.loading = false;
+        state.items = list || [];
+        state.tips = tips || "";
+        state.scrollTop = 0;
+        updateMaxScroll();
+        draw();
+        log("friend list loaded count=" + state.items.length, state.tips);
+    });
+}
+
+/* ---------------- 头像 ---------------- */
+
 function getAvatar(url) {
     if (!url) {
         return null;
@@ -87,261 +139,295 @@ function getAvatar(url) {
         return cached.loaded ? cached.image : null;
     }
     var image = env.createImage();
-    var record = { image: image, loaded: false };
+    var record = { image: image, loaded: false, failed: false };
     avatarCache[url] = record;
     image.onload = function () {
         record.loaded = true;
-        draw();
+        if (!state.loading) {
+            draw();
+        }
     };
     image.onerror = function () {
-        record.loaded = false;
+        record.failed = true;
+        if (!state.loading) {
+            draw();
+        }
     };
     image.src = url;
     return null;
 }
 
-/* ---------------- 数据 ---------------- */
-
-/**
- * 拉取好友数据（数据层见 render/data.js，便于复用与单独维护）
- * @param {(list: Array, tips: string) => void} callback 回调：好友列表与提示文案
- */
-function fetchFriendData(callback) {
-    dataApi.fetchFriendList(['score'], function (list, tips) {
-        if (tips) {
-            log('getFriendCloudStorage fail:', tips);
-        }
-        callback(list, tips);
-    });
-}
-
-function loadData() {
-    state.loading = true;
-    state.tips = '';
-    draw();
-    fetchFriendData(function (list, tips) {
-        state.loading = false;
-        state.items = list;
-        state.tips = tips;
-        state.scrollTop = 0;
-        updateMaxScroll();
-        draw();
-    });
-}
-
-/* ---------------- 布局与绘制 ---------------- */
-
-function updateMaxScroll() {
-    var contentHeight = state.items.length * ITEM_H;
-    state.maxScroll = Math.max(0, contentHeight - (state.height - HEADER_H));
-}
-
-function draw() {
-    sharedCanvas.width = state.width;
-    sharedCanvas.height = state.height;
-    /* 清空画布并保持透明底：不铺白色背景，直接透出主域 FGUI 面板底色 */
-    ctx.clearRect(0, 0, state.width, state.height);
-
-    if (state.loading) {
-        drawCenterText('加载中…');
+/** 绘制圆角头像（居中裁剪）；头像未就绪时显示昵称首字占位 */
+function drawAvatar(item, x, y, size) {
+    var image = getAvatar(item.avatarUrl);
+    if (image && image.width > 0 && image.height > 0) {
+        var side = Math.min(image.width, image.height);
+        var sx = (image.width - side) / 2;
+        var sy = (image.height - side) / 2;
+        ctx.save();
+        roundRectPath(x, y, size, size, AVATAR_RADIUS);
+        ctx.clip();
+        ctx.drawImage(image, sx, sy, side, side, x, y, size, size);
+        ctx.restore();
         return;
     }
-
-    if (!state.items.length) {
-        drawCenterText(state.tips || '暂无好友数据，快邀请好友来一局吧');
-        return;
-    }
-
-    /* 列表内容裁剪在表头下方，避免滚动时条目盖住表头 */
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(0, HEADER_H, state.width, state.height - HEADER_H);
-    ctx.clip();
-    drawItems();
-    ctx.restore();
-
-    /* 表头最后画，保证始终在最上层 */
-    drawHeader();
+    ctx.fillStyle = "#4b5a45";
+    roundRectPath(x, y, size, size, AVATAR_RADIUS);
+    ctx.fill();
+    var nickname = item.nickname || "友";
+    ctx.fillStyle = "#f1ecd9";
+    ctx.font = "bold 30px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(nickname.charAt(0), x + size / 2, y + size / 2 + 1);
 }
 
-function drawCenterText(text) {
-    ctx.fillStyle = 'rgba(0,0,0,0.45)';
-    ctx.font = '26px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(text, state.width / 2, state.height / 2);
-}
-
-/** 排名列右边界（邀请模式下要给右侧「邀请」按钮让位） */
-function rankRightX() {
-    return state.mode === 'invite' ? state.width - 156 : state.width - PADDING_X;
-}
-
-/** 绘制表头：昵称 / 分数 / 排名（与下方各列对齐） */
-function drawHeader() {
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.06)';
-    ctx.fillRect(0, 0, state.width, HEADER_H);
-
-    var centerY = HEADER_H / 2;
-    ctx.font = '26px sans-serif';
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
-    ctx.textBaseline = 'middle';
-
-    ctx.textAlign = 'left';
-    ctx.fillText('昵称', PADDING_X + AVATAR_SIZE + 16, centerY);
-
-    ctx.textAlign = 'center';
-    ctx.fillText('分数', state.width * 0.68, centerY);
-
-    ctx.textAlign = 'right';
-    ctx.fillText('排名', rankRightX(), centerY);
-}
-
-function drawItems() {
-    var startIndex = Math.floor(state.scrollTop / ITEM_H);
-    var endIndex = Math.min(state.items.length, startIndex + Math.ceil((state.height - HEADER_H) / ITEM_H) + 1);
-
-    ctx.textBaseline = 'middle';
-
-    for (var i = startIndex; i < endIndex; i++) {
-        var item = state.items[i];
-        var top = HEADER_H + i * ITEM_H - state.scrollTop;
-
-        /* 交替底纹：半透明，避免遮挡主域面板底色（0 号无底纹） */
-        if (i % 2 === 1) {
-            ctx.fillStyle = 'rgba(0, 0, 0, 0.04)';
-            ctx.fillRect(0, top, state.width, ITEM_H);
-        }
-
-        /* 左：头像 */
-        var avatar = getAvatar(item.avatarUrl);
-        var avatarX = PADDING_X;
-        var avatarY = top + (ITEM_H - AVATAR_SIZE) / 2;
-        if (avatar) {
-            ctx.save();
-            roundRectPath(avatarX, avatarY, AVATAR_SIZE, AVATAR_SIZE, AVATAR_RADIUS);
-            ctx.clip();
-            ctx.drawImage(avatar, avatarX, avatarY, AVATAR_SIZE, AVATAR_SIZE);
-            ctx.restore();
-        } else {
-            /* 头像未加载完成时的占位：同样用圆角正方形 */
-            ctx.fillStyle = '#E0E0E0';
-            roundRectPath(avatarX, avatarY, AVATAR_SIZE, AVATAR_SIZE, AVATAR_RADIUS);
-            ctx.fill();
-        }
-
-        /* 左：昵称 */
-        ctx.fillStyle = '#333333';
-        ctx.font = '28px sans-serif';
-        ctx.textAlign = 'left';
-        var nameX = avatarX + AVATAR_SIZE + 16;
-        var nameMaxWidth = state.width * 0.42;
-        ctx.fillText(ellipsis(item.nickname, nameMaxWidth), nameX, top + ITEM_H / 2);
-
-        /* 中：积分（白色） */
-        ctx.fillStyle = '#FFFFFF';
-        ctx.font = 'bold 28px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(String(item.score), state.width * 0.68, top + ITEM_H / 2);
-
-        /* 右：排名 */
-        ctx.fillStyle = i < 3 ? '#E23B2E' : '#888888';
-        ctx.font = 'bold 30px sans-serif';
-        ctx.textAlign = 'right';
-        ctx.fillText(String(i + 1), rankRightX(), top + ITEM_H / 2);
-
-        /* 邀请模式：右侧加一个「邀请」提示 */
-        if (state.mode === 'invite') {
-            ctx.fillStyle = 'rgba(0,0,0,0.06)';
-            ctx.fillRect(state.width - 132, top + 20, 108, 56);
-            ctx.fillStyle = '#E23B2E';
-            ctx.font = '26px sans-serif';
-            ctx.textAlign = 'center';
-            ctx.fillText('邀请', state.width - 78, top + ITEM_H / 2);
-        }
-    }
-}
+/* ---------------- 绘制 ---------------- */
 
 function ellipsis(text, maxWidth) {
     if (!text) {
-        return '';
+        return "";
     }
     if (ctx.measureText(text).width <= maxWidth) {
         return text;
     }
     var result = text;
-    while (result.length > 1 && ctx.measureText(result + '…').width > maxWidth) {
+    while (result.length > 1 && ctx.measureText(result + "…").width > maxWidth) {
         result = result.substring(0, result.length - 1);
     }
-    return result + '…';
+    return result + "…";
+}
+
+/** 居中绘制多行提示文案（每项一行） */
+function drawCenterLines(lines) {
+    var lineHeight = 40;
+    var startY = state.height / 2 - ((lines.length - 1) * lineHeight) / 2;
+    ctx.fillStyle = "#d8d2bf";
+    ctx.font = "26px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    for (var i = 0; i < lines.length; i++) {
+        ctx.fillText(lines[i], state.width / 2, startY + i * lineHeight, state.width - 40);
+    }
+}
+
+function drawInviteButton(index, top) {
+    var rect = getButtonRect(top);
+    var pressed = state.pressedIndex === index;
+    ctx.fillStyle = pressed ? "#06ad56" : "#07c160";
+    roundRectPath(rect.x, rect.y, rect.w, rect.h, rect.h / 2);
+    ctx.fill();
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 26px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("邀请", rect.x + rect.w / 2, rect.y + rect.h / 2 + 1);
+}
+
+function drawItems() {
+    var startIndex = Math.max(0, Math.floor(state.scrollTop / ITEM_H));
+    var endIndex = Math.min(state.items.length, Math.ceil((state.scrollTop + state.height) / ITEM_H));
+    var nameX = PADDING_X + AVATAR_SIZE + NAME_GAP;
+    var buttonX = state.width - PADDING_X - BUTTON_W;
+    var nameMaxWidth = Math.max(40, buttonX - NAME_GAP - nameX);
+    for (var i = startIndex; i < endIndex; i++) {
+        var item = state.items[i];
+        var top = i * ITEM_H - state.scrollTop;
+        /* 交替行底纹：半透明白，透出主域面板底色 */
+        if (i % 2 === 0) {
+            ctx.fillStyle = "rgba(255,255,255,0.05)";
+            roundRectPath(PADDING_X, top + 6, state.width - PADDING_X * 2, ITEM_H - 12, 12);
+            ctx.fill();
+        }
+        /* 左：头像 */
+        drawAvatar(item, PADDING_X, top + (ITEM_H - AVATAR_SIZE) / 2, AVATAR_SIZE);
+        /* 中：昵称 */
+        ctx.fillStyle = "#f1ecd9";
+        ctx.font = "28px sans-serif";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        ctx.fillText(ellipsis(item.nickname || "微信好友", nameMaxWidth), nameX, top + ITEM_H / 2);
+        /* 右：邀请按钮 */
+        drawInviteButton(i, top);
+    }
+}
+
+/** 滚动条：内容超出视口时显示在右侧 */
+function drawScrollBar() {
+    if (state.maxScroll <= 0 || state.items.length === 0) {
+        return;
+    }
+    var trackX = state.width - 8;
+    var trackW = 4;
+    var contentHeight = state.items.length * ITEM_H;
+    var thumbHeight = Math.max(40, Math.floor((state.height / contentHeight) * state.height));
+    var maxThumbTop = state.height - thumbHeight;
+    var thumbTop = state.maxScroll > 0 ? Math.round((state.scrollTop / state.maxScroll) * maxThumbTop) : 0;
+    ctx.fillStyle = "rgba(255,255,255,0.08)";
+    roundRectPath(trackX, 0, trackW, state.height, trackW / 2);
+    ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,0.35)";
+    roundRectPath(trackX, thumbTop, trackW, thumbHeight, trackW / 2);
+    ctx.fill();
+}
+
+function drawToast() {
+    if (!state.toastText) {
+        return;
+    }
+    ctx.font = "24px sans-serif";
+    var textWidth = ctx.measureText(state.toastText).width;
+    var w = Math.min(state.width - 40, textWidth + 56);
+    var h = 52;
+    var x = (state.width - w) / 2;
+    var y = state.height - h - 20;
+    ctx.fillStyle = "rgba(0,0,0,0.72)";
+    roundRectPath(x, y, w, h, h / 2);
+    ctx.fill();
+    ctx.fillStyle = "#ffffff";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(state.toastText, state.width / 2, y + h / 2 + 1, w - 28);
+}
+
+function showToast(text) {
+    state.toastText = text || "";
+    if (state.toastTimer) {
+        clearTimeout(state.toastTimer);
+        state.toastTimer = null;
+    }
+    draw();
+    if (!state.toastText) {
+        return;
+    }
+    state.toastTimer = setTimeout(function () {
+        state.toastTimer = null;
+        state.toastText = "";
+        draw();
+    }, TOAST_DURATION);
+}
+
+function draw() {
+    resizeCanvas();
+    ctx.clearRect(0, 0, state.width, state.height);
+    if (state.loading) {
+        drawCenterLines(["正在加载好友列表…"]);
+        drawToast();
+        return;
+    }
+    if (!state.items.length) {
+        var lines = state.tips ? String(state.tips).split("\n") : ["暂无可邀请的同玩好友", "快分享给微信好友，一起组队开黑吧"];
+        drawCenterLines(lines);
+        drawToast();
+        return;
+    }
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, state.width, state.height);
+    ctx.clip();
+    drawItems();
+    ctx.restore();
+    drawScrollBar();
+    drawToast();
 }
 
 /* ---------------- 触摸与点击 ---------------- */
 
-function hideToIndex(y) {
-    var contentY = y - HEADER_H + state.scrollTop;
+/** 命中某行右侧「邀请」按钮，返回行下标；未命中返回 -1 */
+function locateInviteButton(x, y) {
+    if (x < 0 || x > state.width || y < 0 || y > state.height) {
+        return -1;
+    }
+    var contentY = y + state.scrollTop;
     var index = Math.floor(contentY / ITEM_H);
     if (index < 0 || index >= state.items.length) {
         return -1;
     }
-    return index;
+    var rect = getButtonRect(index * ITEM_H - state.scrollTop);
+    if (x >= rect.x && x <= rect.x + rect.w && y >= rect.y && y <= rect.y + rect.h) {
+        return index;
+    }
+    return -1;
 }
 
 function onTouchStart(x, y) {
     state.touchStartY = y;
-    state.lastTouchY = y;
+    state.scrollStartTop = state.scrollTop;
     state.touchStartTime = Date.now();
     state.moved = false;
-    state.pressedIndex = hideToIndex(y);
+    var hit = locateInviteButton(x, y);
+    if (hit >= 0) {
+        state.pressedIndex = hit;
+        draw();
+    }
 }
 
 function onTouchMove(x, y) {
-    var delta = y - state.lastTouchY;
-    if (Math.abs(y - state.touchStartY) > CLICK_MOVE_LIMIT) {
-        state.moved = true;
+    if (Math.abs(y - state.touchStartY) <= CLICK_MOVE_LIMIT) {
+        return;
     }
-    state.lastTouchY = y;
-    state.scrollTop = clamp(state.scrollTop - delta, 0, state.maxScroll);
+    if (!state.moved) {
+        state.moved = true;
+        state.pressedIndex = -1;
+    }
+    state.scrollTop = clamp(state.scrollStartTop - (y - state.touchStartY), 0, state.maxScroll);
     draw();
 }
 
 function onTouchEnd(x, y) {
+    var pressed = state.pressedIndex;
     var isClick = !state.moved && Date.now() - state.touchStartTime <= CLICK_TIME_LIMIT;
-    var index = hideToIndex(y);
-    if (!isClick || index < 0 || index !== state.pressedIndex) {
-        state.pressedIndex = -1;
-        return;
-    }
-
+    var hit = locateInviteButton(x, y);
     state.pressedIndex = -1;
-    var item = state.items[index];
-    if (state.mode === 'invite') {
-        inviteFriend(item);
+    draw();
+    if (isClick && pressed >= 0 && hit === pressed) {
+        inviteFriend(state.items[pressed]);
     }
+}
+
+function onTouchCancel() {
+    state.pressedIndex = -1;
+    state.moved = true;
+    draw();
 }
 
 /* ---------------- 定向邀请 ---------------- */
 
+/**
+ * 向指定好友发起定向分享（仅开放数据域可用）
+ * 标题带房间号；卡片 query 由主域 wx.setMessageToFriendQuery 预设，接收方点击卡片可自动进房
+ */
 function inviteFriend(item) {
-    if (!env || !env.shareMessageToFriend) {
-        log('当前环境不支持 shareMessageToFriend');
+    if (!env || typeof env.shareMessageToFriend !== "function") {
+        showToast("当前微信版本不支持定向邀请");
         return;
     }
     if (!item || !item.openId) {
+        showToast("好友信息缺失，请刷新后重试");
         return;
     }
-
-    env.shareMessageToFriend({
+    var options = {
         openId: item.openId,
-        title: state.shareTitle || '来一局 24 点对战',
-        imageUrl: state.shareImage || '',
+        title: state.shareTitle || buildDefaultTitle(state.roomId),
         success: function () {
-            log('定向邀请成功', item.openId);
+            log("shareMessageToFriend success", item.openId);
+            showToast("已发送邀请");
         },
         fail: function (err) {
-            log('定向邀请失败', err);
+            log("shareMessageToFriend fail", err);
+            showToast("邀请失败，请重试");
         },
-    });
+    };
+    /* imageUrl 仅支持本地图片路径；为空时不传，由微信使用游戏画面截图 */
+    if (state.shareImage) {
+        options.imageUrl = state.shareImage;
+    }
+    try {
+        env.shareMessageToFriend(options);
+    } catch (error) {
+        log("shareMessageToFriend error", error);
+        showToast("邀请失败，请重试");
+    }
 }
 
 /* ---------------- 消息入口 ---------------- */
@@ -350,36 +436,42 @@ env.onMessage(function (data) {
     if (!data) {
         return;
     }
-
-    if (data.type === 'viewport') {
-        state.width = data.width || state.width;
-        state.height = data.height || state.height;
+    if (data.type === "viewport") {
+        state.width = Math.max(1, Math.floor(data.width || state.width));
+        state.height = Math.max(1, Math.floor(data.height || state.height));
         updateMaxScroll();
         draw();
         return;
     }
-
-    if (data.type === 'mode') {
-        state.mode = data.mode || 'rank';
-        state.roomId = data.roomId || '';
-        state.shareTitle = data.title || '';
-        state.shareImage = data.imageUrl || '';
+    if (data.type === "mode") {
+        state.roomId = data.roomId || "";
+        state.shareTitle = data.title || buildDefaultTitle(state.roomId);
+        state.shareImage = data.imageUrl || "";
         loadData();
         return;
     }
-
-    if (data.type === 'touch') {
-        if (data.event === 'start') {
-            onTouchStart(data.x, data.y);
-        } else if (data.event === 'move') {
-            onTouchMove(data.x, data.y);
-        } else if (data.event === 'end') {
-            onTouchEnd(data.x, data.y);
+    if (data.type === "share") {
+        if (data.title) {
+            state.shareTitle = data.title;
+        }
+        if (data.imageUrl) {
+            state.shareImage = data.imageUrl;
         }
         return;
     }
-
-    if (data.type === 'refresh') {
+    if (data.type === "touch") {
+        if (data.event === "start") {
+            onTouchStart(Number(data.x) || 0, Number(data.y) || 0);
+        } else if (data.event === "move") {
+            onTouchMove(Number(data.x) || 0, Number(data.y) || 0);
+        } else if (data.event === "end") {
+            onTouchEnd(Number(data.x) || 0, Number(data.y) || 0);
+        } else if (data.event === "cancel") {
+            onTouchCancel();
+        }
+        return;
+    }
+    if (data.type === "refresh") {
         loadData();
     }
 });

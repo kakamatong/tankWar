@@ -511,8 +511,8 @@ export class MiniGameUtils {
      * @returns {boolean} 是否设置成功
      */
     setMessageToFriendQuery(scene: number, query: string): boolean {
-        if (this.isWeChatGame()) {
-            return !!(wx && wx.setMessageToFriendQuery({ shareMessageToFriendScene: scene, query: query }));
+        if (this.isWeChatGame() && typeof wx !== "undefined" && typeof wx.setMessageToFriendQuery === "function") {
+            return !!wx.setMessageToFriendQuery({ shareMessageToFriendScene: scene, query: query });
         }
         return false;
     }

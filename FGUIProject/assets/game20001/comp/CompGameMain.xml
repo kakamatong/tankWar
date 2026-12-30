@@ -50,5 +50,14 @@
       <gearDisplay controller="ctrl_roommode" pages="1"/>
       <relation target="" sidePair="left-left,top-top"/>
     </group>
+    <component id="n15_wxin" name="UI_BTN_INVITE" src="is91n" fileName="comp/CompBtnCommon.xml" pkg="gj0r6g5i" xy="1465,534" size="200,88">
+      <gearDisplay controller="ctrl_roommode" pages="1"/>
+      <gearDisplay2 controller="ctrl_gamestep" pages="0" condition="0"/>
+      <relation target="" sidePair="right-right,bottom-bottom"/>
+      <Button title="邀请好友" icon="ui://gj0r6g5io1ti2l"/>
+    </component>
+    <component id="n16_wxin" name="UI_COMP_WX_INVITE" src="wxinv" fileName="comp/CompWxInvite.xml" xy="0,0" size="1688,776">
+      <relation target="" sidePair="width-width,height-height"/>
+    </component>
   </displayList>
 </component>

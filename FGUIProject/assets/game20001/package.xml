@@ -32,6 +32,8 @@
     <component id="kyk8v" name="CompDisband.xml" path="/comp/"/>
     <component id="kyk8w" name="CompVoteInfo.xml" path="/comp/"/>
     <component id="kyk8x" name="DisbandVoteView.xml" path="/" exported="true"/>
+    <component id="wxinp" name="CompWxInvitePanel.xml" path="/comp/"/>
+    <component id="wxinv" name="CompWxInvite.xml" path="/comp/"/>
   </resources>
   <publish name="" genCode="true"/>
 </packageDescription>

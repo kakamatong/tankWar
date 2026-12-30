@@ -154,7 +154,7 @@ export class CompLobbyMain extends FGUICompLobbyMain {
      */
     onLoginSuccess() {
         Logger.log("onLoginSuccess");
-        const options = MiniGameUtils.instance.getLaunchOptionsSync();
+        const options = MiniGameUtils.instance.getEnterOptionsSync();
         void this.checkPrivateRoomid(options);
         void this.reqAdInfo();
         this.refreshRank();
@@ -186,22 +186,63 @@ export class CompLobbyMain extends FGUICompLobbyMain {
 
     /**
      * @method checkPrivateRoomid
-     * @description 检查私人房间，是否可以自动进入（热启动参数带 roomid）
-     * @param {any} options - 热启动参数
+     * @description 检查私人房间，是否可以自动进入（冷/热启动参数带 roomid，或定向分享卡片携带的 query.query）
+     * @param {any} options - 启动/热启动参数
      */
     async checkPrivateRoomid(options: any): Promise<void> {
-        if (options.query && options.query.roomid) {
-            const roomid = Number(options.query.roomid);
-            if (DataCenter.instance.launchRoomid != roomid) {
-                DataCenter.instance.launchRoomid = roomid;
-                try {
-                    const { success } = await ConnectGameSvr.instance.joinPrivateRoom(roomid);
-                    success && this.changeToGameScene();
-                } catch (err) {
-                    Logger.warn("加入私人房间失败:", err);
-                }
+        const roomid = this.parseLaunchRoomId(options);
+        if (roomid <= 0) {
+            return;
+        }
+        if (DataCenter.instance.launchRoomid != roomid) {
+            DataCenter.instance.launchRoomid = roomid;
+            try {
+                const { success } = await ConnectGameSvr.instance.joinPrivateRoom(roomid);
+                success && this.changeToGameScene();
+            } catch (err) {
+                Logger.warn("加入私人房间失败:", err);
             }
         }
+    }
+
+    /**
+     * @method parseLaunchRoomId
+     * @description 解析启动参数中的房间号：兼容普通分享的 options.query.roomid 与定向分享
+     *              （主域 wx.setMessageToFriendQuery 设置）的 options.query.query，后者需 decodeURIComponent 后读取 roomid
+     * @param {any} options - 启动/热启动参数
+     * @returns {number} 短房间号；未携带返回 0
+     * @private
+     */
+    private parseLaunchRoomId(options: any): number {
+        const query = options && options.query;
+        if (!query) {
+            return 0;
+        }
+        const direct = Number(query.roomid);
+        if (Number.isFinite(direct) && direct > 0) {
+            return direct;
+        }
+        const raw = typeof query.query === "string" ? query.query : "";
+        if (!raw) {
+            return 0;
+        }
+        let decoded = raw;
+        try {
+            decoded = decodeURIComponent(raw);
+        } catch (error) {
+            decoded = raw;
+        }
+        for (const pair of decoded.split("&")) {
+            const [key, value] = pair.split("=");
+            if (key !== "roomid") {
+                continue;
+            }
+            const parsed = Number(value);
+            if (Number.isFinite(parsed) && parsed > 0) {
+                return parsed;
+            }
+        }
+        return 0;
     }
 
     /**

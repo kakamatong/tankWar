@@ -1,12 +1,12 @@
 /**
  * @file data.js
- * @description 开放数据域数据层：拉取好友托管数据（好友榜 / 好友邀请列表共用）
+ * @description 开放数据域数据层：拉取同玩好友的托管数据（好友邀请列表）
  *
  * 说明：进入开放数据域前，主域已通过 wx.getSetting + wx.getUserInteractiveStorage
- *       确认过「微信朋友信息」授权；因此这里直接调用即可，不做延迟/重试等兜底。
+ *       确认过「微信朋友信息」授权；因此这里直接调用 wx.getFriendCloudStorage 拉取同玩好友。
  */
 
-var env = (typeof wx !== 'undefined' && wx) || (typeof tt !== 'undefined' && tt) || (typeof swan !== 'undefined' && swan);
+var env = (typeof wx !== "undefined" && wx) || (typeof tt !== "undefined" && tt) || (typeof swan !== "undefined" && swan);
 
 function log() {
     if (env && env.__openDataDebug) {
@@ -15,22 +15,17 @@ function log() {
 }
 
 /**
- * 从一条好友数据里取出分数，兼容微信可能返回的几种结构：
- *   1) KVDataList: [{ key: "score", value: "177" }]      ← 实际返回结构
+ * 从好友数据里取出分数，兼容几种结构：
+ *   1) KVDataList: [{ key: "score", value: "177" }]
  *   2) data:       { score: "177" }
  *   3) 直接挂在 item 上：{ score: "177" }
- * @param {object} item 好友数据项
- * @param {string} key 数据 key
- * @returns {number} 分数，取不到返回 0
  */
 function readScore(item, key) {
     if (!item) {
         return 0;
     }
-
-    /* 结构一：KVDataList / data 数组（每项为 KVData） */
     var kvList = item.KVDataList || item.data;
-    if (kvList && typeof kvList.length === 'number') {
+    if (kvList && typeof kvList.length === "number") {
         for (var i = 0; i < kvList.length; i++) {
             var kv = kvList[i];
             if (kv && kv.key === key) {
@@ -38,34 +33,33 @@ function readScore(item, key) {
             }
         }
     }
-
-    /* 结构二：data 对象 */
     if (item.data && item.data[key] !== undefined) {
         return Number(item.data[key]) || 0;
     }
-
-    /* 结构三：直接挂在 item 上 */
     if (item[key] !== undefined) {
         return Number(item[key]) || 0;
     }
-
     return 0;
 }
 
 /**
- * 把微信返回的好友数据归一化并按分数降序排列
- * @param {Array} list wx.getFriendCloudStorage 返回的 data 数组
- * @param {string} key 分数 key
- * @returns {Array<{openId: string, avatarUrl: string, nickname: string, score: number}>}
+ * 把微信返回的好友数据归一化并按分数降序排列。
+ * 注意：微信文档字段为 openid / nickname，旧版本实际返回 openId / nickName，两种都兼容。
  */
 function normalize(list, key) {
     var result = [];
+    var seen = {};
     for (var i = 0; i < list.length; i++) {
         var item = list[i] || {};
+        var openId = item.openId || item.openid || "";
+        if (!openId || seen[openId]) {
+            continue;
+        }
+        seen[openId] = true;
         result.push({
-            openId: item.openId || '',
-            avatarUrl: item.avatarUrl || '',
-            nickname: item.nickName || item.nickname || '好友',
+            openId: openId,
+            avatarUrl: item.avatarUrl || "",
+            nickname: item.nickName || item.nickname || "微信好友",
             score: readScore(item, key),
         });
     }
@@ -78,23 +72,22 @@ function normalize(list, key) {
 /**
  * 拉取同玩好友数据
  * @param {string[]} keyList 需要读取的托管数据 key
- * @param {(list: Array, tips: string) => void} callback 回调：好友列表与提示文案
+ * @param {(list: Array, tips: string) => void} callback 回调：好友列表与提示文案（提示文案可为多行）
  */
 function fetchFriendList(keyList, callback) {
-    if (!env || !env.getFriendCloudStorage) {
-        callback([], '当前环境不支持关系链数据');
+    if (!env || typeof env.getFriendCloudStorage !== "function") {
+        callback([], "当前环境不支持关系链数据");
         return;
     }
-
-    var keys = keyList || ['score'];
+    var keys = keyList && keyList.length ? keyList : ["score"];
     env.getFriendCloudStorage({
         keyList: keys,
         success: function (res) {
-            callback(normalize((res && res.data) || [], keys[0]), '');
+            callback(normalize((res && res.data) || [], keys[0]), "");
         },
         fail: function (err) {
-            log('getFriendCloudStorage fail', err);
-            callback([], '关系链数据获取失败（可能未授权）');
+            log("getFriendCloudStorage fail", err);
+            callback([], "好友数据获取失败\n请确认已开启「微信朋友信息」授权后重试");
         },
     });
 }

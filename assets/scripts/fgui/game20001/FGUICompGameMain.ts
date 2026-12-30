@@ -6,6 +6,7 @@ import FGUICompGameMap from "./FGUICompGameMap";
 import FGUICompCtrl from "./FGUICompCtrl";
 import FGUICompRtt from "./FGUICompRtt";
 import FGUICompStepWaitting from "./FGUICompStepWaitting";
+import FGUICompWxInvite from "./FGUICompWxInvite";
 
 import { PackageManager } from "@frameworks/PackageManager";
 import { Logger } from "@frameworks/utils/Utils";
@@ -23,6 +24,8 @@ export default class FGUICompGameMain extends fgui.GComponent {
 	public UI_BTN_START:fgui.GButton;
 	public UI_TXT_KEY:fgui.GTextField;
 	public UI_TXT_VALUE:fgui.GTextField;
+	public UI_BTN_INVITE:fgui.GButton;
+	public UI_COMP_WX_INVITE:FGUICompWxInvite;
 	public static URL:string = "ui://umj8nnq4qpmg1";
 
 	public static packageName:string = "game20001";
@@ -114,6 +117,9 @@ export default class FGUICompGameMain extends fgui.GComponent {
 		this.UI_BTN_START.onClick(this.onBtnStart, this);
 		this.UI_TXT_KEY = <fgui.GTextField>(this.getChildAt(10));
 		this.UI_TXT_VALUE = <fgui.GTextField>(this.getChildAt(11));
+		this.UI_BTN_INVITE = <fgui.GButton>(this.getChildAt(13));
+		this.UI_BTN_INVITE.onClick(this.onBtnInvite, this);
+		this.UI_COMP_WX_INVITE = <FGUICompWxInvite>(this.getChildAt(14));
 		if (this.enableAnimation) this.enterAnimation();
 	}
 	scheduleOnce(callback: () => void, delay: number):void{};
@@ -123,5 +129,6 @@ export default class FGUICompGameMain extends fgui.GComponent {
 	onBtnClose():void{};
 	onBtnReady():void{};
 	onBtnStart():void{};
+	onBtnInvite():void{};
 }
 fgui.UIObjectFactory.setExtension(FGUICompGameMain.URL, FGUICompGameMain);
