@@ -21,10 +21,10 @@ export default class FGUICompGameMain extends fgui.GComponent {
 	public UI_COMP_RTT:FGUICompRtt;
 	public UI_COMP_WAITTING:FGUICompStepWaitting;
 	public UI_BTN_READY:fgui.GButton;
+	public UI_BTN_INVITE:fgui.GButton;
 	public UI_BTN_START:fgui.GButton;
 	public UI_TXT_KEY:fgui.GTextField;
 	public UI_TXT_VALUE:fgui.GTextField;
-	public UI_BTN_INVITE:fgui.GButton;
 	public UI_COMP_WX_INVITE:FGUICompWxInvite;
 	public static URL:string = "ui://umj8nnq4qpmg1";
 
@@ -113,12 +113,12 @@ export default class FGUICompGameMain extends fgui.GComponent {
 		this.UI_COMP_WAITTING = <FGUICompStepWaitting>(this.getChildAt(4));
 		this.UI_BTN_READY = <fgui.GButton>(this.getChildAt(5));
 		this.UI_BTN_READY.onClick(this.onBtnReady, this);
-		this.UI_BTN_START = <fgui.GButton>(this.getChildAt(6));
-		this.UI_BTN_START.onClick(this.onBtnStart, this);
-		this.UI_TXT_KEY = <fgui.GTextField>(this.getChildAt(10));
-		this.UI_TXT_VALUE = <fgui.GTextField>(this.getChildAt(11));
-		this.UI_BTN_INVITE = <fgui.GButton>(this.getChildAt(13));
+		this.UI_BTN_INVITE = <fgui.GButton>(this.getChildAt(6));
 		this.UI_BTN_INVITE.onClick(this.onBtnInvite, this);
+		this.UI_BTN_START = <fgui.GButton>(this.getChildAt(7));
+		this.UI_BTN_START.onClick(this.onBtnStart, this);
+		this.UI_TXT_KEY = <fgui.GTextField>(this.getChildAt(11));
+		this.UI_TXT_VALUE = <fgui.GTextField>(this.getChildAt(12));
 		this.UI_COMP_WX_INVITE = <FGUICompWxInvite>(this.getChildAt(14));
 		if (this.enableAnimation) this.enterAnimation();
 	}
@@ -128,7 +128,7 @@ export default class FGUICompGameMain extends fgui.GComponent {
 	schedule(callback: () => void, interval: number):void{};
 	onBtnClose():void{};
 	onBtnReady():void{};
-	onBtnStart():void{};
 	onBtnInvite():void{};
+	onBtnStart():void{};
 }
 fgui.UIObjectFactory.setExtension(FGUICompGameMain.URL, FGUICompGameMain);
