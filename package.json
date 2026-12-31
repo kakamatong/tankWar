@@ -4,11 +4,21 @@
     "creator": {
         "version": "3.8.8"
     },
+    "scripts": {
+        "package:all": "node tools/packaging/pack.mjs all",
+        "package:build": "node tools/packaging/pack.mjs build",
+        "package:remote": "node tools/packaging/pack.mjs remote",
+        "package:wechat": "node tools/packaging/pack.mjs wechat",
+        "package:dry-run": "node tools/packaging/pack.mjs all --dry-run",
+        "package:test": "node tools/packaging/pack.test.mjs"
+    },
     "dependencies": {
         "crypto-js": "^3.3.0",
         "fairygui-cc": "^1.2.2"
     },
     "devDependencies": {
-        "minigame-api-typings": "^3.8.19"
+        "ali-oss": "^6.23.0",
+        "minigame-api-typings": "^3.8.19",
+        "miniprogram-ci": "^2.1.31"
     }
 }

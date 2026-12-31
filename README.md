@@ -20,7 +20,10 @@
 
 ## 构建
 
-没有 npm 构建脚本，使用 Cocos Creator IDE 打开工程后构建/预览；`npm install` 仅用于 `extensions/` 下的编辑器扩展。
+- 日常开发和预览仍通过 Cocos Creator IDE 打开工程后构建/预览。
+- 微信小游戏自动打包提供 npm 脚本，需要 Node.js 20 或更高版本。首次使用先运行 `npm install`，本地打包配置从模板复制并填写凭证，详见 [客户端打包自动化技术方案](docs/client-package-automation.md)。
+- 最简入口：双击根目录 `pack.bat`，或运行 `.\pack.bat 0.0.3`；也提供 `npm run package:dry-run`（预演）、`npm run package:all`（构建、上传 OSS 并上传微信）、`npm run package:test`（执行器单元测试）等脚本。
+- `npm install` 同时用于 `extensions/` 下的编辑器扩展和根目录打包自动化依赖。
 
 ## 约定
 

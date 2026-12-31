@@ -27,6 +27,8 @@ node_modules/
 # 私有密钥（禁止提交）
 #//////////////////////////
 tools/package-private-keys/
+tools/packaging/packaging.config.jsonc
+tools/packaging/buildConfig/buildConfig_wechatgame.json
 
 #//////////////////////////
 # winc

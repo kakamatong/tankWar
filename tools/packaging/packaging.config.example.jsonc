@@ -1,0 +1,85 @@
+// tankWar 客户端打包自动化配置（JSONC，可带注释）
+// 说明：
+// 1. 执行器将 {{version}} 替换为 release.version；其他 {{...}} 占位符同理。
+// 2. 本文件是不含密钥的共享模板；复制为 packaging.config.jsonc 后填入真实凭证，复制出的文件已被 .gitignore 忽略。
+// 3. 相对路径以仓库根目录为基准；Cocos 的 project:// 路径由 Cocos Creator 解释。
+// 4. 禁止把真实 AccessKey、Secret、SecurityToken 或微信上传私钥内容写入本模板。
+// 5. Cocos 构建参数全部来自 buildConfigTemplate，执行器只按版本替换生成副本中的 server 字段。
+{
+    "schemaVersion": 1,
+    "release": {
+        // 每次上线使用新的语义化版本号（不带 v）；同时用于 OSS 版本目录和微信上传版本。
+        // 版本号可以重复使用同一版本重新打包上传；正式执行前确认本次打包的版本号。
+        "version": "0.0.3",
+        // 微信上传备注，写入微信后台的版本说明。
+        "description": "tankWar {{version}} 自动构建"
+    },
+    "cocos": {
+        // 本机 Cocos Creator 可执行文件；迁移构建机时修改。官方要求命令行构建运行在可用的 GUI 会话中。
+        "executable": "",
+        // 用于校验构建机引擎版本，需与 package.json 的 creator.version 一致。
+        "version": "3.8.8",
+        // 所有 Cocos 构建参数以模板文件为准：平台、构建路径、输出目录、场景、md5Cache、AppID、
+        // 微信小游戏选项（packages.wechatgame）等都不在本文件重复配置。
+        // 执行器只读取模板并计算新的 server，生成运行用副本，不直接改写该模板文件。
+        "buildConfigTemplate": "",
+        // 仅用于构建后校验，不写入 Cocos 构建配置。当前模板的远程包为 resources、fgui、protocol、sound；
+        // 以后新增或调整远程 Bundle 时同步维护。
+        "expectedRemoteBundles": ["resources", "fgui", "protocol", "sound"]
+    },
+    "oss": {
+        // 当前仓库已有地址对应的 Bucket 所在地域和 Bucket 名，请确认后再使用。
+        "region": "oss-cn-hangzhou",
+        "bucket": "qiudaoyu-miniapp",
+        "secure": true,
+        // 远程资源对外访问的根地址，不带  和版本路径；可以是 OSS 直连域名，也可以换成已绑定的 CDN 域名。
+        "publicBaseUrl": "",
+        // 版本根目录前缀，也是 Cocos 资源服务器地址的路径部分；不包含末尾的 remote。
+        // Cocos 运行时会自动追加 remote/<bundle>，实际上传前缀是 objectPrefix + remote/。
+        // 
+        "objectPrefix": "",
+        // Cocos 远程资源目录固定为 remote，不可改名；执行器会在 OSS 上传前缀中自动追加 remote/。
+        "sourceDir": "remote",
+        "credentials": {
+            // 复制模板后在此填入真实凭证；本地 packaging.config.jsonc 已被 Git 忽略。
+            // 如使用 STS 临时凭证，可增加 securityToken 字段。
+            "accessKeyId": "REPLACE_WITH_OSS_ACCESS_KEY_ID",
+            "accessKeySecret": "REPLACE_WITH_OSS_ACCESS_KEY_SECRET"
+        },
+        "upload": {
+            // 同一版本可重复上传，OSS 同名对象会被覆盖；资源文件名带 MD5 后缀，内容变化后会生成新 URL，可保留长期缓存。
+            "cacheControl": "public, max-age=31536000, immutable",
+            "concurrency": 4,
+            // 小于 10 MiB 使用简单上传，大于等于该值使用分片上传（4 MiB 分片）。
+            "multipartThresholdBytes": 10485760,
+            "partSizeBytes": 4194304
+        },
+        "verify": {
+            // 上传后对每个 Object 的公网 URL 执行 HTTP HEAD，全部可读才进入微信上传阶段。
+            "allObjects": true,
+            "concurrency": 8
+        }
+    },
+    "wechat": {
+        // AppID 不在此重复配置：执行器从 buildConfigTemplate 的 packages.wechatgame.appid 读取，Cocos 构建与微信上传共用。
+        // miniprogram-ci 的 Project.type，小游戏固定为 miniGame。
+        "projectType": "miniGame",
+        // 可选值：miniprogram-ci（推荐，无界面流水线）或 devtools-cli（本机微信开发者工具命令行）。
+        "uploader": "miniprogram-ci",
+        // 仅 miniprogram-ci 使用：在微信公众平台下载的「代码上传密钥」文件。
+        // 文件只放本机，不要提交；所在目录已被 .gitignore 忽略。
+        "privateKeyPath": "",
+        // 以下三项仅 miniprogram-ci 使用；robot 取值 1~30。
+        "robot": 1,
+        "threads": 4,
+        // null 表示不覆盖项目配置中的编译选项；如需覆盖，按 miniprogram-ci 的 setting 字段填写对象。
+        "compileSettings": null,
+        // 以下仅 uploader 为 devtools-cli 时使用；命令行上传使用本机已登录的开发者工具，不需要代码上传密钥。
+        "devtoolsCli": {
+            // 本机微信开发者工具 CLI 路径；需在工具设置的安全设置中开启服务端口，并保持已登录。
+            "executable": "",
+            // null 表示使用工具默认端口；需要固定端口时填写整数，执行器将追加 --port。
+            "port": null
+        }
+    }
+}
