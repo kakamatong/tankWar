@@ -2,6 +2,8 @@
  * @file index.js
  * @description 坦克大战开放数据域（子域）入口：微信好友邀请列表
  *
+ * 好友数据来源：同玩好友 wx.getFriendCloudStorage + 可能感兴趣的好友 wx.getPotentialFriendList（最多 5 个）。
+ *
  * 主域通过 wx.getOpenDataContext().postMessage 下发消息：
  *  - { type: "mode", mode: "invite", roomId: "123456", title: "...", imageUrl: "..." }  设置邀请模式/房间号/分享信息并拉取好友列表
  *  - { type: "share", title: "...", imageUrl: "..." }                                  仅更新分享标题/图片（不重拉好友）
@@ -117,7 +119,7 @@ function loadData() {
     state.maxScroll = 0;
     state.pressedIndex = -1;
     draw();
-    dataApi.fetchFriendList(["score"], function (list, tips) {
+    dataApi.fetchInviteList(["score"], function (list, tips) {
         state.loading = false;
         state.items = list || [];
         state.tips = tips || "";
@@ -316,7 +318,7 @@ function draw() {
         return;
     }
     if (!state.items.length) {
-        var lines = state.tips ? String(state.tips).split("\n") : ["暂无可邀请的同玩好友", "快分享给微信好友，一起组队开黑吧"];
+        var lines = state.tips ? String(state.tips).split("\n") : ["暂无可邀请的微信好友", "快分享给微信好友，一起组队开黑吧"];
         drawCenterLines(lines);
         drawToast();
         return;
